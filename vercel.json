@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/openg.html" },
+    { "source": "/openg", "destination": "/openg.html" },
+    { "source": "/gos", "destination": "/graphicalos.html" },
+    { "source": "/graphicalos", "destination": "/graphicalos.html" }
+  ]
+}
