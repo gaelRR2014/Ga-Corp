@@ -1,1 +1,1 @@
-Ga Corp
+Ga Corporation.
