@@ -917,6 +917,30 @@ button{font-family:inherit;}
 </div>
 
 <script>
+/* Enlace del correo de Supabase (confirmar cuenta): no es Discord. Se limpia y se avisa para pedir el código. */
+(function(){
+  try{
+    const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const t = h.get('type') || '', ec = h.get('error_code') || '';
+    let k = '';
+    if(h.get('access_token') && /^(signup|magiclink|email|invite|email_change|recovery)$/.test(t)) k = 'ok';
+    else if(/^otp_/.test(ec) || /email link/i.test(h.get('error_description') || '')) k = 'caducado';
+    if(!k) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    const show = () => {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:system-ui,sans-serif;padding:20px';
+      const msg = k === 'ok'
+        ? '<b style="font-size:18px">Correo confirmado</b><p style="margin:10px 0 0;line-height:1.45">Ese enlace solo confirma tu correo. Vuelve a la ventana donde estabas creando la cuenta y pulsa <b>Mandar otro código</b>. Te llegará un correo con el código de 6 números.</p>'
+        : '<b style="font-size:18px">El enlace ha caducado</b><p style="margin:10px 0 0;line-height:1.45">Vuelve a la ventana donde estabas creando la cuenta y pulsa <b>Mandar otro código</b>.</p>';
+      d.innerHTML = '<div style="background:#fff;color:#111;max-width:380px;width:100%;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4)">' + msg + '<button style="margin-top:16px;width:100%;padding:11px;border:0;border-radius:10px;background:#c62828;color:#fff;font-size:15px;font-weight:600">Entendido</button></div>';
+      d.querySelector('button').onclick = () => d.remove();
+      document.body.appendChild(d);
+    };
+    if(document.body) setTimeout(show, 1200); else window.addEventListener('DOMContentLoaded', () => setTimeout(show, 1200));
+  }catch(e){}
+})();
+
 /* Reinicio remoto pendiente: se borra todo antes de que arranque nada */
 (function(){ try{ const ep = localStorage.getItem('gaos_reset_pending'); if(ep){ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gaos_reset_epoch', ep); } }catch(e){} })();
 /* Cliente de Supabase: se declara lo primero porque el arranque del
@@ -962,6 +986,22 @@ const _discordClient = (window.supabase && SUPABASE_URL && !SUPABASE_URL.include
 const _emailClient = _discordClient
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'ga-email-auth', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
   : null;
+/* Identificador de este dispositivo (para la seguridad de los admins) y pantalla de bloqueo */
+function gaDeviceId(){
+  try{
+    let d = localStorage.getItem('ga_device_id');
+    if(!d){ d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem('ga_device_id', d); }
+    return d;
+  }catch(e){ return undefined; }
+}
+function gaShowBan(hasta){
+  if(document.getElementById('ga-ban')) return;
+  const d = document.createElement('div'); d.id = 'ga-ban';
+  d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#0b0b0f;color:#fff;font-family:system-ui,sans-serif;padding:24px;text-align:center';
+  d.innerHTML = '<div style="max-width:420px"><div style="font-size:22px;font-weight:700;margin-bottom:12px">Estás bloqueado</div><div style="line-height:1.5;opacity:.85">La administración de Ga Corporation ha bloqueado este dispositivo por usar una cuenta de admin que no es tuya.<br><br>Podrás volver a usar los servicios el <b>' + String(hasta || '').replace(/[<>&]/g, '') + '</b>.</div></div>';
+  document.body.appendChild(d);
+}
+if(_supabaseClient) _supabaseClient.rpc('ga_ban_status', { p_device: gaDeviceId() }).then(({ data }) => { if(data && data.hasta){ const go = () => gaShowBan(data.hasta); if(document.body) go(); else window.addEventListener('DOMContentLoaded', go); } }, () => {});
 /* comprueba el código del correo probando los tipos que usa Supabase (cuenta nueva o ya existente) */
 async function gaVerifyCode(email, token){
   let last = null;
@@ -3768,7 +3808,7 @@ function settingsSystemHtml(){
   return `
     <div class="set-h1">Sistema</div>
     <div class="about-card">
-      <div><b>OpenG</b> — versión 1.69</div>
+      <div><b>OpenG</b> — versión 1.70</div>
       <div>Un sistema operativo web moderno, inspirado en Windows 11.</div>
       <div style="margin-top:8px;">Usuario: <b id="set-user-name2">Usuario</b></div>
       <div>Notas guardadas: <b id="set-notes-count">0</b></div>
@@ -4152,12 +4192,19 @@ function initTerminal(win){
     'admin_chat_messages':'Falta ejecutar chat_sin_cuenta.sql en Supabase.', 'admin_chat_conversations':'Falta ejecutar chat_sin_cuenta.sql en Supabase.',
     'admin_set_webhook':'Falta ejecutar worktm_y_avisos.sql en Supabase.', 'admin_test_webhook':'Falta ejecutar worktm_y_avisos.sql en Supabase.',
     'admin_zc_':'Falta ejecutar zona_cero.sql en Supabase.', BAD_WEAPON:'El arma tiene que ser un número del 2 al 100.',
+    PENDIENTE_APROB:'Este cambio está EN ESPERA. No se ha hecho todavía: el admin principal tiene que aprobarlo en Discord.', NO_EXISTE:'No existe ese número.',
+    'admin_mod_':'Falta ejecutar moderacion_admins.sql en Supabase.',
     'Could not find the function':'Falta ejecutar el último archivo SQL en Supabase.' };
   const emsg = e => { const m = (e && e.message) || String(e); for(const k in ERR) if(m.includes(k)) return ERR[k].endsWith(': ') ? ERR[k] + m.replace(/^.*BAD_GA_LOGIN:\s*/, '') : ERR[k]; return 'Error: ' + m; };
+  const MOD_POWER = ['admin_reset_all', 'admin_delete_all_users', 'admin_staff_set', 'admin_staff_remove', 'admin_pc_admin_set', 'admin_pc_admin_remove', 'admin_change_code'];
   async function call(fn, p){
     if(!_supabaseClient) throw new Error('Sin conexión con Supabase');
     const { data, error } = await _supabaseClient.rpc(fn, Object.assign({ p_token: token }, p || {}));
     if(error){ if(/NO_AUTH/.test(error.message) && fn !== 'admin_login' && fn !== 'admin_pc_login') setToken(null); throw error; }
+    if(MOD_POWER.includes(fn)){
+      let pid = null; try{ const r = await _supabaseClient.rpc('admin_mod_last', { p_token: token }); pid = r.data; }catch(e){}
+      if(pid) throw new Error('PENDIENTE_APROB #' + pid);
+    }
     return data;
   }
   function setToken(t, r, ap){ token = t; ss.set(TK, t); role = t ? (r || role || 'full') : 'full'; ss.set('ga_admin_role', t ? role : null); myApps = t ? (ap || myApps || []) : []; ss.set('ga_admin_apps', t ? JSON.stringify(myApps) : null); if(!t){ setNav(null, null, null); } paintPrompt(); }
@@ -4333,7 +4380,7 @@ function initTerminal(win){
   function showMenu(){
     if(!token){ dim('Escribe: login'); return; }
     if(isPc()){ head('Admin de Paleocraft'); table(menu(), [['Comando', m => m[0] + (m[2].length ? ' ' + m[2].map(a => '<' + a[1] + '>').join(' ') : '')], ['Qué hace', m => m[1]]]); dim('Solo puedes usar estos comandos de Paleocraft.'); return; }
-    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG o Graphical OS'); if(isOwner()) dim('Admins: admin admin > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
+    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG o Graphical OS'); if(isOwner()){ dim('Admins: admin admin > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: alertas · aprobar N · rechazar N · baneos · desbanear N'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
     if(!area){ head(OSN[os] + ': ¿qué quieres controlar?'); dim('Aplicaciones (Chat, G Bank, GaBot, Notas, Paleocraft, Zona Cero) o Sistema (cuentas, usuarios, apps, contraseñas)'); return; }
     if(area === 'apps' && !app){ head(OSN[os] + ' · Aplicaciones'); dim(isApps() ? 'Elige una de tus apps: ' + myAppKeys().map(k => APPN[k]).join(', ') : 'Elige una app.'); return; }
     head(OSN[os] + ' · ' + (area === 'sistema' ? 'Sistema' : APPN[app]));
@@ -4559,6 +4606,29 @@ function initTerminal(win){
 
   /* ---------- admins compartidos (solo el admin principal) ---------- */
   const appKey = x => { x = String(x || '').trim().toLowerCase().replace(/\s+/g, ''); return Object.keys(APPN).find(k => k === x || APPN[k].toLowerCase().replace(/\s+/g, '') === x) || null; };
+  async function modCmd(c, n){
+    const KIND = { login:'Entrada', accion:'Acción', potente:'Cambio importante' };
+    const ST = { aviso:'Sin responder', pendiente:'En espera', aprobado:'Fuiste tú', rechazado:'Castigado', cancelado:'Cancelado' };
+    if(c === 'alertas'){
+      const d = await call('admin_mod_list');
+      if(!d || !d.length){ ok('No hay alertas.'); return; }
+      table(d, [['N.º', r => r.id], ['Cuándo', r => r.cuando], ['Tipo', r => KIND[r.kind] || r.kind], ['Admin usado', r => r.admin_user], ['Quién de verdad', r => r.real_ga], ['Qué', r => r.que], ['Estado', r => ST[r.status] || r.status]]);
+      dim('Responder: aprobar N (fui yo) · rechazar N (no fui yo: se borra su cuenta y se bloquea 1 mes)');
+      return;
+    }
+    if(c === 'baneos'){
+      const d = await call('admin_mod_bans'), KN = { ga:'Cuenta Ga', ga_id:'Id de cuenta', email:'Correo', discord:'Discord', device:'Dispositivo', ip:'IP' };
+      if(!d || !d.length){ ok('No hay nadie bloqueado.'); return; }
+      table(d, [['N.º', r => r.id], ['Qué', r => KN[r.kind] || r.kind], ['Valor', r => r.valor], ['Hasta', r => r.hasta], ['Alerta', r => '#' + r.ev]]);
+      dim('Quitar un bloqueo: desbanear N');
+      return;
+    }
+    if(!n){ bad('Falta el número.'); return; }
+    if(c === 'desbanear'){ await call('admin_mod_unban', { p_id:n }); ok('Bloqueo ' + n + ' quitado.'); return; }
+    if(c === 'rechazar'){ const s = String(await prompt('Se cerrará su sesión, se borrará su cuenta Ga y se bloqueará 1 mes. Escribe SI para seguir:')).trim().toUpperCase(); if(s !== 'SI' && s !== 'SÍ'){ dim('Cancelado.'); return; } }
+    const r = await call('admin_mod_decide', { p_id:n, p_ok: c === 'aprobar' });
+    ok(r);
+  }
   async function listAdmins(){
     const d = await call('admin_staff_list'), KN = { admin:'Admin Admin', apps:'Admin apps', paleocraft:'Admin de Paleocraft' };
     table([{ user:d.main, kind:'principal', apps:[] }].concat(d.staff || []), [['Usuario', r => r.user], ['Tipo', r => r.kind === 'principal' ? 'Admin principal' : KN[r.kind] || r.kind], ['Puede administrar', r => r.kind === 'principal' ? 'Todo' : r.kind === 'admin' ? 'Todo menos dar o quitar admins, cambiar tu código y reiniciar todo' : (r.apps || []).map(k => APPN[k] || k).join(', ')]]);
@@ -4606,10 +4676,11 @@ function initTerminal(win){
       if(cmd === 'login'){
         const u = String(await prompt('usuario Ga:')).trim().toLowerCase(), p = await prompt('contraseña:', true), c = String(await prompt('código de admin:', true)).trim();
         let t, r = 'full';
-        try{ t = await call('admin_login', { p_username:u, p_password:p, p_code:c, p_token:undefined }); }
+        const gt = (() => { try{ return localStorage.getItem('ga_svc_token') || undefined; }catch(e){ return undefined; } })(), dv = gaDeviceId();
+        try{ t = await call('admin_login', { p_username:u, p_password:p, p_code:c, p_ga_token:gt, p_device:dv, p_token:undefined }); }
         catch(e){
           if(!/BAD_ADMIN_USER/.test((e && e.message) || '')) throw e;
-          t = await call('admin_pc_login', { p_username:u, p_password:p, p_code:c, p_token:undefined }); r = 'paleocraft';
+          t = await call('admin_pc_login', { p_username:u, p_password:p, p_code:c, p_ga_token:gt, p_device:dv, p_token:undefined }); r = 'paleocraft';
         }
         let ap = [];
         if(r !== 'paleocraft'){ token = t; try{ const me = await call('admin_me'); if(me && me.role){ r = me.role; ap = me.apps || []; } }catch(e){} }
@@ -4631,6 +4702,11 @@ function initTerminal(win){
         if(/^admin\s+admin/i.test(line)) return await giveAdmin(mm[1], 'admin');
         return await giveAdmin(mm[1], 'apps', mm[2]);
       }
+      if(/^(alertas|baneos)$/i.test(line) || /^(aprobar|rechazar|desbanear)\s+#?\d+$/i.test(line)){
+        if(!isOwner()){ bad(ERR.SOLO_ADMIN_PRINCIPAL); return; }
+        return await modCmd(cmd, parseInt(String(a[0] || '').replace('#', ''), 10));
+      }
+      if(/^(aprobar|rechazar|desbanear)$/i.test(line)){ bad('Escríbelo con el número. Ejemplo: ' + cmd + ' 12'); return; }
       if(/^(admin\s+(admin|apps)|borrar\s+admin)\b/i.test(line)){ bad('Escríbelo así: admin admin > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario'); return; }
       if(!os){
         const v = /^(1|openg)$/.test(cmd) ? 'openg' : /^(2|gos|graphical)$/.test(cmd) ? 'gos' : null;
