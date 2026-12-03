@@ -4192,7 +4192,7 @@ function initTerminal(win){
     'admin_chat_messages':'Falta ejecutar chat_sin_cuenta.sql en Supabase.', 'admin_chat_conversations':'Falta ejecutar chat_sin_cuenta.sql en Supabase.',
     'admin_set_webhook':'Falta ejecutar worktm_y_avisos.sql en Supabase.', 'admin_test_webhook':'Falta ejecutar worktm_y_avisos.sql en Supabase.',
     'admin_zc_':'Falta ejecutar zona_cero.sql en Supabase.', BAD_WEAPON:'El arma tiene que ser un número del 2 al 100.',
-    PENDIENTE_APROB:'Este cambio está EN ESPERA. No se ha hecho todavía: el admin principal tiene que aprobarlo en Discord.', NO_EXISTE:'No existe ese número.',
+    PENDIENTE_APROB:'Este cambio está EN ESPERA. No se ha hecho todavía: apruébalo en Discord o escribe: confirmar', SIN_CODIGO_CONFIRMAR:'Todavía no hay código para confirmar.', NO_EXISTE:'No existe ese número.',
     'admin_mod_':'Falta ejecutar moderacion_admins.sql en Supabase.',
     'Could not find the function':'Falta ejecutar el último archivo SQL en Supabase.' };
   const emsg = e => { const m = (e && e.message) || String(e); for(const k in ERR) if(m.includes(k)) return ERR[k].endsWith(': ') ? ERR[k] + m.replace(/^.*BAD_GA_LOGIN:\s*/, '') : ERR[k]; return 'Error: ' + m; };
@@ -4380,7 +4380,7 @@ function initTerminal(win){
   function showMenu(){
     if(!token){ dim('Escribe: login'); return; }
     if(isPc()){ head('Admin de Paleocraft'); table(menu(), [['Comando', m => m[0] + (m[2].length ? ' ' + m[2].map(a => '<' + a[1] + '>').join(' ') : '')], ['Qué hace', m => m[1]]]); dim('Solo puedes usar estos comandos de Paleocraft.'); return; }
-    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG o Graphical OS'); if(isOwner()){ dim('Admins: admin admin > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: alertas · aprobar N · rechazar N · baneos · desbanear N'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
+    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG o Graphical OS'); if(isOwner()){ dim('Admins: admin admin > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: confirmar · alertas · aprobar N · rechazar N · baneos · desbanear N'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
     if(!area){ head(OSN[os] + ': ¿qué quieres controlar?'); dim('Aplicaciones (Chat, G Bank, GaBot, Notas, Paleocraft, Zona Cero) o Sistema (cuentas, usuarios, apps, contraseñas)'); return; }
     if(area === 'apps' && !app){ head(OSN[os] + ' · Aplicaciones'); dim(isApps() ? 'Elige una de tus apps: ' + myAppKeys().map(k => APPN[k]).join(', ') : 'Elige una app.'); return; }
     head(OSN[os] + ' · ' + (area === 'sistema' ? 'Sistema' : APPN[app]));
@@ -4682,14 +4682,21 @@ function initTerminal(win){
           if(!/BAD_ADMIN_USER/.test((e && e.message) || '')) throw e;
           t = await call('admin_pc_login', { p_username:u, p_password:p, p_code:c, p_ga_token:gt, p_device:dv, p_token:undefined }); r = 'paleocraft';
         }
-        let ap = [];
-        if(r !== 'paleocraft'){ token = t; try{ const me = await call('admin_me'); if(me && me.role){ r = me.role; ap = me.apps || []; } }catch(e){} }
+        let ap = [], sosp = false;
+        token = t; try{ const me = await call('admin_me'); if(me && me.role){ if(r !== 'paleocraft'){ r = me.role; ap = me.apps || []; } sosp = !!me.sospechosa; } }catch(e){}
         setToken(t, r, ap);
         if(r === 'paleocraft'){ setNav('openg', 'apps', 'paleocraft'); ok('Sesión de admin de Paleocraft iniciada (dura 8 horas).'); }
         else { setNav(null, null, null); ok('Sesión de ' + (ROLEN[r] || 'admin') + ' iniciada (dura 8 horas).' + (r === 'apps' ? ' Puedes administrar: ' + myAppKeys().map(k => APPN[k]).join(', ') + '.' : '')); }
+        if(sosp) dim('Este dispositivo es nuevo: se ha avisado por Discord. Si eres tú, escribe: confirmar');
         showMenu(); return;
       }
       if(!token){ bad('Primero escribe: login'); return; }
+      if(cmd === 'confirmar'){
+        const c = String(await prompt('código para confirmar:', true)).trim();
+        try{ ok(await call('admin_mod_confirm', { p_code:c })); }
+        catch(e){ if(/BAD_CODE/.test((e && e.message) || '')){ bad('El código para confirmar no es correcto.'); return; } throw e; }
+        return;
+      }
       if(cmd === 'salir'){ try{ await call('admin_logout'); }catch(e){} setToken(null); ok('Sesión cerrada.'); return; }
       if(isPc() && ['inicio', 'atrás', 'atras', '..'].includes(cmd)){ showMenu(); return; }
       if(cmd === 'inicio'){ setNav(null, null, null); showMenu(); return; }
