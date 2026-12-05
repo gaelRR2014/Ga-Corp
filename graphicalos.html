@@ -1267,7 +1267,7 @@ B.set=function(b){
   const a=document.createElement('div');a.className='sec glass';a.style.padding='16px';
   a.innerHTML='<div class="sth">Cuenta Ga Corporation</div><div id="acb"></div>';b.prepend(a);B.acct(a.querySelector('#acb'));
   const ab=document.createElement('div');ab.className='sec glass';ab.style.cssText='padding:18px;line-height:1.6';
-  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.45 · Ga Corporation</span></div></div>';
+  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.46 · Ga Corporation</span></div></div>';
   b.appendChild(ab);
 };
 const SB='https://aaclovaunhpikwfnvcvv.supabase.co',KEY='sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF';
@@ -1708,6 +1708,53 @@ const GW=(function(){
 })();
 
 setTimeout(()=>$('#boot').classList.add('hide'),1700);
+/* ---- Bienvenida para crear la cuenta Ga Corporation (se repite cada 2 días hasta que la crees) ---- */
+function gaInvite(o){
+  const K = 'ga_invite_next', DOS_DIAS = 2 * 24 * 60 * 60 * 1000;
+  const due = () => { let n = 0; try{ n = +localStorage.getItem(K) || 0; }catch(e){} return Date.now() >= n; };
+  const later = () => { try{ localStorage.setItem(K, String(Date.now() + DOS_DIAS)); }catch(e){} };
+  function tryShow(){
+    try{
+      if(o.hasAccount() || !due() || document.getElementById('ga-invite')) return;
+      if(o.busy()){ setTimeout(tryShow, 1500); return; }
+      show();
+    }catch(e){}
+  }
+  function show(){
+    const ov = document.createElement('div'); ov.id = 'ga-invite';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99995;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,7,18,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:inherit;opacity:0;transition:opacity .25s';
+    const card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:400px;border-radius:22px;padding:26px 22px 20px;color:#fff;text-align:center;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.28);box-shadow:0 24px 70px rgba(0,0,0,.45);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)';
+    ov.appendChild(card); document.body.appendChild(ov);
+    requestAnimationFrame(() => { ov.style.opacity = '1'; });
+    const btn = (txt, main) => '<button type="button" style="width:100%;padding:13px;border-radius:14px;border:' + (main ? '0' : '1px solid rgba(255,255,255,.3)') + ';margin-top:10px;font-size:15px;font-weight:600;cursor:pointer;color:#fff;background:' + (main ? (o.color || '#6c63ff') : 'rgba(255,255,255,.08)') + '">' + txt + '</button>';
+    const close = () => { ov.style.opacity = '0'; setTimeout(() => ov.remove(), 260); };
+    const crear = () => { close(); setTimeout(() => { try{ o.create(); }catch(e){} }, 280); };
+    function paso1(){
+      const lg = typeof o.logo === 'function' ? o.logo() : o.logo;
+      card.innerHTML = '<img src="' + (lg || '') + '" alt="" style="width:64px;height:64px;border-radius:16px;object-fit:cover;' + (lg ? '' : 'display:none;') + '">'
+        + '<div style="font-size:22px;font-weight:700;margin:12px 0 8px">Bienvenido a ' + o.sys + '</div>'
+        + '<div style="font-size:14.5px;line-height:1.5;opacity:.85">Crea tu cuenta de Ga Corporation y tu escritorio, tus apps y tus ajustes se guardarán. Así los tendrás iguales en todos tus dispositivos.</div>'
+        + '<div style="margin-top:14px">' + btn('Crear mi cuenta', true) + btn('Rechazar', false) + '</div>';
+      const b = card.querySelectorAll('button'); b[0].onclick = crear; b[1].onclick = paso2;
+    }
+    function paso2(){
+      card.innerHTML = '<div style="font-size:21px;font-weight:700;margin:4px 0 8px">¿Seguro?</div>'
+        + '<div style="font-size:14.5px;line-height:1.5;opacity:.85">No podrás sincronizar el escritorio ni las apps. Te lo volveremos a recordar dentro de 2 días.</div>'
+        + '<div style="margin-top:14px">' + btn('Crear mi cuenta', true) + btn('Seguro', false) + '</div>';
+      const b = card.querySelectorAll('button'); b[0].onclick = crear; b[1].onclick = () => { later(); close(); };
+    }
+    paso1();
+  }
+  setTimeout(tryShow, o.delay || 2600);
+}
+gaInvite({
+  sys:'Graphical OS',color:'var(--acc,#7aa7ff)',logo:(typeof IMG!=='undefined'&&IMG.logo)||'',
+  hasAccount:()=>!!cfg.user,
+  busy:()=>{const w=document.getElementById('gw'),p=document.getElementById('gu-pick'),b=$('#boot');
+    const lk=$('#lock');return !cfg.setupV||(lk&&!lk.classList.contains('gone'))||(w&&!w.hidden)||(p&&!p.hidden)||(b&&!b.classList.contains('hide'))||!!document.getElementById('ga-ban')},
+  create:()=>GW.open('reg',{fromSet:true})
+});
 </script>
 <!-- ===== Varios usuarios en Graphical OS ===== -->
 <style>

@@ -1983,6 +1983,57 @@ async function saveProfile(name, photo){
   return true;
 }
 
+/* ---- Bienvenida para crear la cuenta Ga Corporation (se repite cada 2 días hasta que la crees) ---- */
+function gaInvite(o){
+  const K = 'ga_invite_next', DOS_DIAS = 2 * 24 * 60 * 60 * 1000;
+  const due = () => { let n = 0; try{ n = +localStorage.getItem(K) || 0; }catch(e){} return Date.now() >= n; };
+  const later = () => { try{ localStorage.setItem(K, String(Date.now() + DOS_DIAS)); }catch(e){} };
+  function tryShow(){
+    try{
+      if(o.hasAccount() || !due() || document.getElementById('ga-invite')) return;
+      if(o.busy()){ setTimeout(tryShow, 1500); return; }
+      show();
+    }catch(e){}
+  }
+  function show(){
+    const ov = document.createElement('div'); ov.id = 'ga-invite';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99995;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,7,18,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:inherit;opacity:0;transition:opacity .25s';
+    const card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:400px;border-radius:22px;padding:26px 22px 20px;color:#fff;text-align:center;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.28);box-shadow:0 24px 70px rgba(0,0,0,.45);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)';
+    ov.appendChild(card); document.body.appendChild(ov);
+    requestAnimationFrame(() => { ov.style.opacity = '1'; });
+    const btn = (txt, main) => '<button type="button" style="width:100%;padding:13px;border-radius:14px;border:' + (main ? '0' : '1px solid rgba(255,255,255,.3)') + ';margin-top:10px;font-size:15px;font-weight:600;cursor:pointer;color:#fff;background:' + (main ? (o.color || '#6c63ff') : 'rgba(255,255,255,.08)') + '">' + txt + '</button>';
+    const close = () => { ov.style.opacity = '0'; setTimeout(() => ov.remove(), 260); };
+    const crear = () => { close(); setTimeout(() => { try{ o.create(); }catch(e){} }, 280); };
+    function paso1(){
+      const lg = typeof o.logo === 'function' ? o.logo() : o.logo;
+      card.innerHTML = '<img src="' + (lg || '') + '" alt="" style="width:64px;height:64px;border-radius:16px;object-fit:cover;' + (lg ? '' : 'display:none;') + '">'
+        + '<div style="font-size:22px;font-weight:700;margin:12px 0 8px">Bienvenido a ' + o.sys + '</div>'
+        + '<div style="font-size:14.5px;line-height:1.5;opacity:.85">Crea tu cuenta de Ga Corporation y tu escritorio, tus apps y tus ajustes se guardarán. Así los tendrás iguales en todos tus dispositivos.</div>'
+        + '<div style="margin-top:14px">' + btn('Crear mi cuenta', true) + btn('Rechazar', false) + '</div>';
+      const b = card.querySelectorAll('button'); b[0].onclick = crear; b[1].onclick = paso2;
+    }
+    function paso2(){
+      card.innerHTML = '<div style="font-size:21px;font-weight:700;margin:4px 0 8px">¿Seguro?</div>'
+        + '<div style="font-size:14.5px;line-height:1.5;opacity:.85">No podrás sincronizar el escritorio ni las apps. Te lo volveremos a recordar dentro de 2 días.</div>'
+        + '<div style="margin-top:14px">' + btn('Crear mi cuenta', true) + btn('Seguro', false) + '</div>';
+      const b = card.querySelectorAll('button'); b[0].onclick = crear; b[1].onclick = () => { later(); close(); };
+    }
+    paso1();
+  }
+  setTimeout(tryShow, o.delay || 2600);
+}
+gaInvite({
+  sys: 'OpenG', color: 'var(--accent, #6c63ff)',
+  logo: () => { const i = document.getElementById('start-logo-img'); return i ? i.src : ''; },
+  hasAccount: () => !!loadGaAccountId(),
+  busy: () => { const o = document.getElementById('profile-setup-overlay'), b = document.getElementById('boot');
+                return (o && !o.classList.contains('hide')) || (b && !b.classList.contains('hide')) || !!document.getElementById('ga-ban'); },
+  create: () => { settingsDefaultTab = 'users'; openApp('settings');
+                  setTimeout(() => { const g = document.getElementById('ga-account-section'); if(!g) return;
+                    const c = [...g.querySelectorAll('button')].find(b => /crear cuenta/i.test(b.textContent)); if(c) c.click();
+                    g.scrollIntoView({ behavior:'smooth', block:'start' }); }, 600); }
+});
 (function initProfile(){
   const sb_ = document.getElementById('sm-user-box');
   if(sb_) sb_.addEventListener('click', () => { settingsDefaultTab = 'users'; openApp('settings'); });
@@ -3894,7 +3945,7 @@ function settingsSystemHtml(){
   return `
     <div class="set-h1">Sistema</div>
     <div class="about-card">
-      <div><b>OpenG</b> — versión 1.71</div>
+      <div><b>OpenG</b> — versión 1.72</div>
       <div>Un sistema operativo web moderno, inspirado en Windows 11.</div>
       <div style="margin-top:8px;">Usuario: <b id="set-user-name2">Usuario</b></div>
       <div>Notas guardadas: <b id="set-notes-count">0</b></div>
