@@ -438,6 +438,7 @@ const APPS=[
  {id:'futurerush',n:'Future Rush',w:1,dl:1,img:IMG.fr},
  {id:'zonacero',n:'Zona Cero',w:1,dl:1,img:IMG.zc},
  {id:'gaelix',n:'Gaelix',w:1,dl:1,img:'gaelix-logo.png'},
+ {id:'camara',n:'Cámara',w:1,dl:1,img:'camara-logo.png'},
  {id:'aimusic',n:'AI Music',w:1,dl:1,img:IMG.am},
  {id:'worktm',n:'Work TM',w:1,dl:1,img:IMG.wt}
 ];
@@ -546,6 +547,7 @@ const STORE=[
  {id:'gamail',t:'app',g:'Comunicación',d:'Tu correo nombre@gacorp.com. Sirve también para iniciar sesión en las apps de Ga Corporation.'},
  {id:'codeup',t:'app',g:'Educación',d:'Aprende HTML paso a paso: academia, retos y amigos online.'},
  {id:'futurerush',t:'game',g:'Carreras',d:'Carreras arcade futuristas con multijugador online y récords mundiales.'},
+ {id:'camara',t:'app',g:'Hogar',d:'Convierte un móvil o tablet en cámara de seguridad y mírala en directo desde otro dispositivo: casas, sonido, hablar, fotos y vídeos.'},
  {id:'gaelix',t:'app',g:'Social',d:'La red social de Ga Corporation: fotos, vídeos, amigos, mensajes y directos. Entras con tu cuenta Ga y Discord.'},
  {id:'zonacero',t:'game',g:'Shooter',d:'Shooter táctico en 3D: 10 biomas, 1000 misiones, 100 armas y 150 bases.'},
  {id:'worktm',t:'app',g:'Trabajo',d:'Elige un oficio y haz misiones diarias para ganar dinero de G Bank (hasta 2 € cada una).'},
@@ -587,17 +589,17 @@ B.store=function(b){
 const b64=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
 function webApp(id,b){
   if(id==='gabot'&&!b.dataset.ok)return gabotGate(b);
-  b.innerHTML='<iframe sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-pointer-lock allow-downloads allow-popups allow-popups-to-escape-sandbox" allow="autoplay; microphone; camera; fullscreen; gamepad; clipboard-write" allowfullscreen></iframe>';
+  b.innerHTML='<iframe sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-pointer-lock allow-downloads allow-popups allow-popups-to-escape-sandbox" allow="autoplay; microphone; camera; fullscreen; gamepad; clipboard-write; screen-wake-lock" allowfullscreen></iframe>';
   const fr=b.firstChild;
-  if(id==='zonacero'||id==='gamail'||id==='gaelix'){
-    const names=id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:['gamail.html'];
+  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'){
+    const names=id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='camara'?['camara.html']:['gamail.html'];
     const msg=t=>{fr.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#0b0e14;color:#e8edf5;font:15px system-ui">'+t+'</body>'};
-    msg(id==='zonacero'?'Cargando Zona Cero…':id==='gaelix'?'Cargando Gaelix…':'Cargando GaMail…');
+    msg(id==='zonacero'?'Cargando Zona Cero…':id==='gaelix'?'Cargando Gaelix…':id==='camara'?'Cargando Cámara…':'Cargando GaMail…');
     (async()=>{let found=null;for(const n of names){try{const r=await fetch(n,{method:'HEAD',cache:'no-store'});if(r.ok){found=n;break}}catch(e){}}
       if(!document.body.contains(fr))return;
       if(found){fr.removeAttribute('srcdoc');fr.src=found;return}
       if(id==='gamail'&&SRC.gamail){fr.srcdoc=b64(SRC.gamail);return}
-      msg('No se encuentra '+(id==='gaelix'?'gaelix.html':'Zona_Cero.html')+'. Súbelo a la misma carpeta donde está Graphical OS.')})();
+      msg('No se encuentra '+(id==='gaelix'?'gaelix.html':id==='camara'?'camara.html':'Zona_Cero.html')+'. Súbelo a la misma carpeta donde está Graphical OS.')})();
     return;
   }
   if(id==='paleocraft'&&cfg.uid){
@@ -1267,7 +1269,7 @@ B.set=function(b){
   const a=document.createElement('div');a.className='sec glass';a.style.padding='16px';
   a.innerHTML='<div class="sth">Cuenta Ga Corporation</div><div id="acb"></div>';b.prepend(a);B.acct(a.querySelector('#acb'));
   const ab=document.createElement('div');ab.className='sec glass';ab.style.cssText='padding:18px;line-height:1.6';
-  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.46 · Ga Corporation</span></div></div>';
+  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.47 · Ga Corporation</span></div></div>';
   b.appendChild(ab);
 };
 const SB='https://aaclovaunhpikwfnvcvv.supabase.co',KEY='sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF';
