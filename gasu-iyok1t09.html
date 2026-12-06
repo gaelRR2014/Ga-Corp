@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#05060d">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Gasu</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#05060d;color:#e9ecff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  .pantalla{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+  .pantalla.activa{display:flex}
+  .fondo{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#141a3a 0%,#05060d 70%);z-index:-1}
+
+  /* Login */
+  .caja{width:100%;max-width:360px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:28px;backdrop-filter:blur(20px)}
+  .caja h1{font-size:28px;text-align:center;margin-bottom:6px;letter-spacing:1px}
+  .caja p{text-align:center;opacity:.6;font-size:14px;margin-bottom:22px}
+  .caja input{width:100%;padding:14px 16px;margin-bottom:12px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:#fff;font-size:16px;outline:none}
+  .caja input:focus{border-color:#7b8cff}
+  .btn{width:100%;padding:14px;border:none;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer;margin-top:4px}
+  .btn.prim{background:linear-gradient(135deg,#6a7dff,#b06bff);color:#fff}
+  .btn.sec{background:transparent;color:#aab4ff;border:1px solid rgba(170,180,255,.3);margin-top:10px}
+  .aviso{min-height:20px;text-align:center;font-size:14px;margin-top:12px;color:#ff8fa3}
+  .aviso.bien{color:#8fffc1}
+
+  /* Principal */
+  #burbuja{width:min(78vw,420px);height:min(78vw,420px);cursor:pointer;touch-action:manipulation}
+  #nombreAsis{font-size:15px;letter-spacing:6px;text-transform:uppercase;opacity:.5;margin-top:10px}
+  #estado{font-size:14px;opacity:.7;margin-top:6px;min-height:20px;text-align:center}
+  #yo{font-size:15px;opacity:.55;margin-top:22px;min-height:22px;text-align:center;max-width:520px;font-style:italic}
+  #respuesta{font-size:19px;margin-top:10px;min-height:56px;text-align:center;max-width:520px;line-height:1.4}
+  .esquina{position:fixed;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .esquina svg{width:22px;height:22px;stroke:#cfd6ff;fill:none;stroke-width:1.8}
+
+  /* Ajustes */
+  #ajustes{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:24px;z-index:10}
+  #ajustes.abierto{display:flex}
+  .caja label{display:block;font-size:13px;opacity:.7;margin:0 0 6px 4px}
+</style>
+</head>
+<body>
+<div class="fondo"></div>
+
+<!-- LOGIN -->
+<div class="pantalla activa" id="pLogin">
+  <div class="caja">
+    <h1>GASU</h1>
+    <p>Solo para su dueño</p>
+    <input id="email" type="email" placeholder="Tu email" autocomplete="email">
+    <input id="pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <button class="btn prim" id="bEntrar">Entrar</button>
+    <button class="btn sec" id="bCrear">Crear mi cuenta</button>
+    <div class="aviso" id="avisoLogin"></div>
+  </div>
+</div>
+
+<!-- CARGANDO -->
+<div class="pantalla" id="pCargando"><div id="cargTxt" style="opacity:.6">Despertando a Gasu...</div></div>
+
+<!-- DENEGADO -->
+<div class="pantalla" id="pDenegado">
+  <div class="caja">
+    <h1>Acceso denegado</h1>
+    <p>Este Gasu ya tiene dueño. Solo él puede usarlo.</p>
+    <button class="btn sec" id="bSalirDen">Salir</button>
+  </div>
+</div>
+
+<!-- PRINCIPAL -->
+<div class="pantalla" id="pMain">
+  <div class="esquina" id="bAjustes" title="Ajustes">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </div>
+  <canvas id="burbuja"></canvas>
+  <div id="nombreAsis">Gasu</div>
+  <div id="estado">Toca la burbuja para despertarme</div>
+  <div id="yo"></div>
+  <div id="respuesta"></div>
+</div>
+
+<!-- AJUSTES -->
+<div id="ajustes">
+  <div class="caja">
+    <h1 style="font-size:22px;margin-bottom:18px">Ajustes</h1>
+    <label>Tu nombre</label><input id="aNombre">
+    <label>Cómo quieres que te llame</label><input id="aApodo">
+    <label>Cómo se llama tu asistente</label><input id="aAsis">
+    <button class="btn prim" id="bGuardar">Guardar</button>
+    <button class="btn sec" id="bCerrarAj">Cerrar</button>
+    <button class="btn sec" id="bSalir" style="color:#ff8fa3;border-color:rgba(255,143,163,.3)">Cerrar sesión</button>
+    <div class="aviso" id="avisoAj"></div>
+  </div>
+</div>
+
+<script>
+// ================== CONFIGURACIÓN ==================
+const SUPA_URL = "https://aaclovaunhpikwfnvcvv.supabase.co";
+const SUPA_KEY = "sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF";
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+let perfil = { mi_nombre: "Gael", mi_apodo: "Gaelito", nombre_asistente: "Gasu" };
+const $ = id => document.getElementById(id);
+function mostrar(id){ document.querySelectorAll(".pantalla").forEach(p=>p.classList.remove("activa")); $(id).classList.add("activa"); }
+
+// ================== LOGIN ==================
+$("bEntrar").onclick = async () => {
+  const email = $("email").value.trim(), pass = $("pass").value;
+  if(!email || !pass){ aviso("Escribe tu email y contraseña"); return; }
+  aviso("Entrando...", true);
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if(error){ aviso(error.message.includes("confirm") ? "Primero confirma tu email (mira tu correo)" : "Email o contraseña incorrectos"); return; }
+  comprobarDueno();
+};
+$("bCrear").onclick = async () => {
+  const email = $("email").value.trim(), pass = $("pass").value;
+  if(!email || pass.length < 6){ aviso("Escribe tu email y una contraseña de 6 letras o más"); return; }
+  aviso("Creando cuenta...", true);
+  const { data, error } = await sb.auth.signUp({ email, password: pass });
+  if(error){ aviso(error.message.includes("registered") ? "Ese email ya tiene cuenta: pulsa Entrar" : "No se pudo crear: " + error.message); return; }
+  if(data.session) comprobarDueno();
+  else aviso("Te he mandado un correo. Confírmalo y luego pulsa Entrar.", true);
+};
+function aviso(t, bien){ const a=$("avisoLogin"); a.textContent=t; a.classList.toggle("bien", !!bien); }
+
+async function comprobarDueno(){
+  mostrar("pCargando");
+  const { data, error } = await sb.rpc("gasu_entrar");
+  if(error || !data){ mostrar("pLogin"); aviso("Error al conectar. Prueba otra vez."); return; }
+  if(!data.ok){ mostrar("pDenegado"); return; }
+  perfil = data;
+  $("nombreAsis").textContent = perfil.nombre_asistente;
+  mostrar("pMain");
+}
+async function salir(){ pararEscucha(); await sb.auth.signOut(); $("ajustes").classList.remove("abierto"); mostrar("pLogin"); aviso(""); }
+$("bSalirDen").onclick = salir;
+$("bSalir").onclick = salir;
+
+sb.auth.getSession().then(({ data }) => { if(data.session) comprobarDueno(); });
+
+// ================== AJUSTES ==================
+$("bAjustes").onclick = () => {
+  $("aNombre").value = perfil.mi_nombre; $("aApodo").value = perfil.mi_apodo; $("aAsis").value = perfil.nombre_asistente;
+  $("avisoAj").textContent = ""; $("ajustes").classList.add("abierto");
+};
+$("bCerrarAj").onclick = () => $("ajustes").classList.remove("abierto");
+$("bGuardar").onclick = async () => {
+  const ok = await guardarPerfil($("aNombre").value.trim()||"Gael", $("aApodo").value.trim()||"Gaelito", $("aAsis").value.trim()||"Gasu");
+  const a=$("avisoAj"); a.textContent = ok ? "Guardado" : "No se pudo guardar"; a.classList.toggle("bien", ok);
+};
+async function guardarPerfil(n, ap, as){
+  const { data } = await sb.rpc("gasu_guardar_perfil", { p_nombre:n, p_apodo:ap, p_asistente:as });
+  if(data && data.ok){ perfil.mi_nombre=n; perfil.mi_apodo=ap; perfil.nombre_asistente=as; $("nombreAsis").textContent=as; return true; }
+  return false;
+}
+
+// ================== BURBUJA ANIMADA ==================
+const cv = $("burbuja"), ctx = cv.getContext("2d");
+let modo = "dormido";        // dormido | esperando | escuchando | pensando | hablando
+let energia = 0, energiaObj = 0, t = 0;
+function ajustarCanvas(){ const r = cv.getBoundingClientRect(), d = devicePixelRatio||1; cv.width=r.width*d; cv.height=r.height*d; }
+addEventListener("resize", ajustarCanvas); ajustarCanvas();
+
+const colores = {
+  dormido:   ["#3b4370","#1c2140"],
+  esperando: ["#6a7dff","#2a2f7a"],
+  escuchando:["#4ee6ff","#1d6bff"],
+  pensando:  ["#c07bff","#5a2fb0"],
+  hablando:  ["#ff7bd5","#7b5cff"]
+};
+function dibujar(){
+  t += 0.016;
+  if(modo === "hablando") energiaObj = 0.35 + Math.abs(Math.sin(t*9))*0.4 + Math.random()*0.15;
+  else if(modo === "escuchando") energiaObj = 0.25 + Math.sin(t*4)*0.1;
+  else if(modo === "pensando") energiaObj = 0.2;
+  else if(modo === "esperando") energiaObj = 0.08;
+  else energiaObj = 0.03;
+  energia += (energiaObj - energia) * 0.12;
+
+  const W = cv.width, H = cv.height, cx = W/2, cy = H/2, R = Math.min(W,H)*0.3;
+  ctx.clearRect(0,0,W,H);
+  const [c1,c2] = colores[modo];
+
+  // halo
+  const halo = ctx.createRadialGradient(cx,cy,R*0.5,cx,cy,R*1.9);
+  halo.addColorStop(0, c1+"55"); halo.addColorStop(1, "transparent");
+  ctx.fillStyle = halo; ctx.fillRect(0,0,W,H);
+
+  // burbuja deformada
+  ctx.beginPath();
+  const pts = 90;
+  for(let i=0;i<=pts;i++){
+    const a = i/pts*Math.PI*2;
+    const giro = modo==="pensando" ? t*3 : 0;
+    const def = Math.sin(a*3+t*2+giro)*0.5 + Math.sin(a*5-t*3)*0.3 + Math.sin(a*2+t)*0.2;
+    const r = R*(1 + def*(0.04+energia*0.25) + Math.sin(t*1.5)*0.015);
+    const x = cx+Math.cos(a)*r, y = cy+Math.sin(a)*r;
+    i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+  }
+  const g = ctx.createRadialGradient(cx-R*0.35,cy-R*0.4,R*0.1,cx,cy,R*1.2);
+  g.addColorStop(0,"#ffffff"); g.addColorStop(0.15,c1); g.addColorStop(1,c2);
+  ctx.fillStyle = g; ctx.fill();
+
+  // brillo
+  ctx.beginPath(); ctx.ellipse(cx-R*0.35,cy-R*0.45,R*0.22,R*0.12,-0.6,0,Math.PI*2);
+  ctx.fillStyle="rgba(255,255,255,.35)"; ctx.fill();
+  requestAnimationFrame(dibujar);
+}
+dibujar();
+
+// ================== VOZ: HABLAR ==================
+let vozEs = null;
+function elegirVoz(){
+  const vs = speechSynthesis.getVoices();
+  vozEs = vs.find(v=>v.lang==="es-ES" && /google/i.test(v.name)) || vs.find(v=>v.lang==="es-ES") || vs.find(v=>v.lang.startsWith("es")) || null;
+}
+speechSynthesis.onvoiceschanged = elegirVoz; elegirVoz();
+
+function decir(texto){
+  return new Promise(res => {
+    $("respuesta").textContent = texto;
+    pararEscucha();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = "es-ES"; if(vozEs) u.voice = vozEs; u.rate = 1.05; u.pitch = 1.15;
+    modo = "hablando";
+    u.onend = u.onerror = () => { modo = "esperando"; res(); };
+    speechSynthesis.speak(u);
+  });
+}
+
+// ================== VOZ: ESCUCHAR ==================
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, despierto = false, esperandoOrden = false, escuchaActiva = false, temporizadorOrden = null;
+
+function norm(s){ return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[¿?¡!.,]/g,"").trim(); }
+function palabraClave(){ return norm(perfil.nombre_asistente || "gasu"); }
+
+// Encuentra "hey gasu" / "oye gasu" y devuelve lo que viene detrás (o null si no lo han llamado)
+function buscarLlamada(txt){
+  const n = norm(txt), clave = palabraClave();
+  const variantes = [clave];
+  if(clave === "gasu") variantes.push("ga su","gazu","gasú","casu","gasoo","gasu","gas u","gaso");
+  for(const v of variantes){
+    const re = new RegExp("(?:^|\\b)(?:hey|ey|ei|hei|oye|olle|oie|hola)?\\s*" + v.replace(/ /g,"\\s*") + "\\b(.*)$");
+    const m = n.match(re);
+    if(m) return m[1].trim();
+  }
+  return null;
+}
+
+function empezarEscucha(){
+  if(!SR || escuchaActiva || modo==="hablando") return;
+  rec = new SR();
+  rec.lang = "es-ES"; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = e => {
+    const txt = e.results[e.results.length-1][0].transcript;
+    if(esperandoOrden){ clearTimeout(temporizadorOrden); esperandoOrden = false; $("yo").textContent = "“" + txt + "”"; procesar(norm(txt)); return; }
+    const resto = buscarLlamada(txt);
+    if(resto === null) return;
+    $("yo").textContent = "“" + txt + "”";
+    if(resto) procesar(resto);
+    else { decir(saludoCorto()).then(()=>{ esperandoOrden = true; modo="escuchando"; $("estado").textContent="Te escucho..."; empezarEscucha();
+      temporizadorOrden = setTimeout(()=>{ esperandoOrden=false; modo="esperando"; actualizarEstado(); }, 8000); }); }
+  };
+  rec.onend = () => { escuchaActiva = false; if(despierto && modo!=="hablando" && modo!=="pensando") setTimeout(empezarEscucha, 250); };
+  rec.onerror = e => {
+    if(e.error === "not-allowed" || e.error === "service-not-allowed"){ despierto=false; modo="dormido"; $("estado").textContent="Necesito permiso del micrófono"; }
+  };
+  try{ rec.start(); escuchaActiva = true; if(!esperandoOrden) { modo = "esperando"; actualizarEstado(); } }catch(_){}
+}
+function pararEscucha(){ if(rec){ try{ rec.onend=null; rec.abort(); }catch(_){} } escuchaActiva = false; }
+function actualizarEstado(){ $("estado").textContent = despierto ? `Di “Hey ${perfil.nombre_asistente}” o toca la burbuja` : "Toca la burbuja para despertarme"; }
+
+// Tocar la burbuja: la primera vez lo despierta; después, le hablas sin decir su nombre
+cv.onclick = async () => {
+  if(!SR){ decir("Uy, este navegador no me deja escucharte. Ábreme en Chrome."); return; }
+  if(!despierto){
+    despierto = true;
+    await decir(`¡Hola, ${perfil.mi_apodo}! Ya estoy despierto. Dime “Hey ${perfil.nombre_asistente}” cuando me necesites.`);
+    empezarEscucha(); actualizarEstado(); return;
+  }
+  if(modo==="hablando"){ speechSynthesis.cancel(); modo="esperando"; empezarEscucha(); return; }
+  pararEscucha(); esperandoOrden = true; modo = "escuchando"; $("estado").textContent = "Te escucho...";
+  empezarEscucha();
+  clearTimeout(temporizadorOrden);
+  temporizadorOrden = setTimeout(()=>{ esperandoOrden=false; modo="esperando"; actualizarEstado(); }, 8000);
+};
+
+// ================== CEREBRO (de momento, comandos propios) ==================
+const azar = a => a[Math.floor(Math.random()*a.length)];
+function saludoCorto(){ return azar([`¿Qué pasa, ${perfil.mi_apodo}?`, `Dime, ${perfil.mi_apodo}.`, `Aquí estoy, jefe.`, `¿Qué se cuece, ${perfil.mi_apodo}?`]); }
+
+const APPS = {
+  "youtube":   { pkg:"com.google.android.youtube", web:"https://www.youtube.com" },
+  "spotify":   { pkg:"com.spotify.music", web:"https://open.spotify.com" },
+  "whatsapp":  { pkg:"com.whatsapp", web:"https://web.whatsapp.com" },
+  "discord":   { pkg:"com.discord", web:"https://discord.com/app" },
+  "tiktok":    { pkg:"com.zhiliaoapp.musically", web:"https://www.tiktok.com" },
+  "instagram": { pkg:"com.instagram.android", web:"https://www.instagram.com" },
+  "gmail":     { pkg:"com.google.android.gm", web:"https://mail.google.com" },
+  "maps":      { pkg:"com.google.android.apps.maps", web:"https://maps.google.com" },
+  "mapas":     { pkg:"com.google.android.apps.maps", web:"https://maps.google.com" },
+  "google":    { pkg:"com.google.android.googlequicksearchbox", web:"https://www.google.com" },
+  "github":    { pkg:"com.github.android", web:"https://github.com" },
+  "claude":    { pkg:"com.anthropic.claude", web:"https://claude.ai" },
+  "openg":     { web:"https://ga-corporation.vercel.app" },
+  "camara":    { pkg:"com.android.camera", web:null },
+  "calculadora":{ pkg:"com.google.android.calculator", web:null },
+  "ajustes":   { pkg:"com.android.settings", web:null }
+};
+function abrirApp(nombre){
+  const app = APPS[nombre];
+  if(!app.pkg){ location.href = app.web; return; }
+  let url = `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${app.pkg};`;
+  if(app.web) url += `S.browser_fallback_url=${encodeURIComponent(app.web)};`;
+  location.href = url + "end";
+}
+
+const CHISTES = [
+  "¿Por qué el programador se fue de la fiesta? Porque no encontraba la clase.",
+  "¿Qué le dice un bit a otro bit? Nos vemos en el bus.",
+  "Tengo un chiste de HTML, pero no tiene estilo. Le falta el CSS.",
+  "¿Sabes por qué los ordenadores nunca tienen frío? Porque tienen Windows... aunque yo prefiero OpenG.",
+  "Le pregunté a la tablet si quería ser mi amiga. Me dijo: batería baja. Qué excusa más mala.",
+  "¿Qué hace una burbuja en el gimnasio? Pompas. Vale, ese ha sido malo, lo reconozco."
+];
+const IDEAS = [
+  "Idea para OpenG: un modo noche que se active solo a las nueve, con fondo de estrellas animadas.",
+  "Idea para Graphical OS: widgets en la pantalla de inicio, como el tiempo o los mensajes nuevos de Gaelix.",
+  "Idea para Gaelix: retos semanales, por ejemplo subir un vídeo con un tema, y el ganador se lleva una insignia.",
+  "Idea para CodeUp: un modo duelo donde dos personas resuelven el mismo reto de HTML a contrarreloj.",
+  "Idea para Future Rush: un circuito secreto que solo se desbloquea ganando tres carreras seguidas.",
+  "Idea para Zona Cero: un modo de entrenamiento con dianas que se mueven y un récord de puntería.",
+  "Idea para Ga Corporation: un evento en el servidor de Discord para elegir el logo de la próxima app.",
+  "Idea para la Ga Store: una sección de apps destacadas de la semana, elegidas por ti."
+];
+
+async function procesar(txt){
+  modo = "pensando"; $("estado").textContent = "Pensando...";
+  let m;
+  // Abrir apps
+  if((m = txt.match(/\b(?:abre|abrir|abreme|lanza)\s+(?:el |la |los |las )?(.+)$/))){
+    const pedido = m[1].replace(/\s+/g,"").replace("whatsap","whatsapp").replace("youtub","youtube");
+    const clave = Object.keys(APPS).find(k => pedido.includes(k) || k.includes(pedido));
+    if(clave){ await decir(azar([`Marchando ${clave}.`, `Abriendo ${clave}, ${perfil.mi_apodo}.`, `${clave} en camino.`])); abrirApp(clave); return; }
+    return fin(`Uy, todavía no sé abrir ${m[1]}. Pídele a Claude que me lo enseñe.`);
+  }
+  // Nombres
+  if((m = txt.match(/\b(?:llamame|a partir de ahora llamame|quiero que me llames)\s+(.+)$/))){
+    const ap = capital(m[1]); await guardarPerfil(perfil.mi_nombre, ap, perfil.nombre_asistente);
+    return fin(`Hecho. A partir de ahora eres ${ap}. Suena importante.`);
+  }
+  if((m = txt.match(/\b(?:ahora te llamas|te vas a llamar|tu nombre es)\s+(.+)$/))){
+    const as = capital(m[1]); await guardarPerfil(perfil.mi_nombre, perfil.mi_apodo, as);
+    return fin(`Vale, ahora me llamo ${as}. Para llamarme di: hey ${as}.`);
+  }
+  if((m = txt.match(/\b(?:me llamo|mi nombre es)\s+(.+)$/))){
+    const n = capital(m[1]); await guardarPerfil(n, perfil.mi_apodo, perfil.nombre_asistente);
+    return fin(`Encantado, ${n}. Aunque yo te voy a seguir llamando ${perfil.mi_apodo}.`);
+  }
+  if(/como me llamo|quien soy/.test(txt)) return fin(`Te llamas ${perfil.mi_nombre}, pero para mí eres ${perfil.mi_apodo}, el jefe de Ga Corporation.`);
+  if(/como te llamas|quien eres/.test(txt)) return fin(`Soy ${perfil.nombre_asistente}, tu asistente burbuja. Gracioso, brillante y redondo.`);
+  // Hora y fecha
+  if(/\bhora\b/.test(txt)){ const d=new Date(); return fin(`Son las ${d.getHours()} y ${d.getMinutes()}. ${d.getHours()>=22 ? "¿No deberías estar durmiendo?" : ""}`); }
+  if(/\b(fecha|dia es|que dia)\b/.test(txt)) return fin("Hoy es " + new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}) + ".");
+  // Diversión
+  if(/chiste|hazme reir|algo gracioso/.test(txt)) return fin(azar(CHISTES));
+  if(/\bidea\b|ideas/.test(txt)) return fin(azar(IDEAS));
+  if(/\b(hola|buenas|que tal)\b/.test(txt)) return fin(azar([`¡Hola, ${perfil.mi_apodo}! ¿Qué vamos a crear hoy?`, `¡Buenas! Aquí tu burbuja favorita.`]));
+  if(/gracias/.test(txt)) return fin(azar(["De nada. Págame en burbujas.", `Para eso estoy, ${perfil.mi_apodo}.`]));
+  if(/como estas/.test(txt)) return fin("Redondo y brillante, como siempre. ¿Y tú?");
+  if(/adios|hasta luego|a dormir|duermete/.test(txt)){ await decir(`Hasta luego, ${perfil.mi_apodo}. Toca la burbuja cuando me necesites.`); despierto=false; pararEscucha(); modo="dormido"; actualizarEstado(); return; }
+  // Funciones que llegan en los próximos pasos
+  if(/discord|servidor|noticias/.test(txt)) return fin("Las noticias del servidor llegan pronto. Primero tenemos que crear mi bot invisible de Discord.");
+  if(/recuerdame|recordatorio|avisame/.test(txt)) return fin("Los recordatorios los aprendo en el paso cuatro. ¡Paciencia, jefe!");
+  // No lo entiende
+  fin(azar([
+    "Eso todavía no lo sé. Cuando tenga mi cerebro de verdad lo entenderé todo.",
+    `Mmm, mi cerebro aún está en construcción, ${perfil.mi_apodo}. Prueba a pedirme un chiste o una idea.`,
+    "Ni idea, pero ha sonado muy interesante."
+  ]));
+}
+function capital(s){ return s.trim().split(" ").slice(0,3).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(" "); }
+async function fin(texto){ await decir(texto); if(despierto) { empezarEscucha(); actualizarEstado(); } }
+
+document.addEventListener("visibilitychange", () => { if(document.hidden){ pararEscucha(); speechSynthesis.cancel(); modo = despierto ? "esperando" : "dormido"; } else if(despierto) empezarEscucha(); });
+</script>
+</body>
+</html>
