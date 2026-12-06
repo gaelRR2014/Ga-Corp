@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#05060d">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Gasu</title>
+<link rel="manifest" href="/gasu-iyok1t09.webmanifest">
+<link rel="icon" href="/gasu-iyok1t09-icon192.png">
+<link rel="apple-touch-icon" href="/gasu-iyok1t09-icon192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -101,6 +104,10 @@
     </select>
     <button class="btn prim" id="bCerebro">Activar cerebro</button>
     <div class="aviso bien" id="cerebroTxt"></div>
+    <div style="height:1px;background:rgba(255,255,255,.1);margin:18px 0"></div>
+    <label>Recordatorios con la app cerrada</label>
+    <button class="btn prim" id="bNotis">Activar notificaciones</button>
+    <div class="aviso bien" id="notisTxt"></div>
     <button class="btn sec" id="bCerrarAj">Cerrar</button>
     <button class="btn sec" id="bSalir" style="color:#ff8fa3;border-color:rgba(255,143,163,.3)">Cerrar sesión</button>
     <div class="aviso" id="avisoAj"></div>
@@ -146,6 +153,7 @@ async function comprobarDueno(){
   $("nombreAsis").textContent = perfil.nombre_asistente;
   mostrar("pMain");
   if(leer("gasu_cerebro") === "on") cargarCerebro();
+  prepararAvisos();
 }
 async function salir(){ pararEscucha(); await sb.auth.signOut(); $("ajustes").classList.remove("abierto"); mostrar("pLogin"); aviso(""); }
 $("bSalirDen").onclick = salir;
@@ -245,6 +253,164 @@ async function preguntarIA(txt){
 async function iaResponder(mensajes, maxTok){
   const r = await motor.chat.completions.create({ messages: mensajes, max_tokens: maxTok, temperature: 0.8 });
   return (r.choices[0].message.content || "").replace(/[*#_`>~]/g,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").replace(/\s+/g," ").trim();
+}
+
+// ================== RECORDATORIOS Y NOTIFICACIONES ==================
+const VAPID = "BMCH6WdoRb4ZdGm6RFlnvSUCc88PyBlIEeG7nZXifmcsZWI0JO1YJtHfxbZw7pnZTt65N8mryO2EMZpXBkMchNI";
+let pendientes = [], avisados = new Set(), registroSW = null;
+
+async function prepararAvisos(){
+  if("serviceWorker" in navigator && location.protocol === "https:"){
+    try{ registroSW = await navigator.serviceWorker.register("/gasu-iyok1t09-sw.js", { scope: "/gasu-iyok1t09" }); }catch(e){ console.error(e); }
+    navigator.serviceWorker.addEventListener("message", ev => {
+      if(ev.data && ev.data.tipo === "recordatorio") avisarEnVoz(ev.data.id, ev.data.texto);
+    });
+    if(registroSW && "Notification" in window && Notification.permission === "granted") suscribir();
+  }
+  pintarNotis();
+  cargarRecordatorios();
+}
+function pintarNotis(){
+  const t = $("notisTxt"), b = $("bNotis");
+  if(!("Notification" in window) || !registroSW){ t.textContent = "Aquí no funcionan. Ábreme desde mi enlace en Chrome."; b.style.display="none"; return; }
+  b.style.display = "";
+  if(Notification.permission === "granted"){ t.textContent = "Notificaciones activadas"; b.textContent = "Volver a conectar"; }
+  else if(Notification.permission === "denied"){ t.textContent = "Bloqueadas. Actívalas en Chrome: candado de la barra > Permisos > Notificaciones."; }
+  else t.textContent = "";
+}
+$("bNotis").onclick = () => activarNotificaciones();
+
+async function activarNotificaciones(){
+  if(!("Notification" in window) || !registroSW){ pintarNotis(); return false; }
+  const p = await Notification.requestPermission();
+  if(p === "granted") await suscribir();
+  pintarNotis();
+  return p === "granted";
+}
+function claveBytes(b64){
+  const pad = "=".repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g,"+").replace(/_/g,"/"));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+async function suscribir(){
+  try{
+    const sub = (await registroSW.pushManager.getSubscription()) ||
+      (await registroSW.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveBytes(VAPID) }));
+    const j = sub.toJSON();
+    await sb.rpc("gasu_guardar_suscripcion", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    return true;
+  }catch(e){ console.error(e); $("notisTxt").textContent = "No se pudieron activar. Prueba otra vez."; return false; }
+}
+
+async function cargarRecordatorios(){
+  const { data } = await sb.rpc("gasu_listar_recordatorios");
+  pendientes = Array.isArray(data) ? data : [];
+}
+// Si la app está abierta, Gasu también lo dice en voz alta
+function avisarEnVoz(id, texto){
+  if(avisados.has(id)) return;
+  avisados.add(id);
+  if(document.hidden) return;
+  fin(`¡${perfil.mi_apodo}! Te recuerdo: ${texto}.`);
+  setTimeout(cargarRecordatorios, 90000);
+}
+setInterval(() => {
+  const ahora = Date.now();
+  for(const r of pendientes) if(new Date(r.cuando).getTime() <= ahora) avisarEnVoz(r.id, r.texto);
+}, 15000);
+
+const NUMS = { un:1, una:1, uno:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, once:11, doce:12, quince:15, veinte:20, treinta:30, cuarenta:40, cincuenta:50 };
+const numero = w => isNaN(+w) ? NUMS[w] : +w;
+const DIAS = ["domingo","lunes","martes","miercoles","jueves","viernes","sabado"];
+
+// Entiende frases como: "en 10 minutos beber agua", "mañana a las 5 subir OpenG", "el lunes a las 8 y media ..."
+function entenderRecordatorio(t){
+  let s = " " + t.replace(/^.*?(recuerdame|avisame|(?:pon|ponme|crea|crear) (?:un )?(?:recordatorio|aviso))\s*/, "") + " ";
+  const ahora = new Date();
+  let relativo = null, dias = 0, diaFijado = false, hh = null, mm = 0, franja = null, m;
+
+  m = s.match(/\s(?:en|dentro de)\s+(\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta|cuarenta|cincuenta|media)\s*(minutos?|min|horas?|segundos?)?( y media)?\s/);
+  if(m && (m[2] || m[1] === "media")){
+    const n = m[1] === "media" ? 0.5 : numero(m[1]), u = m[2] || "hora";
+    let ms = /hora/.test(u) ? n*3600000 : /seg/.test(u) ? n*1000 : n*60000;
+    if(m[3]) ms += 1800000;
+    relativo = new Date(Date.now() + ms); s = s.replace(m[0], " ");
+  }
+  if(/pasado manana/.test(s)){ dias = 2; diaFijado = true; s = s.replace(/pasado manana/, " "); }
+  else if(/(?<!la )\bmanana\b/.test(s)){ dias = 1; diaFijado = true; s = s.replace(/(?<!la )\bmanana\b/, " "); }
+  else if((m = s.match(/\b(?:el )?(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/))){
+    dias = (DIAS.indexOf(m[1]) - ahora.getDay() + 7) % 7 || 7; diaFijado = true; s = s.replace(m[0], " ");
+  }
+  s = s.replace(/\bhoy\b/, " ");
+
+  m = s.match(/\ba las? (\d{1,2}|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)(?::(\d{2}))?( y media| y cuarto| menos cuarto)?(?: en punto)?(?: (?:de la|por la) (manana|tarde|noche|madrugada))?/);
+  if(m){
+    hh = numero(m[1]); mm = m[2] ? +m[2] : 0; franja = m[4] || null;
+    if(m[3] === " y media") mm = 30; else if(m[3] === " y cuarto") mm = 15; else if(m[3] === " menos cuarto"){ hh -= 1; mm = 45; }
+    if((franja === "tarde" || franja === "noche") && hh < 12) hh += 12;
+    if((franja === "manana" || franja === "madrugada") && hh === 12) hh = 0;
+    s = s.replace(m[0], " ");
+  } else if((m = s.match(/\b(?:al|a) mediodia\b/))){ hh = 12; franja = "dia"; s = s.replace(m[0], " "); }
+
+  let cuando;
+  if(relativo && hh === null) cuando = relativo;
+  else if(hh !== null || diaFijado){
+    if(hh === null){ hh = 10; mm = 0; franja = "fija"; }
+    cuando = new Date(); cuando.setDate(cuando.getDate() + dias); cuando.setHours(hh, mm, 0, 0);
+    if(!franja && hh >= 1 && hh < 12){
+      if(!diaFijado){
+        if(cuando <= ahora){
+          const tarde = new Date(cuando); tarde.setHours(hh + 12);
+          if(tarde > ahora) cuando = tarde; else { cuando.setDate(cuando.getDate() + 1); if(hh < 8) cuando.setHours(hh + 12); }
+        }
+      } else if(hh < 8) cuando.setHours(hh + 12);
+    } else if(!diaFijado && cuando <= ahora) cuando.setDate(cuando.getDate() + 1);
+  } else return null;
+
+  let texto = s.replace(/\s+/g, " ").trim();
+  for(let i = 0; i < 3; i++) texto = texto.replace(/^(que|de|a|para|y)\s+/, "");
+  texto = texto.replace(/\s+(a|de|y)$/, "").trim();
+  return { texto: texto || "lo que me pediste", cuando };
+}
+function decirCuando(d){
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const dia = new Date(d); dia.setHours(0,0,0,0);
+  const dif = Math.round((dia - hoy) / 86400000);
+  const nombreDia = dif === 0 ? "hoy" : dif === 1 ? "mañana" : dif === 2 ? "pasado mañana" : "el " + d.toLocaleDateString("es-ES", { weekday:"long" });
+  const h = d.getHours(), mi = d.getMinutes();
+  return `${nombreDia} a ${h === 1 ? "la" : "las"} ${h}${mi ? ":" + String(mi).padStart(2,"0") : ""}`;
+}
+async function crearRecordatorio(txt){
+  const r = entenderRecordatorio(txt);
+  if(!r) return "Dime cuándo. Por ejemplo: recuérdame en diez minutos beber agua, o recuérdame mañana a las cinco subir OpenG.";
+  const { data } = await sb.rpc("gasu_crear_recordatorio", { p_texto: r.texto, p_cuando: r.cuando.toISOString() });
+  if(!data || !data.ok) return "Uy, no he podido guardar el recordatorio. Prueba otra vez.";
+  await cargarRecordatorios();
+  const extra = ("Notification" in window && Notification.permission === "granted") ? "" : " Activa las notificaciones en ajustes para que te avise aunque la app esté cerrada.";
+  return azar([`Hecho, ${perfil.mi_apodo}. Te recordaré ${r.texto} ${decirCuando(r.cuando)}.`, `Apuntado: ${r.texto}, ${decirCuando(r.cuando)}. No se me olvida, palabra de burbuja.`]) + extra;
+}
+async function decirRecordatorios(){
+  await cargarRecordatorios();
+  if(!pendientes.length) return "No tienes recordatorios pendientes. Vida libre.";
+  const lista = pendientes.slice(0,3).map(r => `${r.texto}, ${decirCuando(new Date(r.cuando))}`).join(". ");
+  return `Tienes ${pendientes.length} ${pendientes.length === 1 ? "recordatorio" : "recordatorios"}. ${lista}.`;
+}
+async function borrarRecordatorio(txt){
+  await cargarRecordatorios();
+  if(!pendientes.length) return "No tienes recordatorios que borrar.";
+  if(/todos/.test(txt)){
+    const { data } = await sb.rpc("gasu_borrar_recordatorios", { p_id: null });
+    await cargarRecordatorios();
+    return `Borrados ${data || 0}. Borrón y cuenta nueva.`;
+  }
+  const m = txt.match(/recordatorio (?:de |del |que )?(.+)$/);
+  let elegido = null;
+  if(m){ const palabras = m[1].split(" ").filter(w => w.length > 3); elegido = pendientes.find(r => palabras.some(w => norm(r.texto).includes(w))); }
+  if(!elegido && pendientes.length === 1) elegido = pendientes[0];
+  if(!elegido) return "¿Cuál borro? Di: borra el recordatorio de, y lo que era. O di: borra todos los recordatorios.";
+  await sb.rpc("gasu_borrar_recordatorios", { p_id: elegido.id });
+  await cargarRecordatorios();
+  return `Borrado el recordatorio de ${elegido.texto}.`;
 }
 
 // ================== NOTICIAS DE DISCORD ==================
@@ -425,6 +591,7 @@ cv.onclick = async () => {
   if(!SR){ decir("Uy, este navegador no me deja escucharte. Ábreme en Chrome."); return; }
   if(!despierto){
     despierto = true;
+    if("Notification" in window && Notification.permission === "default") activarNotificaciones();
     await decir(`¡Hola, ${perfil.mi_apodo}! Ya estoy despierto. Dime “Hey ${perfil.nombre_asistente}” cuando me necesites.`);
     empezarEscucha(); actualizarEstado(); return;
   }
@@ -488,6 +655,10 @@ async function procesar(txt){
   pararEscucha();
   modo = "pensando"; $("estado").textContent = "Pensando...";
   let m;
+  // Recordatorios (van primero para que "recuérdame abrir..." no abra una app)
+  if(/recordatorio/.test(txt) && /(que|cuales|cuantos|mis|tengo|dime|lista)/.test(txt) && !/(recuerdame|avisame|pon|ponme|crea)/.test(txt)) return fin(await decirRecordatorios());
+  if(/(borra|quita|elimina|cancela).*(recordatorio|aviso)/.test(txt)) return fin(await borrarRecordatorio(txt));
+  if(/recuerdame|avisame|(pon|ponme|crea|crear) (un )?(recordatorio|aviso)/.test(txt)) return fin(await crearRecordatorio(txt));
   // Abrir apps
   if((m = txt.match(/\b(?:abre|abrir|abreme|lanza)\s+(?:el |la |los |las )?(.+)$/))){
     const pedido = m[1].replace(/\s+/g,"").replace("whatsap","whatsapp").replace("youtub","youtube");
@@ -522,7 +693,6 @@ async function procesar(txt){
   if(/adios|hasta luego|a dormir|duermete/.test(txt)){ await decir(`Hasta luego, ${perfil.mi_apodo}. Toca la burbuja cuando me necesites.`); despierto=false; pararEscucha(); modo="dormido"; actualizarEstado(); return; }
   // Funciones que llegan en los próximos pasos
   if(/discord|servidor|noticias|novedades|que ha pasado/.test(txt)){ $("estado").textContent = "Mirando el servidor..."; return fin(await noticias(txt)); }
-  if(/recuerdame|recordatorio|avisame/.test(txt)) return fin("Los recordatorios los aprendo en el paso cuatro. ¡Paciencia, jefe!");
   // Todo lo demás: el cerebro IA
   if(cerebroEstado === "listo"){
     try{ return fin(await preguntarIA(txt)); }
