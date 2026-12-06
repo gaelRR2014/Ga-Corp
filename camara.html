@@ -113,15 +113,26 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 @keyframes bl{50%{opacity:.2}}
 .lvbadge{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.45);font-size:12px;padding:4px 9px;border-radius:10px;display:flex;align-items:center;gap:6px}
 .ctrl{flex:1;background:#fff;color:var(--tx);border-radius:22px 22px 0 0;margin-top:14px;padding:22px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
-.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px}
+.cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px 4px}
 .cb{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12.5px;color:var(--sub)}
-.cb .c{width:58px;height:58px;border-radius:50%;background:#f2f4f8;color:var(--tx);display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
+.cb .c{width:54px;height:54px;border-radius:50%;background:#f2f4f8;color:var(--tx);display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
 .cb .c svg{width:26px;height:26px}
 .cb.on .c{background:var(--acc);color:#fff}
 .cb.red.on .c{background:var(--bad)}
 .talkbig{margin:22px auto 0;width:86px;height:86px;border-radius:50%;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center;transition:all .2s}
 .talkbig svg{width:38px;height:38px}
 .talkbig.on{background:var(--acc);color:#fff;box-shadow:0 0 0 10px rgba(47,107,255,.15)}
+.camlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:18px}
+.camc{position:relative;padding:14px 12px 12px;text-align:left;display:flex;flex-direction:column;gap:8px;border:2px solid transparent;transition:transform .12s,border-color .2s}
+.camc:active{transform:scale(.97);border-color:var(--acc)}
+.camc .ci{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#1b2440,#2f6bff);color:#fff;display:flex;align-items:center;justify-content:center}
+.camc .ci svg{width:24px;height:24px}
+.camc b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camc .sub{font-size:12.5px}
+.camc .del{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:#b3b8c4}
+.camc .del svg{width:17px;height:17px}
+.camc.new{align-items:center;justify-content:center;text-align:center;border:2px dashed #cfd5e2;background:transparent;box-shadow:none;min-height:126px;color:var(--acc)}
+.camc.new .ci{background:var(--acc2);color:var(--acc)}
 .tip{text-align:center;color:var(--sub);font-size:13px;margin-top:10px}
 /* modo cámara */
 #sCam{background:#0d1018;color:#fff}
@@ -233,6 +244,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
       <button class="cb" id="cSound"><div class="c"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6" class="off"/></svg></div><span>Sonido</span></button>
       <button class="cb" id="cPhoto"><div class="c"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div><span>Foto</span></button>
       <button class="cb red" id="cRec"><div class="c"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></div><span>Grabar</span></button>
+      <button class="cb" id="cFlip"><div class="c"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3.5M4 13a8 8 0 0 0 14.9 3.5"/><path d="M4 4v4h4M20 20v-4h-4"/></svg></div><span>Girar</span></button>
       <button class="cb" id="cFull"><div class="c"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div><span>Pantalla</span></button>
     </div>
     <button class="talkbig" id="cTalk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -240,16 +252,36 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
   </div>
 </div>
 
-<!-- CÁMARA: empezar -->
+<!-- CÁMARA: elegir o crear -->
 <div class="scr hidden" id="sCamStart">
-  <div class="scroll pad" style="padding-top:calc(34px + env(safe-area-inset-top))">
-    <div style="max-width:420px;margin:0 auto">
+  <div class="scroll pad" style="padding-top:calc(30px + env(safe-area-inset-top))">
+    <div style="max-width:480px;margin:0 auto">
       <div class="center"><img class="logo" src="camara-logo.png" alt=""><h1 style="margin-top:16px">Modo cámara</h1>
-        <p class="sub" style="margin-top:8px">Este dispositivo será una cámara. Ponle un nombre (por ejemplo "Salón") y deja la app abierta.</p></div>
-      <input class="fi" id="camName" placeholder="Nombre de la cámara" maxlength="40" style="margin-top:24px">
-      <div class="err" id="camE"></div>
-      <button class="btn" id="camGo" style="margin-top:6px">Empezar</button>
-      <button class="btn ghost" data-act="mode" style="margin-top:10px">Cambiar a modo monitor</button>
+        <p class="sub" style="margin-top:8px" id="camStartSub">Elige una cámara que ya tengas en este dispositivo o crea una nueva.</p></div>
+      <div class="camlist" id="camList"></div>
+      <div id="camNew" class="hidden">
+        <div class="card" style="padding:18px;margin-top:18px">
+          <b style="font-size:16px">Nueva cámara</b>
+          <p class="sub" style="margin-top:4px">Ponle un nombre (por ejemplo "Salón") y deja la app abierta.</p>
+          <input class="fi" id="camName" placeholder="Nombre de la cámara" maxlength="40" style="margin-top:14px">
+          <div class="err" id="camE"></div>
+          <button class="btn" id="camGo" style="margin-top:6px">Empezar</button>
+        </div>
+      </div>
+      <button class="btn ghost" data-act="mode" style="margin-top:14px">Cambiar a modo monitor</button>
+    </div>
+  </div>
+</div>
+
+<!-- CÁMARA: ¿usar la de antes? -->
+<div class="scr hidden" id="sCamAsk">
+  <div class="scroll pad center" style="padding-top:calc(30px + env(safe-area-inset-top))">
+    <div style="max-width:400px;width:100%;margin:auto">
+      <div style="width:110px;height:110px;border-radius:32px;margin:0 auto;background:linear-gradient(135deg,#1b2440,#2f6bff);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 34px rgba(47,107,255,.3)"><svg viewBox="0 0 24 24" style="width:52px;height:52px"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg></div>
+      <h1 style="margin-top:20px">¿Quieres usar <span id="askName"></span>?</h1>
+      <p class="sub" style="margin-top:8px" id="askSub"></p>
+      <button class="btn" id="askUse" style="margin-top:24px"></button>
+      <button class="btn ghost" id="askOther" style="margin-top:10px">Elegir otra o crear una nueva</button>
     </div>
   </div>
 </div>
@@ -289,7 +321,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls = { get:k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} } };
 const token = () => ls.get('ga_svc_token');
-const SCREENS = ['sBoot','sMode','sLogin','sFirst','sMain','sLive','sCamStart','sCam'];
+const SCREENS = ['sBoot','sMode','sLogin','sFirst','sMain','sLive','sCamStart','sCamAsk','sCam'];
 function show(id){ SCREENS.forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); }
 function toast(m, ms){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms || 2400); }
 const I = {
@@ -358,6 +390,8 @@ function openMenu(anchor, items){
   m.classList.remove('hidden'); m.style.top = (r.bottom + 8) + 'px';
   if(anchor.id === 'homeSel'){ m.style.left = Math.max(10, r.left) + 'px'; m.style.right = 'auto'; m.style.transformOrigin = 'top left'; }
   else { m.style.right = Math.max(10, innerWidth - r.right) + 'px'; m.style.left = 'auto'; m.style.transformOrigin = 'top right'; }
+  const mh = m.offsetHeight;
+  if(r.bottom + 8 + mh > innerHeight - 8){ m.style.top = Math.max(8, r.top - 8 - mh) + 'px'; m.style.transformOrigin = m.style.transformOrigin.replace('top', 'bottom'); }
   $('#veil').classList.remove('hidden'); requestAnimationFrame(() => { $('#veil').classList.add('on'); m.classList.add('on'); });
 }
 $('#veil').onclick = () => { closeMenu(); closeSheet(); };
@@ -385,14 +419,7 @@ function confirmIt(title, sub, okTxt, red){
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { ls.set('cam_mode', b.dataset.m); start(); });
 document.querySelectorAll('[data-act="mode"]').forEach(b => b.onclick = () => switchMode());
 async function switchMode(){
-  const now = ls.get('cam_mode');
-  if(now === 'camera' && ls.get('cam_dev')){
-    if(!await confirmIt('Dejar de ser cámara', 'Esta cámara se quitará de su casa. Si quieres volver a usarla tendrás que vincularla otra vez.', 'Dejar de ser cámara', true)) return;
-    const d = JSON.parse(ls.get('cam_dev')); stopCamera();
-    try{ await rpc('cam_cam_forget', { p_id:d.id, p_secret:d.secret }); }catch(e){}
-    ls.set('cam_dev', null);
-  }
-  stopLive(); ls.set('cam_mode', null); show('sMode');
+  stopCamera(); stopLive(); ls.set('cam_mode', null); show('sMode');
 }
 
 /* =====================================================================
@@ -580,6 +607,7 @@ async function openLive(d){
     ch.on('broadcast', { event:'answer' }, async ({ payload:p }) => { if(p.to !== LV.vid || !LV.pc) return; try{ await LV.pc.setRemoteDescription(p.sdp); LV.got = true; flushIce(); }catch(e){} });
     ch.on('broadcast', { event:'ice' }, ({ payload:p }) => { if(p.to !== LV.vid || !LV.pc) return; if(LV.pc.remoteDescription) LV.pc.addIceCandidate(p.c).catch(() => {}); else (LV.iceQ = LV.iceQ || []).push(p.c); });
     ch.on('broadcast', { event:'hello' }, () => { if(!LV.got) sendOffer(); });   // la cámara acaba de encenderse
+    ch.on('broadcast', { event:'cmdok' }, ({ payload:p }) => { if(p.to !== LV.vid) return; $('#cFlip').classList.remove('on'); toast(p.ok ? (p.facing === 'user' ? 'Ahora se ve la cámara de delante.' : 'Ahora se ve la cámara de detrás.') : 'Ese dispositivo solo tiene una cámara.'); });
     ch.subscribe(st => { if(st === 'SUBSCRIBED') sendOffer(); });
   }catch(e){ lvState(errText(e.message), false); }
 }
@@ -631,6 +659,12 @@ async function setTalk(on, quiet){
   }catch(e){ if(!quiet) toast('No se puede usar el micrófono. Dale permiso.'); }
 }
 $('#cTalk').onclick = () => setTalk(!LV.mic);
+$('#cFlip').onclick = () => {
+  if(!LV.ch || !LV.got){ toast('Espera a que se vea la cámara.'); return; }
+  $('#cFlip').classList.add('on');
+  LV.ch.send({ type:'broadcast', event:'cmd', payload:{ to:'cam', from:LV.vid, cmd:'flip' } });
+  setTimeout(() => $('#cFlip').classList.remove('on'), 4000);
+};
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); };
 function download(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 $('#cPhoto').onclick = () => {
@@ -661,22 +695,95 @@ $('#cFull').onclick = () => { const w = $('#lvWrap'); if(document.fullscreenElem
    CÁMARA
    ===================================================================== */
 const CM = { dev:null, stream:null, facing:'environment', ch:null, chan:null, pcs:new Map(), poll:null, wake:null };
-function camDev(){ try{ return JSON.parse(ls.get('cam_dev') || 'null'); }catch(e){ return null; } }
-$('#camGo').onclick = async () => {
-  const b = $('#camGo'), e = $('#camE'); e.textContent = ''; b.disabled = true; b.textContent = 'Encendiendo cámara…';
+/* cámaras guardadas en este dispositivo (OpenG y Graphical OS comparten esta lista) */
+function camList(){
+  let l = []; try{ l = JSON.parse(ls.get('cam_devs') || '[]') || []; }catch(e){ l = []; }
+  try{ const old = JSON.parse(ls.get('cam_dev') || 'null'); if(old && old.id && !l.find(x => x.id === old.id)){ l.push({ id:old.id, secret:old.secret, name:'Cámara' }); } }catch(e){}
+  ls.set('cam_dev', null); ls.set('cam_devs', JSON.stringify(l));
+  return l;
+}
+function camSave(l){ ls.set('cam_devs', JSON.stringify(l)); }
+function camRemember(d){ const l = camList().filter(x => x.id !== d.id); l.unshift({ id:d.id, secret:d.secret, name:d.name || 'Cámara' }); camSave(l); ls.set('cam_last', d.id); }
+function camForgetLocal(id){ camSave(camList().filter(x => x.id !== id)); if(ls.get('cam_last') === id) ls.set('cam_last', null); }
+
+async function camStartScreen(skipAsk){
+  stopCamera(); clearInterval(pollT); stopLive();
+  const l = camList();
+  // ¿usar la última? 
+  const last = l.find(x => x.id === ls.get('cam_last'));
+  if(last && !skipAsk){
+    $('#askName').textContent = last.name; $('#askUse').textContent = 'Usar ' + last.name;
+    $('#askSub').textContent = 'Es la cámara que usaste la última vez en este dispositivo. No hace falta volver a vincularla.';
+    show('sCamAsk');
+    rpc('cam_cam_info', { p_id:last.id, p_secret:last.secret }).then(i => {
+      if(!i){ camForgetLocal(last.id); camStartScreen(true); return; }
+      last.name = i.name; $('#askName').textContent = i.name; $('#askUse').textContent = 'Usar ' + i.name;
+      $('#askSub').textContent = i.paired ? 'Está en la casa "' + i.home + '". No hace falta volver a vincularla.' : 'Todavía no está en ninguna casa: te saldrá su código.';
+      camRemember(Object.assign(last, { name:i.name }));
+    }).catch(() => {});
+    $('#askUse').onclick = () => useCamera(last, $('#askUse'));
+    $('#askOther').onclick = () => camStartScreen(true);
+    return;
+  }
+  show('sCamStart');
+  drawCamList(l);
+}
+function drawCamList(l){
+  const box = $('#camList');
+  $('#camNew').classList.toggle('hidden', l.length > 0);
+  $('#camStartSub').textContent = l.length ? 'Toca una cámara para usarla otra vez, sin volver a vincularla.' : 'Crea tu primera cámara en este dispositivo.';
+  box.classList.toggle('hidden', !l.length);
+  box.innerHTML = l.map(c => '<button class="card camc" data-id="' + c.id + '"><span class="del" data-del="' + c.id + '" title="Olvidar">' + I.trash + '</span><div class="ci">' + I.cam + '</div><b>' + esc(c.name) + '</b><span class="sub" data-st="' + c.id + '">…</span></button>').join('') +
+    '<button class="card camc new" id="camNewB"><div class="ci">' + I.plus + '</div><b>Nueva cámara</b></button>';
+  box.querySelectorAll('.camc[data-id]').forEach(b => b.onclick = e => {
+    const c = camList().find(x => x.id === b.dataset.id); if(!c) return;
+    if(e.target.closest('[data-del]')){ forgetCamera(c); return; }
+    useCamera(c, null, b);
+  });
+  $('#camNewB').onclick = () => { $('#camNew').classList.remove('hidden'); $('#camName').value = ''; setTimeout(() => { $('#camName').focus(); $('#camNew').scrollIntoView({ behavior:'smooth', block:'center' }); }, 60); };
+  l.forEach(c => rpc('cam_cam_info', { p_id:c.id, p_secret:c.secret }).then(i => {
+    const el = box.querySelector('[data-st="' + c.id + '"]'); if(!el) return;
+    if(!i){ camForgetLocal(c.id); const card = box.querySelector('[data-id="' + c.id + '"]'); if(card) card.remove(); return; }
+    el.innerHTML = i.paired ? '<span class="dot on"></span> ' + esc(i.home) : 'Sin vincular';
+    if(i.name !== c.name){ c.name = i.name; camSave(camList().map(x => x.id === c.id ? Object.assign(x, { name:i.name }) : x)); const nb = box.querySelector('[data-id="' + c.id + '"] b'); if(nb) nb.textContent = i.name; }
+  }).catch(() => {}));
+}
+async function forgetCamera(c){
+  if(!await confirmIt('Borrar ' + c.name, 'Se borrará esta cámara y se quitará de su casa. Si la quieres otra vez tendrás que crearla y vincularla de nuevo.', 'Borrar cámara', true)) return;
+  try{ await rpc('cam_cam_forget', { p_id:c.id, p_secret:c.secret }); }catch(e){}
+  camForgetLocal(c.id); drawCamList(camList()); toast('Cámara borrada.');
+}
+async function useCamera(c, btn, card){
+  if(btn){ btn.disabled = true; btn.textContent = 'Encendiendo cámara…'; }
+  if(card) card.style.opacity = '.6';
   try{
     await startStream();
-    let d = camDev();
-    if(!d){ d = await rpc('cam_register', { p_name:$('#camName').value.trim() || null, p_model:(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || null }); ls.set('cam_dev', JSON.stringify(d)); }
-    else if($('#camName').value.trim()){ rpc('cam_cam_rename', { p_id:d.id, p_secret:d.secret, p_name:$('#camName').value.trim() }).catch(() => {}); }
-    CM.dev = d; show('sCam'); await camPoll(); clearInterval(CM.poll); CM.poll = setInterval(camPoll, 8000); keepAwake();
+    CM.dev = c; camRemember(c);
+    show('sCam'); await camPoll(); clearInterval(CM.poll); CM.poll = setInterval(camPoll, 8000); keepAwake();
+  }catch(x){
+    stopStream();
+    toast(/Permission|NotAllowed/i.test(x.name + x.message) ? 'Tienes que dar permiso para usar la cámara y el micrófono.' : errText(x.message), 3500);
+  }
+  if(btn){ btn.disabled = false; btn.textContent = 'Usar ' + c.name; }
+  if(card) card.style.opacity = '';
+}
+$('#camGo').onclick = async () => {
+  const b = $('#camGo'), e = $('#camE'); e.textContent = '';
+  const n = $('#camName').value.trim();
+  if(!n){ e.textContent = 'Ponle un nombre a la cámara.'; return; }
+  b.disabled = true; b.textContent = 'Encendiendo cámara…';
+  try{
+    await startStream();
+    const d = await rpc('cam_register', { p_name:n, p_model:(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || null });
+    d.name = n; CM.dev = d; camRemember(d);
+    show('sCam'); await camPoll(); clearInterval(CM.poll); CM.poll = setInterval(camPoll, 8000); keepAwake();
   }catch(x){ e.textContent = /Permission|NotAllowed/i.test(x.name + x.message) ? 'Tienes que dar permiso para usar la cámara y el micrófono.' : errText(x.message); stopStream(); }
   b.disabled = false; b.textContent = 'Empezar';
 };
-async function startStream(){
+async function startStream(strict){
   stopStream();
-  try{ CM.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:CM.facing, width:{ ideal:1280 }, height:{ ideal:720 } }, audio:{ echoCancellation:true, noiseSuppression:true } }); }
-  catch(e){ CM.stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true }); }
+  try{ CM.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode: strict ? { exact:CM.facing } : CM.facing, width:{ ideal:1280 }, height:{ ideal:720 } }, audio:{ echoCancellation:true, noiseSuppression:true } }); }
+  catch(e){ if(strict) throw e; CM.stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true }); }
   $('#camVideo').srcObject = CM.stream;
   // las conexiones abiertas usan la imagen nueva
   CM.pcs.forEach(pc => pc.getSenders().forEach(s => { const t = s.track ? CM.stream.getTracks().find(x => x.kind === s.track.kind) : null; if(t) s.replaceTrack(t).catch(() => {}); }));
@@ -689,8 +796,9 @@ async function camPoll(){
   const d = CM.dev; if(!d) return;
   let s;
   try{ s = await rpc('cam_cam_status', { p_id:d.id, p_secret:d.secret }); }
-  catch(e){ if(/CAM_NO_DEVICE/.test(e.message)){ ls.set('cam_dev', null); CM.dev = null; stopCamera(); toast('Esta cámara se ha borrado. Empieza otra vez.'); show('sCamStart'); } return; }
+  catch(e){ if(/CAM_NO_DEVICE/.test(e.message)){ camForgetLocal(d.id); CM.dev = null; stopCamera(); toast('Esta cámara se ha borrado.'); camStartScreen(true); } return; }
   $('#camTitle').textContent = s.name;
+  if(s.name !== d.name){ d.name = s.name; camRemember(d); }
   $('#camPill').textContent = s.paired ? 'Vinculada' : 'Sin vincular'; $('#camPill').classList.toggle('wait', !s.paired);
   $('#camCodeBox').classList.toggle('hidden', s.paired); $('#camPaired').classList.toggle('hidden', !s.paired);
   $('#camCode').textContent = s.code ? s.code.slice(0, 3) + ' ' + s.code.slice(3) : '------';
@@ -705,6 +813,11 @@ async function camJoin(chan){
   const ch = c.channel('camg-' + chan, { config:{ broadcast:{ self:false } } }); CM.ch = ch;
   ch.on('broadcast', { event:'offer' }, ({ payload:p }) => { if(p.to === 'cam') camAnswer(p.from, p.sdp); });
   ch.on('broadcast', { event:'ice' }, ({ payload:p }) => { if(p.to !== 'cam') return; const pc = CM.pcs.get(p.from); if(!pc) return; if(pc.remoteDescription) pc.addIceCandidate(p.c).catch(() => {}); else (pc._q = pc._q || []).push(p.c); });
+  ch.on('broadcast', { event:'cmd' }, async ({ payload:p }) => {
+    if(p.to !== 'cam' || p.cmd !== 'flip') return;
+    const ok = await flipCam();
+    if(CM.ch) CM.ch.send({ type:'broadcast', event:'cmdok', payload:{ to:p.from, ok, facing:CM.facing } });
+  });
   ch.on('broadcast', { event:'bye' }, ({ payload:p }) => { const pc = CM.pcs.get(p.from); if(pc){ try{ pc.close(); }catch(e){} CM.pcs.delete(p.from); watchCount(); } });
   ch.subscribe(st => { if(st === 'SUBSCRIBED') ch.send({ type:'broadcast', event:'hello', payload:{} }); });
 }
@@ -728,24 +841,30 @@ async function camAnswer(from, sdp){
   }catch(e){ try{ pc.close(); }catch(x){} CM.pcs.delete(from); watchCount(); }
 }
 function watchCount(){ const n = [...CM.pcs.values()].filter(pc => pc.connectionState === 'connected').length; $('#camWatch').textContent = n === 0 ? 'Nadie mirando' : n === 1 ? '1 persona mirando' : n + ' personas mirando'; }
-$('#camFlip').onclick = async () => { CM.facing = CM.facing === 'environment' ? 'user' : 'environment'; try{ await startStream(); }catch(e){ toast('Este dispositivo solo tiene una cámara.'); CM.facing = CM.facing === 'environment' ? 'user' : 'environment'; try{ await startStream(); }catch(x){} } };
+async function flipCam(){
+  const before = CM.facing;
+  CM.facing = before === 'environment' ? 'user' : 'environment';
+  try{
+    await startStream(true);
+    const t = CM.stream && CM.stream.getVideoTracks()[0], st = t && t.getSettings ? t.getSettings() : {};
+    if(st.facingMode && st.facingMode !== CM.facing && (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').length < 2) throw new Error('una');
+    return true;
+  }catch(e){ CM.facing = before; try{ await startStream(); }catch(x){} return false; }
+}
+$('#camFlip').onclick = async () => { if(!await flipCam()) toast('Este dispositivo solo tiene una cámara.'); };
 $('#camMore').onclick = () => openMenu($('#camMore'), [
   { t:'Cambiar nombre', ic:I.edit, fn:async () => { const n = await askText('Nombre de la cámara', 'Así se verá en el monitor.', 'Nombre', 'Guardar', $('#camTitle').textContent); if(!n) return; try{ await rpc('cam_cam_rename', { p_id:CM.dev.id, p_secret:CM.dev.secret, p_name:n }); camPoll(); }catch(e){ toast(errText(e.message)); } } },
   { t:'Código nuevo', ic:I.swap, fn:async () => { try{ await rpc('cam_cam_new_code', { p_id:CM.dev.id, p_secret:CM.dev.secret }); camPoll(); toast('Código cambiado.'); }catch(e){ toast('Solo se puede cambiar si la cámara no está en una casa.'); } } },
-  '-', { t:'Dejar de ser cámara', ic:I.out, red:true, fn:switchMode }
+  '-', { t:'Cambiar de cámara', ic:I.cam, fn:() => camStartScreen(true) },
+  { t:'Cambiar a modo monitor', ic:I.swap, fn:switchMode },
+  { t:'Borrar esta cámara', ic:I.trash, red:true, fn:async () => { const c = CM.dev; if(!c) return; await forgetCamera(c); if(!camList().find(x => x.id === c.id)){ stopCamera(); CM.dev = null; camStartScreen(true); } } }
 ]);
 
 /* ---------- arranque ---------- */
 async function start(){
   const m = ls.get('cam_mode');
   if(m === 'monitor'){ stopCamera(); await startMonitor(); return; }
-  if(m === 'camera'){
-    clearInterval(pollT); stopLive();
-    const d = camDev(); $('#camName').value = '';
-    show('sCamStart');
-    if(d){ $('#camGo').textContent = 'Encender cámara'; $('#camName').placeholder = 'Nombre (déjalo vacío para no cambiarlo)'; }
-    return;
-  }
+  if(m === 'camera'){ camStartScreen(false); return; }
   show('sMode');
 }
 window.addEventListener('beforeunload', () => { stopLive(); stopCamera(); });
