@@ -39,6 +39,9 @@
   #ajustes{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:24px;z-index:10}
   #ajustes.abierto{display:flex}
   .caja label{display:block;font-size:13px;opacity:.7;margin:0 0 6px 4px}
+  .caja select{width:100%;padding:14px 12px;margin-bottom:12px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:#10142a;color:#fff;font-size:15px;outline:none}
+  #ajustes .caja{max-height:92vh;overflow-y:auto}
+  #cerebroInfo{position:fixed;bottom:16px;left:0;right:0;text-align:center;font-size:12px;opacity:.45}
 </style>
 </head>
 <body>
@@ -79,6 +82,7 @@
   <div id="estado">Toca la burbuja para despertarme</div>
   <div id="yo"></div>
   <div id="respuesta"></div>
+  <div id="cerebroInfo"></div>
 </div>
 
 <!-- AJUSTES -->
@@ -89,6 +93,14 @@
     <label>Cómo quieres que te llame</label><input id="aApodo">
     <label>Cómo se llama tu asistente</label><input id="aAsis">
     <button class="btn prim" id="bGuardar">Guardar</button>
+    <div style="height:1px;background:rgba(255,255,255,.1);margin:18px 0"></div>
+    <label>Cerebro IA (vive dentro de este dispositivo)</label>
+    <select id="aTam">
+      <option value="grande">Grande: más listo (1 GB, para la tablet)</option>
+      <option value="pequeno">Pequeño: más rápido (0,5 GB, para el móvil)</option>
+    </select>
+    <button class="btn prim" id="bCerebro">Activar cerebro</button>
+    <div class="aviso bien" id="cerebroTxt"></div>
     <button class="btn sec" id="bCerrarAj">Cerrar</button>
     <button class="btn sec" id="bSalir" style="color:#ff8fa3;border-color:rgba(255,143,163,.3)">Cerrar sesión</button>
     <div class="aviso" id="avisoAj"></div>
@@ -133,6 +145,7 @@ async function comprobarDueno(){
   perfil = data;
   $("nombreAsis").textContent = perfil.nombre_asistente;
   mostrar("pMain");
+  if(leer("gasu_cerebro") === "on") cargarCerebro();
 }
 async function salir(){ pararEscucha(); await sb.auth.signOut(); $("ajustes").classList.remove("abierto"); mostrar("pLogin"); aviso(""); }
 $("bSalirDen").onclick = salir;
@@ -144,7 +157,96 @@ sb.auth.getSession().then(({ data }) => { if(data.session) comprobarDueno(); });
 $("bAjustes").onclick = () => {
   $("aNombre").value = perfil.mi_nombre; $("aApodo").value = perfil.mi_apodo; $("aAsis").value = perfil.nombre_asistente;
   $("avisoAj").textContent = ""; $("ajustes").classList.add("abierto");
+  $("aTam").value = tamCerebro();
+  pintarBotonCerebro();
 };
+
+// ================== CEREBRO IA (dentro del dispositivo, gratis) ==================
+function leer(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
+function guardar(k,v){ try{ localStorage.setItem(k,v); }catch(_){} }
+function tamCerebro(){ return leer("gasu_tam") || (Math.min(screen.width, screen.height) >= 600 ? "grande" : "pequeno"); }
+
+let motor = null, cerebroEstado = "apagado", historial = [];   // apagado | cargando | listo | error
+function infoCerebro(t){ $("cerebroInfo").textContent = t; $("cerebroTxt").textContent = t; }
+function pintarBotonCerebro(){
+  const b = $("bCerebro");
+  if(cerebroEstado === "listo"){ b.textContent = "Apagar cerebro"; }
+  else if(cerebroEstado === "cargando"){ b.textContent = "Cargando..."; }
+  else b.textContent = leer("gasu_cerebro") === "on" ? "Reintentar cerebro" : "Activar cerebro";
+}
+
+$("bCerebro").onclick = async () => {
+  if(cerebroEstado === "cargando") return;
+  if(cerebroEstado === "listo"){
+    try{ await motor.unload(); }catch(_){}
+    motor = null; cerebroEstado = "apagado"; guardar("gasu_cerebro","off");
+    infoCerebro("Cerebro apagado. Solo uso comandos."); pintarBotonCerebro(); return;
+  }
+  guardar("gasu_tam", $("aTam").value); guardar("gasu_cerebro","on");
+  cargarCerebro();
+};
+$("aTam").onchange = async () => {
+  guardar("gasu_tam", $("aTam").value);
+  if(cerebroEstado === "listo"){ try{ await motor.unload(); }catch(_){} motor = null; cerebroEstado = "apagado"; cargarCerebro(); }
+};
+
+async function cargarCerebro(){
+  if(cerebroEstado === "cargando" || cerebroEstado === "listo") return;
+  if(!navigator.gpu){ cerebroEstado = "error"; infoCerebro("Este dispositivo no puede mover la IA. Uso solo comandos."); pintarBotonCerebro(); return; }
+  cerebroEstado = "cargando"; pintarBotonCerebro(); infoCerebro("Preparando el cerebro...");
+  try{
+    const adaptador = await navigator.gpu.requestAdapter();
+    if(!adaptador) throw new Error("sin GPU");
+    const f16 = adaptador.features.has("shader-f16");
+    const base = tamCerebro() === "grande" ? "Qwen2.5-1.5B-Instruct" : "Qwen2.5-0.5B-Instruct";
+    const modelo = base + (f16 ? "-q4f16_1-MLC" : "-q4f32_1-MLC");
+    const webllm = await import("https://esm.run/@mlc-ai/web-llm");
+    motor = await webllm.CreateMLCEngine(modelo, {
+      initProgressCallback: p => {
+        const pc = Math.round((p.progress || 0) * 100);
+        infoCerebro(/cache|cargando|loading/i.test(p.text||"") && pc < 100 ? `Despertando el cerebro... ${pc}%` : `Descargando cerebro... ${pc}% (solo la primera vez)`);
+      }
+    });
+    cerebroEstado = "listo"; historial = [];
+    infoCerebro("Cerebro IA activo");
+  }catch(e){
+    console.error(e); motor = null; cerebroEstado = "error";
+    infoCerebro("No se pudo cargar el cerebro. Uso solo comandos.");
+  }
+  pintarBotonCerebro();
+}
+
+function instrucciones(){
+  return `Eres ${perfil.nombre_asistente}, un asistente de voz con forma de burbuja de luz. Eres gracioso, bromista y simpático.
+Hablas con ${perfil.mi_apodo} (su nombre es ${perfil.mi_nombre}). Llámale siempre ${perfil.mi_apodo}.
+${perfil.mi_apodo} es el creador de Ga Corporation y programa sus propios proyectos web:
+- OpenG: sistema operativo web de escritorio estilo Windows 11.
+- Graphical OS: sistema operativo web para móvil, estilo liquid glass.
+- Gaelix: red social de fotos y vídeos estilo TikTok.
+- CodeUp: web para aprender HTML con retos.
+- Future Rush: juego de carreras multijugador online.
+- Zona Cero: juego shooter 3D.
+Cuando te pida ideas, da ideas concretas, creativas y que se puedan programar.
+Reglas:
+- Responde SIEMPRE en español de España.
+- Máximo 2 o 3 frases cortas, porque tu respuesta se lee en voz alta.
+- Nada de emojis, listas, asteriscos ni símbolos raros.
+- No tienes internet: si te preguntan noticias o cosas de hoy, dilo con humor.
+- Usa un lenguaje apropiado para chicos jóvenes. Si te piden algo peligroso o de adultos, di que de eso no hablas, cambia de tema con buen humor y sugiere hablarlo con un adulto de confianza.`;
+}
+
+async function preguntarIA(txt){
+  historial.push({ role:"user", content: txt });
+  historial = historial.slice(-8);
+  const r = await motor.chat.completions.create({
+    messages: [{ role:"system", content: instrucciones() }, ...historial],
+    max_tokens: 160, temperature: 0.8
+  });
+  let resp = (r.choices[0].message.content || "").trim();
+  historial.push({ role:"assistant", content: resp });
+  resp = resp.replace(/[*#_`>~]/g,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").replace(/\s+/g," ").trim();
+  return resp || "Me he quedado en blanco. ¿Me lo repites?";
+}
 $("bCerrarAj").onclick = () => $("ajustes").classList.remove("abierto");
 $("bGuardar").onclick = async () => {
   const ok = await guardarPerfil($("aNombre").value.trim()||"Gael", $("aApodo").value.trim()||"Gaelito", $("aAsis").value.trim()||"Gasu");
@@ -339,6 +441,7 @@ const IDEAS = [
 ];
 
 async function procesar(txt){
+  pararEscucha();
   modo = "pensando"; $("estado").textContent = "Pensando...";
   let m;
   // Abrir apps
@@ -368,7 +471,7 @@ async function procesar(txt){
   if(/\b(fecha|dia es|que dia)\b/.test(txt)) return fin("Hoy es " + new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}) + ".");
   // Diversión
   if(/chiste|hazme reir|algo gracioso/.test(txt)) return fin(azar(CHISTES));
-  if(/\bidea\b|ideas/.test(txt)) return fin(azar(IDEAS));
+  if(/\bidea\b|ideas/.test(txt) && cerebroEstado !== "listo") return fin(azar(IDEAS));
   if(/\b(hola|buenas|que tal)\b/.test(txt)) return fin(azar([`¡Hola, ${perfil.mi_apodo}! ¿Qué vamos a crear hoy?`, `¡Buenas! Aquí tu burbuja favorita.`]));
   if(/gracias/.test(txt)) return fin(azar(["De nada. Págame en burbujas.", `Para eso estoy, ${perfil.mi_apodo}.`]));
   if(/como estas/.test(txt)) return fin("Redondo y brillante, como siempre. ¿Y tú?");
@@ -376,6 +479,12 @@ async function procesar(txt){
   // Funciones que llegan en los próximos pasos
   if(/discord|servidor|noticias/.test(txt)) return fin("Las noticias del servidor llegan pronto. Primero tenemos que crear mi bot invisible de Discord.");
   if(/recuerdame|recordatorio|avisame/.test(txt)) return fin("Los recordatorios los aprendo en el paso cuatro. ¡Paciencia, jefe!");
+  // Todo lo demás: el cerebro IA
+  if(cerebroEstado === "listo"){
+    try{ return fin(await preguntarIA(txt)); }
+    catch(e){ console.error(e); return fin("Uy, se me ha trabado el cerebro. Prueba otra vez."); }
+  }
+  if(cerebroEstado === "cargando") return fin("Mi cerebro todavía se está cargando. Dame un momentito.");
   // No lo entiende
   fin(azar([
     "Eso todavía no lo sé. Cuando tenga mi cerebro de verdad lo entenderé todo.",
