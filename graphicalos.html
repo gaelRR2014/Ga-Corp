@@ -196,6 +196,8 @@ html.light #drawer{background:rgba(236,240,255,.9)}
 .dw-x{width:42px;height:42px;border-radius:50%;border:1px solid var(--bd);background:var(--g2);color:var(--tx);display:grid;place-items:center}
 .dw-x svg{width:20px;height:20px}
 .dw-g{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;align-content:start;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.dw-g{grid-auto-rows:max-content}
+.dw-g .app{min-height:max-content;flex-shrink:0}
 .dw-g .app.off{opacity:.55}
 .dw-tip{font-size:12px;color:var(--sub);text-align:center;padding-top:10px}
 .dw-none{grid-column:1/-1;text-align:center;color:var(--sub)}
@@ -1269,7 +1271,7 @@ B.set=function(b){
   const a=document.createElement('div');a.className='sec glass';a.style.padding='16px';
   a.innerHTML='<div class="sth">Cuenta Ga Corporation</div><div id="acb"></div>';b.prepend(a);B.acct(a.querySelector('#acb'));
   const ab=document.createElement('div');ab.className='sec glass';ab.style.cssText='padding:18px;line-height:1.6';
-  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.47 · Ga Corporation</span></div></div>';
+  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.48 · Ga Corporation</span></div></div>';
   b.appendChild(ab);
 };
 const SB='https://aaclovaunhpikwfnvcvv.supabase.co',KEY='sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF';

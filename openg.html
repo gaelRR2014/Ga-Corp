@@ -164,7 +164,7 @@ button{font-family:inherit;}
 /* ---------- WINDOWS ---------- */
 #windows-layer{position:absolute;inset:0;z-index:3;pointer-events:none;}
 .og-window{
-  position:absolute;min-width:340px;min-height:220px;
+  position:absolute;min-width:min(340px, calc(100vw - 16px));min-height:220px;
   background:var(--window-bg);backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%);
   border:1px solid var(--glass-border);border-radius:var(--radius-lg);
   box-shadow:0 24px 60px rgba(0,0,0,0.45);
@@ -793,26 +793,33 @@ body.tb-mac #mac-bar #notif-btn svg{width:15px;height:15px;}
 body.tb-mac #mac-bar #clock-box{flex-direction:row-reverse;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;}
 body.tb-mac #mac-bar #clock-time{font-size:12.5px;}
 body.tb-mac #mac-bar #clock-date{font-size:12.5px;color:var(--text);}
-body.tb-mac #taskbar{left:50%;right:auto;bottom:8px;transform:translateX(-50%);height:64px;width:auto;max-width:calc(100vw - 16px);
-  border:1px solid var(--glass-border);border-radius:20px;padding:0 8px 7px;gap:4px;align-items:flex-end;box-shadow:0 12px 34px rgba(0,0,0,.35);overflow:visible;}
+body.tb-mac #taskbar{left:50%;right:auto;bottom:6px;transform:translateX(-50%);height:56px;width:auto;max-width:calc(100vw - 16px);
+  border:1px solid var(--glass-border);border-radius:18px;padding:0 7px 6px;gap:4px;align-items:flex-end;box-shadow:0 12px 34px rgba(0,0,0,.35);overflow:visible;}
 body.tb-mac #taskbar-apps{height:auto;align-items:flex-end;gap:4px;padding-left:8px;margin-left:4px;border-left:1px solid var(--glass-border);}
-body.tb-mac #start-btn,body.tb-mac .tb-app{width:48px;height:48px;border-radius:12px;transform-origin:50% 100%;transition:transform .12s ease-out;will-change:transform;}
+body.tb-mac #start-btn,body.tb-mac .tb-app{width:42px;height:42px;border-radius:11px;transform-origin:50% 100%;transition:transform .12s ease-out;will-change:transform;}
 body.tb-mac #start-btn:hover,body.tb-mac #start-btn.active,body.tb-mac .tb-app:hover{background:transparent;}
-body.tb-mac .start-logo{width:44px;height:44px;border-radius:11px;}
-body.tb-mac .tb-app img{width:44px;height:44px;}
-body.tb-mac .tb-app svg{width:30px;height:30px;}
-body.tb-mac .tb-app.running::after{bottom:-5px;width:4px;height:4px;background:var(--text);}
-body.tb-mac #desktop-icons{top:28px;bottom:80px;}
-body.tb-mac #start-menu{bottom:84px;max-height:calc(100vh - 124px);max-height:calc(100dvh - 124px);}
+body.tb-mac .start-logo{width:38px;height:38px;border-radius:10px;}
+body.tb-mac .tb-app img{width:38px;height:38px;}
+body.tb-mac .tb-app svg{width:26px;height:26px;}
+body.tb-mac .tb-app.running::after{bottom:-4px;width:4px;height:4px;background:var(--text);}
+body.tb-mac #desktop-icons{top:28px;bottom:70px;}
+/* con una ventana maximizada, el Dock se integra en una barra de cristal de lado a lado (sin hueco) */
+#dock-shelf{display:none;position:absolute;left:0;right:0;bottom:0;height:68px;z-index:19;pointer-events:none;
+  background:var(--taskbar-bg);backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);border-top:1px solid var(--glass-border);}
+body.tb-mac.tb-hasmax #dock-shelf{display:block;}
+body.tb-mac.tb-hasmax #taskbar{box-shadow:none;background:transparent;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;}
+.og-window{max-width:calc(100vw - 8px);}
+body.tb-mac #start-menu{bottom:72px;max-height:calc(100vh - 124px);max-height:calc(100dvh - 124px);}
 body.tb-mac #quick-panel,body.tb-mac #notif-panel{bottom:auto;top:34px;}
 body.tb-mac #tb-search-pop{bottom:auto;top:32px;max-height:min(420px,calc(100vh - 140px));}
-body.tb-mac #power-menu{bottom:84px;}
+body.tb-mac #power-menu{bottom:72px;}
 @media (max-width:640px){
   body.tb-mac #mac-bar #tb-search{width:96px;}
   body.tb-mac #mac-bar #clock-date{display:none;}
-  body.tb-mac #start-btn,body.tb-mac .tb-app{width:40px;height:40px;}
-  body.tb-mac .start-logo,body.tb-mac .tb-app img{width:36px;height:36px;}
-  body.tb-mac #taskbar{height:56px;}
+  body.tb-mac #start-btn,body.tb-mac .tb-app{width:38px;height:38px;}
+  body.tb-mac .start-logo,body.tb-mac .tb-app img{width:34px;height:34px;}
+  body.tb-mac #taskbar{height:52px;}
+  #dock-shelf{height:64px;}
 }
 </style>
 </head>
@@ -895,6 +902,7 @@ body.tb-mac #power-menu{bottom:84px;}
   </div>
 
   <div id="tb-search-pop" role="listbox"></div>
+  <div id="dock-shelf"></div>
   <div id="mac-bar"><img id="mb-logo" class="mb-logo" alt="OpenG"><span class="mb-app" id="mb-app">OpenG</span><div class="mb-right"></div></div>
   <div id="taskbar">
     <button id="start-btn" title="Inicio">
@@ -2530,9 +2538,10 @@ function openApp(appId){
   if(!app) return;
   const win = document.createElement('div');
   win.className='og-window focused';
-  const w = app.width, h = app.height;
-  const left = Math.max(20, (window.innerWidth-w)/2 + (Object.keys(openWindows).length*24));
-  const top = Math.max(20, (window.innerHeight-h)/2 - 40 + (Object.keys(openWindows).length*24));
+  const w = Math.min(app.width, Math.max(200, window.innerWidth - 16)), h = Math.min(app.height, Math.max(160, window.innerHeight - tbTop() - tbBottom() - 16));
+  const off = Object.keys(openWindows).length * 24;
+  const left = Math.min(Math.max(8, (window.innerWidth-w)/2 + off), Math.max(8, window.innerWidth - w - 8));
+  const top = Math.min(Math.max(tbTop() + 8, (window.innerHeight-h)/2 - 40 + off), Math.max(tbTop() + 8, window.innerHeight - tbBottom() - h - 8));
   win.style.width=w+'px'; win.style.height=h+'px';
   win.style.left=left+'px'; win.style.top=top+'px';
   win.style.zIndex = ++zTop;
@@ -2609,7 +2618,7 @@ function makeTaskbarBtn(appId){
   return btn;
 }
 function renderTaskbar(){
-  setTimeout(updateMacBarApp, 0);
+  setTimeout(() => { updateMacBarApp(); updateHasMax(); }, 0);
   if(dockX != null) requestAnimationFrame(() => { if(dockX != null && tbIsMac()) dockMag(dockX); });
   taskbarApps.innerHTML='';
   const ids = [...state.pinned, ...Object.keys(openWindows).filter(id=>!state.pinned.includes(id))];
@@ -2701,8 +2710,24 @@ function restoreWindow(appId){
 /* huecos que dejan las barras: normal (abajo 56) o Mac (arriba 28 y Dock abajo) */
 function tbIsMac(){ return state && state.taskbarStyle === 'mac'; }
 function tbTop(){ return tbIsMac() ? 28 : 0; }
-function tbBottom(){ return tbIsMac() ? (window.innerWidth <= 640 ? 72 : 80) : 56; }
+function tbBottom(){ return tbIsMac() ? (window.innerWidth <= 640 ? 64 : 68) : 56; }
 function tbFitMax(el){ el.style.left='0px'; el.style.top=tbTop()+'px'; el.style.width='100%'; el.style.height='calc(100% - ' + (tbTop() + tbBottom()) + 'px)'; }
+function updateHasMax(){
+  const any = Object.values(openWindows).some(w => w && w.maximized && !w.minimized);
+  document.body.classList.toggle('tb-hasmax', any);
+}
+/* que la ventana flotante quepa entera en la pantalla (por ejemplo, la tablet en vertical) */
+function fitWindow(el){
+  const iw = window.innerWidth, ih = window.innerHeight, top0 = tbTop(), bot = tbBottom();
+  const maxW = Math.max(200, iw - 16), maxH = Math.max(160, ih - top0 - bot - 16);
+  let w = el.offsetWidth, h = el.offsetHeight;
+  if(w > maxW){ w = maxW; el.style.width = w + 'px'; }
+  if(h > maxH){ h = maxH; el.style.height = h + 'px'; }
+  let l = parseFloat(el.style.left) || 0, t = parseFloat(el.style.top) || 0;
+  l = Math.min(Math.max(8, l), Math.max(8, iw - w - 8));
+  t = Math.min(Math.max(top0 + 8, t), Math.max(top0 + 8, ih - bot - h - 8));
+  el.style.left = l + 'px'; el.style.top = t + 'px';
+}
 function updateMacBarApp(){
   const el = document.getElementById('mb-app'); if(!el) return;
   const id = Object.keys(openWindows).find(k => openWindows[k] && !openWindows[k].minimized && openWindows[k].el.classList.contains('focused'));
@@ -2716,7 +2741,7 @@ function applyTaskbarStyle(){
   if(mac){ if(sb.parentNode !== right){ right.appendChild(sb); right.appendChild(tr); } }
   else if(sb.parentNode !== tb){ tb.insertBefore(sb, apps); tb.appendChild(tr); }
   Object.values(openWindows).forEach(w => { if(w && w.maximized) tbFitMax(w.el); });
-  dockReset(); if(mac && dockX != null) dockMag(dockX); updateMacBarApp();
+  dockReset(); if(mac && dockX != null) dockMag(dockX); updateMacBarApp(); updateHasMax();
 }
 /* efecto lupa del Dock */
 function dockReset(){ document.querySelectorAll('#start-btn, #taskbar .tb-app').forEach(b => { b.style.transform = ''; }); }
@@ -2741,7 +2766,7 @@ function dockMag(x){
   document.documentElement.addEventListener('mouseleave', salir);
   window.addEventListener('blur', salir);
 })();
-window.addEventListener('resize', () => { if(typeof openWindows !== 'undefined') Object.values(openWindows).forEach(w => { if(w && w.maximized) tbFitMax(w.el); }); });
+window.addEventListener('resize', () => { if(typeof openWindows !== 'undefined') Object.values(openWindows).forEach(w => { if(!w) return; if(w.maximized) tbFitMax(w.el); else fitWindow(w.el); }); });
 function toggleMaximize(appId){
   const w = openWindows[appId];
   if(!w) return;
@@ -2758,6 +2783,7 @@ function toggleMaximize(appId){
     el.classList.remove('maximized');
     w.maximized=false;
   }
+  updateHasMax();
   setTimeout(()=>{ el.style.transition=''; }, 210);
 }
 
@@ -3957,7 +3983,7 @@ function settingsSystemHtml(){
   return `
     <div class="set-h1">Sistema</div>
     <div class="about-card">
-      <div><b>OpenG</b> — versión 1.74</div>
+      <div><b>OpenG</b> — versión 1.75</div>
       <div>Un sistema operativo web moderno, inspirado en Windows 11.</div>
       <div style="margin-top:8px;">Usuario: <b id="set-user-name2">Usuario</b></div>
       <div>Notas guardadas: <b id="set-notes-count">0</b></div>
