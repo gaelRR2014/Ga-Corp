@@ -238,14 +238,58 @@ Reglas:
 async function preguntarIA(txt){
   historial.push({ role:"user", content: txt });
   historial = historial.slice(-8);
-  const r = await motor.chat.completions.create({
-    messages: [{ role:"system", content: instrucciones() }, ...historial],
-    max_tokens: 160, temperature: 0.8
-  });
-  let resp = (r.choices[0].message.content || "").trim();
+  const resp = await iaResponder([{ role:"system", content: instrucciones() }, ...historial], 160);
   historial.push({ role:"assistant", content: resp });
-  resp = resp.replace(/[*#_`>~]/g,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").replace(/\s+/g," ").trim();
   return resp || "Me he quedado en blanco. ¿Me lo repites?";
+}
+async function iaResponder(mensajes, maxTok){
+  const r = await motor.chat.completions.create({ messages: mensajes, max_tokens: maxTok, temperature: 0.8 });
+  return (r.choices[0].message.content || "").replace(/[*#_`>~]/g,"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,"").replace(/\s+/g," ").trim();
+}
+
+// ================== NOTICIAS DE DISCORD ==================
+async function noticias(txt){
+  const horas = /semana/.test(txt) ? 168 : 24;
+  const periodo = horas === 168 ? "la última semana" : "las últimas 24 horas";
+  let data = null, codigo = "";
+  try{
+    const r = await sb.functions.invoke("gasu-noticias", { body: { horas } });
+    data = r.data;
+    if(r.error){ try{ codigo = (await r.error.context.json()).error; }catch(_){ codigo = "fallo"; } }
+  }catch(_){ codigo = "fallo"; }
+  if(codigo === "falta_token") return "Mi bot de Discord no tiene su clave guardada en Supabase. Pídele ayuda a Claude.";
+  if(codigo || !data) return "No he podido mirar el servidor. Prueba en un rato.";
+  const s = data.servidores && data.servidores[0];
+  if(!s) return "Mi bot no está en ningún servidor de Discord.";
+
+  const total = s.canales.reduce((n,c)=>n+c.mensajes.length, 0);
+  const notaIntent = s.sinTexto > 2 ? " Por cierto, hay mensajes que no puedo leer: activa el permiso Message Content Intent de mi bot." : "";
+  if(!total){
+    if(!s.ultimo) return `En ${s.servidor} no hay nada que contar todavía.`;
+    return `Todo tranquilo en ${s.servidor}. En ${periodo} no ha escrito nadie. Lo último fue en el canal ${s.ultimo.canal}: ${s.ultimo.autor} dijo: ${s.ultimo.texto.slice(0,140)}.` + notaIntent;
+  }
+
+  if(cerebroEstado === "listo"){
+    let resumen = "";
+    for(const c of s.canales){
+      resumen += `Canal ${c.canal}:\n` + c.mensajes.slice(-8).map(m=>`- ${m.autor}: ${m.texto}`).join("\n") + "\n";
+    }
+    resumen = resumen.slice(0, 2500);
+    try{
+      const r = await iaResponder([
+        { role:"system", content: instrucciones() },
+        { role:"user", content: `Estos son los mensajes de ${periodo} en mi servidor de Discord "${s.servidor}". Cuéntamelos como un presentador de noticias gracioso, en 3 o 4 frases cortas. No te inventes nada que no esté en los mensajes.\n\n${resumen}` }
+      ], 220);
+      if(r) return r + notaIntent;
+    }catch(e){ console.error(e); }
+  }
+
+  let frase = `En ${s.servidor} hay ${total} ${total===1?"mensaje nuevo":"mensajes nuevos"} en ${s.canales.length} ${s.canales.length===1?"canal":"canales"}.`;
+  for(const c of s.canales.slice(0,3)){
+    const m = c.mensajes[c.mensajes.length-1];
+    frase += ` En ${c.canal}, ${m.autor} dijo: ${m.texto.slice(0,120)}.`;
+  }
+  return frase + notaIntent;
 }
 $("bCerrarAj").onclick = () => $("ajustes").classList.remove("abierto");
 $("bGuardar").onclick = async () => {
@@ -477,7 +521,7 @@ async function procesar(txt){
   if(/como estas/.test(txt)) return fin("Redondo y brillante, como siempre. ¿Y tú?");
   if(/adios|hasta luego|a dormir|duermete/.test(txt)){ await decir(`Hasta luego, ${perfil.mi_apodo}. Toca la burbuja cuando me necesites.`); despierto=false; pararEscucha(); modo="dormido"; actualizarEstado(); return; }
   // Funciones que llegan en los próximos pasos
-  if(/discord|servidor|noticias/.test(txt)) return fin("Las noticias del servidor llegan pronto. Primero tenemos que crear mi bot invisible de Discord.");
+  if(/discord|servidor|noticias|novedades|que ha pasado/.test(txt)){ $("estado").textContent = "Mirando el servidor..."; return fin(await noticias(txt)); }
   if(/recuerdame|recordatorio|avisame/.test(txt)) return fin("Los recordatorios los aprendo en el paso cuatro. ¡Paciencia, jefe!");
   // Todo lo demás: el cerebro IA
   if(cerebroEstado === "listo"){
