@@ -2608,6 +2608,7 @@ function makeTaskbarBtn(appId){
 }
 function renderTaskbar(){
   setTimeout(updateMacBarApp, 0);
+  if(dockX != null) requestAnimationFrame(() => { if(dockX != null && tbIsMac()) dockMag(dockX); });
   taskbarApps.innerHTML='';
   const ids = [...state.pinned, ...Object.keys(openWindows).filter(id=>!state.pinned.includes(id))];
   ids.forEach(id=>{ if(APPS[id]) taskbarApps.appendChild(makeTaskbarBtn(id)); });
@@ -2713,21 +2714,30 @@ function applyTaskbarStyle(){
   if(mac){ if(sb.parentNode !== right){ right.appendChild(sb); right.appendChild(tr); } }
   else if(sb.parentNode !== tb){ tb.insertBefore(sb, apps); tb.appendChild(tr); }
   Object.values(openWindows).forEach(w => { if(w && w.maximized) tbFitMax(w.el); });
-  dockReset(); updateMacBarApp();
+  dockReset(); if(mac && dockX != null) dockMag(dockX); updateMacBarApp();
 }
 /* efecto lupa del Dock */
 function dockReset(){ document.querySelectorAll('#start-btn, #taskbar .tb-app').forEach(b => { b.style.transform = ''; }); }
-(function(){
-  const tb = document.getElementById('taskbar');
-  tb.addEventListener('mousemove', e => {
-    if(!tbIsMac()) return;
-    tb.querySelectorAll('#start-btn, .tb-app').forEach(b => {
-      const r = b.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
-      const k = Math.max(0, 1 - d / 130), sc = 1 + 0.55 * k * k;
-      b.style.transform = sc > 1.01 ? 'translateY(' + (-(sc - 1) * 16).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')' : '';
-    });
+var dockX = null;   /* posición del ratón sobre el Dock (null = fuera) */
+function dockMag(x){
+  document.querySelectorAll('#start-btn, #taskbar .tb-app').forEach(b => {
+    const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2));
+    const k = Math.max(0, 1 - d / 130), sc = 1 + 0.55 * k * k;
+    b.style.transform = sc > 1.01 ? 'translateY(' + (-(sc - 1) * 16).toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')' : '';
   });
-  tb.addEventListener('mouseleave', dockReset);
+}
+(function(){
+  /* se mira en todo el documento: así, cuando el icono crece por encima del Dock, la animación no se corta */
+  const tb = document.getElementById('taskbar');
+  const salir = () => { if(dockX !== null){ dockX = null; dockReset(); } };
+  document.addEventListener('pointermove', e => {
+    if(!tbIsMac() || e.pointerType === 'touch'){ salir(); return; }
+    const r = tb.getBoundingClientRect();
+    const dentro = e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 48 && e.clientY <= r.bottom + 6;
+    if(dentro){ dockX = e.clientX; dockMag(dockX); } else salir();
+  }, { passive: true });
+  document.documentElement.addEventListener('mouseleave', salir);
+  window.addEventListener('blur', salir);
 })();
 window.addEventListener('resize', () => { if(typeof openWindows !== 'undefined') Object.values(openWindows).forEach(w => { if(w && w.maximized) tbFitMax(w.el); }); });
 function toggleMaximize(appId){
@@ -3945,7 +3955,7 @@ function settingsSystemHtml(){
   return `
     <div class="set-h1">Sistema</div>
     <div class="about-card">
-      <div><b>OpenG</b> — versión 1.72</div>
+      <div><b>OpenG</b> — versión 1.73</div>
       <div>Un sistema operativo web moderno, inspirado en Windows 11.</div>
       <div style="margin-top:8px;">Usuario: <b id="set-user-name2">Usuario</b></div>
       <div>Notas guardadas: <b id="set-notes-count">0</b></div>
