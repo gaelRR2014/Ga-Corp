@@ -226,6 +226,7 @@ html.light #drawer{background:rgba(236,240,255,.9)}
 .ed .pg .wg:not(.dragging){animation:wig2 .5s ease-in-out infinite}
 @keyframes wig2{0%,100%{transform:rotate(-.4deg)}50%{transform:rotate(.4deg)}}
 .wg.dragging{opacity:.25}
+#sph{position:absolute;display:none;border:2px dashed var(--acc);border-radius:18px;pointer-events:none;z-index:5;box-sizing:border-box;background:rgba(255,255,255,.06);transition:left .1s,top .1s}
 #wph{position:absolute;left:0;right:0;border:2px dashed var(--acc);border-radius:26px;pointer-events:none;z-index:5;transition:top .15s,height .15s}
 #wghost{position:absolute;left:0;top:0;z-index:30;pointer-events:none;will-change:transform;margin:0;opacity:.95}
 #wghost .wb{display:none!important}
@@ -742,8 +743,9 @@ const dockIds=()=>(Array.isArray(cfg.dock)?cfg.dock:[]).filter(i=>vis().includes
 const hidden=()=>Array.isArray(cfg.hidden)?cfg.hidden:[];
 function loadPages(){
   const V=vis(),D=dockIds(),H=hidden();
-  const p=Array.isArray(cfg.pages)&&cfg.pages.length?cfg.pages.map(x=>x.filter(i=>V.includes(i)&&!D.includes(i))):[[]];
-  const seen=new Set(p.flat());V.forEach(i=>{if(!seen.has(i)&&!D.includes(i)&&!H.includes(i))p[p.length-1].push(i)});return p;
+  /* cada página es una cuadrícula: la posición en el array es la casilla (4 columnas); null = casilla vacía */
+  const p=Array.isArray(cfg.pages)&&cfg.pages.length?cfg.pages.map(x=>(Array.isArray(x)?x:[]).map(i=>i&&V.includes(i)&&!D.includes(i)?i:null)):[[]];
+  const seen=new Set(p.flat().filter(Boolean));V.forEach(i=>{if(!seen.has(i)&&!D.includes(i)&&!H.includes(i)){p[p.length-1].push(i);seen.add(i)}});return p;
 }
 let ROWS=5;
 const rowsFor=h=>Math.max(3,Math.floor(h/82));
@@ -754,11 +756,18 @@ function norm(){
   cfg.clk=Object.assign({},CK0,cfg.clk||{});
   ROWS=rowsFor(PG.clientHeight);const sp=wspan();
   if(sp){cfg.clk.pg=Math.max(0,cfg.clk.pg|0);cfg.clk.row=Math.max(0,Math.min(ROWS-sp,cfg.clk.row|0));while(pages.length<=cfg.clk.pg)pages.push([])}
-  const cap=i=>4*ROWS-(sp&&i===cfg.clk.pg?4*sp:0);
-  for(let i=0;i<pages.length;i++)while(pages[i].length>cap(i)){const x=pages[i].pop();(pages[i+1]=pages[i+1]||[]).unshift(x)}
-  if(!editing){const np=[];let wp=cfg.clk.pg;pages.forEach((p,i)=>{const w=sp&&i===cfg.clk.pg;if(p.length||w){if(w)wp=np.length;np.push(p)}});pages=np;if(sp)cfg.clk.pg=wp}
-  if(!pages.length)pages=[[]];
-  if(editing&&pages[pages.length-1].length)pages.push([]);
+  const N=4*ROWS,blk=i=>{const b=new Set();if(sp&&i===cfg.clk.pg)for(let k=cfg.clk.row*4;k<(cfg.clk.row+sp)*4;k++)b.add(k);return b};
+  // 1) cada app se queda en su casilla si cabe; si no, va a la lista de pendientes
+  const np=[],pend=[];
+  pages.forEach((p,i)=>{const a=new Array(N).fill(null),b=blk(i);(p||[]).forEach((id,k)=>{if(!id)return;if(k<N&&!b.has(k)&&!a[k])a[k]=id;else pend.push([i,id])});np.push(a)});
+  // 2) las pendientes van a la primera casilla libre (desde su página)
+  const free=i=>{const b=blk(i);return np[i].findIndex((x,k)=>!x&&!b.has(k))};
+  pend.forEach(([i,id])=>{let j=i;for(;;){if(!np[j])np[j]=new Array(N).fill(null);const k=free(j);if(k>=0){np[j][k]=id;break}j++}});
+  pages=np;
+  const has=(p,i)=>p.some(Boolean)||(sp&&i===cfg.clk.pg);
+  if(!editing){const keep=[];let wp=cfg.clk.pg;pages.forEach((p,i)=>{if(has(p,i)){if(sp&&i===cfg.clk.pg)wp=keep.length;keep.push(p)}});pages=keep;if(sp)cfg.clk.pg=wp}
+  if(!pages.length)pages=[new Array(N).fill(null)];
+  if(editing&&has(pages[pages.length-1],pages.length-1))pages.push(new Array(N).fill(null));
   if(sp)cfg.clk.pg=Math.min(cfg.clk.pg,pages.length-1);
   pi=Math.min(pi,pages.length-1);
 }
@@ -791,11 +800,11 @@ function renderDock(){
 let saveT=0;
 function render(){
   norm();const fr=document.createDocumentFragment();
-  pages.forEach((p,i)=>{const g=document.createElement('div');g.className='pg';g.style.gridTemplateRows='repeat('+ROWS+',minmax(0,1fr))';if(wspan()&&i===cfg.clk.pg)g.appendChild(mkWidget());p.forEach(id=>{const d=mkHome(id);if(d)g.appendChild(d)});fr.appendChild(g)});
+  pages.forEach((p,i)=>{const g=document.createElement('div');g.className='pg';g.style.gridTemplateRows='repeat('+ROWS+',minmax(0,1fr))';if(wspan()&&i===cfg.clk.pg)g.appendChild(mkWidget());p.forEach((id,k)=>{if(!id)return;const d=mkHome(id);if(!d)return;d.style.gridRow=String(Math.floor(k/4)+1);d.style.gridColumn=String(k%4+1);g.appendChild(d)});fr.appendChild(g)});
   ST.innerHTML='';ST.appendChild(fr);renderDock();
   $('#dots').innerHTML=pages.map(()=>'<i></i>').join('');gotoPage(pi,false);
   $('#os').classList.toggle('now',!wspan());updClk();
-  cfg.pages=pages.filter((x,i)=>x.length||(wspan()&&i===cfg.clk.pg));clearTimeout(saveT);saveT=setTimeout(save,300);
+  cfg.pages=pages.map(p=>{const c=p.slice();while(c.length&&!c[c.length-1])c.pop();return c}).filter((x,i)=>x.length||(wspan()&&i===cfg.clk.pg));clearTimeout(saveT);saveT=setTimeout(save,300);
 }
 let rsT=0;
 function refit(){const h=PG.clientHeight;if(h&&!editing&&!drag&&rowsFor(h)!==ROWS){pages=loadPages();render()}}
@@ -805,21 +814,24 @@ function setEdit(v){if(editing===v)return;editing=v;$('#os').classList.toggle('e
 $('#done').onclick=()=>setEdit(false);
 $('#addw').onclick=()=>{cfg.clk=Object.assign({},CK0,cfg.clk||{},{on:true,pg:pi,row:0});render()};
 /* quitar de la pantalla de inicio (la app sigue en el cajón) */
+function clearSlot(id){pages.forEach(p=>{const k=p.indexOf(id);if(k>=0)p[k]=null})}
 function hideApp(id){
-  pages.forEach(p=>{const k=p.indexOf(id);if(k>=0)p.splice(k,1)});
+  clearSlot(id);
   cfg.dock=dockIds().filter(i=>i!==id);
   cfg.hidden=hidden().filter(i=>i!==id).concat(id);
   render();notify('Inicio',(APPS.find(a=>a.id===id)||{}).n+' quitada de inicio. La tienes en el cajón de apps.');
 }
 function showOnHome(id,quiet){
   cfg.hidden=hidden().filter(i=>i!==id);
-  if(!pages.flat().includes(id)&&!dockIds().includes(id)){norm();let p=pages.find(x=>x.length<4*ROWS);if(!p){p=[];pages.push(p)}p.push(id)}
+  if(!pages.flat().includes(id)&&!dockIds().includes(id)){pages[pages.length-1].push(id)}
   render();if(!quiet)notify('Inicio',(APPS.find(a=>a.id===id)||{}).n+' añadida a la pantalla de inicio');
 }
 /* arrastrar entre páginas y el dock */
 function startDrag(el){
   const r=$('#os').getBoundingClientRect(),g=el.querySelector('.ic').cloneNode(true);
-  g.id='ghost';$('#os').appendChild(g);el.classList.add('dragging');drag={id:el.dataset.id,from:el.closest('#dock')?'dock':'page',g,r,tgt:null,dock:false};moveDrag();
+  g.id='ghost';$('#os').appendChild(g);el.classList.add('dragging');
+  const sph=document.createElement('div');sph.id='sph';PG.appendChild(sph);
+  drag={id:el.dataset.id,from:el.closest('#dock')?'dock':'page',g,r,tgt:null,dock:false,slot:-1,sph};moveDrag();
 }
 function startWDrag(el){
   if(!el)return;const r=$('#os').getBoundingClientRect(),b=el.getBoundingClientRect(),g=el.cloneNode(true);
@@ -844,27 +856,46 @@ function moveDrag(){
   const cand=drag.dock?DK.querySelectorAll('.app:not(.dragging)'):ST.children[pi]?ST.children[pi].querySelectorAll('.app:not(.dragging)'):[];
   document.querySelectorAll('.app.tgt').forEach(x=>x.classList.remove('tgt'));
   cand.forEach(x=>{const b=x.getBoundingClientRect(),d=Math.hypot(pt.x-(b.left+b.width/2),pt.y-(b.top+b.height/2));if(d<bd){bd=d;best=x}});
-  drag.tgt=bd<120?best:null;if(drag.tgt)drag.tgt.classList.add('tgt');
+  if(drag.dock){drag.tgt=bd<120?best:null;if(drag.tgt)drag.tgt.classList.add('tgt');drag.slot=-1;drag.sph.style.display='none'}
+  else{
+    // casilla libre de la cuadrícula donde está el dedo
+    const pe=ST.children[pi]||PG,pr=pe.getBoundingClientRect(),cw=pr.width/4,rh=pr.height/ROWS,lw=(pe.offsetWidth||pr.width)/4,lh=(pe.offsetHeight||pr.height)/ROWS;
+    const c=Math.max(0,Math.min(3,Math.floor((pt.x-pr.left)/cw))),rw=Math.max(0,Math.min(ROWS-1,Math.floor((pt.y-pr.top)/rh)));
+    let k=rw*4+c;const sp=wspan();
+    if(sp&&pi===cfg.clk.pg&&rw>=cfg.clk.row&&rw<cfg.clk.row+sp)k=-1;   // encima del widget: no se puede
+    drag.slot=k;drag.tgt=null;
+    if(k>=0){const o=(pages[pi]||[])[k];if(o&&o!==drag.id){const t=ST.children[pi]&&ST.children[pi].querySelector('.app[data-id="'+o+'"]');if(t){t.classList.add('tgt');drag.tgt=t}}
+      drag.sph.style.cssText='display:block;left:'+(c*lw)+'px;top:'+(rw*lh)+'px;width:'+lw+'px;height:'+lh+'px';}
+    else drag.sph.style.display='none';
+  }
   const edge=!drag.dock&&(pt.x-r.left<38?-1:(r.right-pt.x<38?1:0));
   if(edge&&!edgeT)edgeT=setTimeout(()=>{edgeT=0;gotoPage(pi+edge)},650);else if(!edge){clearTimeout(edgeT);edgeT=0}
 }
 function endDrag(){
   if(drag.kind==='w'){drag.g.remove();drag.ph.remove();clearTimeout(edgeT);edgeT=0;cfg.clk.pg=pi;cfg.clk.row=drag.row;drag=null;render();return}
-  const {id,g,tgt,from}=drag,toDock=drag.dock;g.remove();clearTimeout(edgeT);edgeT=0;DK.classList.remove('over');drag=null;
+  const {id,g,tgt,from}=drag,toDock=drag.dock,slot=drag.slot;g.remove();drag.sph.remove();clearTimeout(edgeT);edgeT=0;DK.classList.remove('over');drag=null;
+  document.querySelectorAll('.app.tgt').forEach(x=>x.classList.remove('tgt'));
   let D=dockIds();const fromPage=pages.findIndex(p=>p.includes(id)),fromIdx=fromPage>=0?pages[fromPage].indexOf(id):-1;
-  pages.forEach(p=>{const k=p.indexOf(id);if(k>=0)p.splice(k,1)});D=D.filter(i=>i!==id);
+  clearSlot(id);D=D.filter(i=>i!==id);
   if(toDock){
     let k=D.length;
     if(tgt){k=D.indexOf(tgt.dataset.id);const b=tgt.getBoundingClientRect();if(pt.x>b.left+b.width/2)k++}
     D.splice(Math.max(0,k),0,id);
     if(D.length>4){ // el dock está lleno: la que sobra vuelve a la página
       const out=tgt&&D.indexOf(tgt.dataset.id)>=0?tgt.dataset.id:D[D.length-1];D=D.filter(i=>i!==out);
-      const p=fromPage>=0?pages[fromPage]:pages[pi];p.splice(fromIdx>=0?fromIdx:p.length,0,out);
+      const p=fromPage>=0?pages[fromPage]:pages[pi];if(fromIdx>=0&&!p[fromIdx])p[fromIdx]=out;else p.push(out);
     }
   }else{
-    const p=pages[pi]||(pages[pi]=[]);let k=p.length;
-    if(tgt){k=p.indexOf(tgt.dataset.id);const b=tgt.getBoundingClientRect();if(pt.x>b.left+b.width/2)k++}
-    p.splice(Math.max(0,k),0,id);
+    const p=pages[pi]||(pages[pi]=[]);
+    if(slot<0){ // no se puede soltar ahí: vuelve a donde estaba
+      if(fromPage>=0&&!pages[fromPage][fromIdx])pages[fromPage][fromIdx]=id;else if(from==='dock')D.push(id);else p.push(id);
+    }else{
+      const o=p[slot];
+      if(o&&o!==id){ // ocupada: la otra app se cambia a la casilla de donde venía esta
+        if(fromPage>=0)pages[fromPage][fromIdx]=o;else p.push(o);
+      }
+      p[slot]=id;
+    }
   }
   cfg.dock=D;render();
 }
@@ -939,7 +970,7 @@ function dwMenu(a,el){
   if(onHome||inDock)R.push(['Quitar de la pantalla de inicio',()=>hideApp(id)]);
   else R.push(['Añadir a la pantalla de inicio',()=>showOnHome(id)]);
   if(inDock)R.push(['Quitar del dock',()=>{cfg.dock=dockIds().filter(i=>i!==id);showOnHome(id,true);notify('Inicio',a.n+' quitada del dock')}]);
-  else if(dockIds().length<4)R.push(['Añadir al dock',()=>{pages.forEach(p=>{const k=p.indexOf(id);if(k>=0)p.splice(k,1)});cfg.hidden=hidden().filter(i=>i!==id);cfg.dock=dockIds().concat(id);render();notify('Inicio',a.n+' añadida al dock')}]);
+  else if(dockIds().length<4)R.push(['Añadir al dock',()=>{clearSlot(id);cfg.hidden=hidden().filter(i=>i!==id);cfg.dock=dockIds().concat(id);render();notify('Inicio',a.n+' añadida al dock')}]);
   if(a.url)R.push(['Editar web',()=>{closeDrawer();editWeb(id)}]);
   const m=document.createElement('div');m.id='dwm';
   m.innerHTML='<div class="dwm-c glass"><div class="dwm-h"></div>'+R.map((r,i)=>'<button data-i="'+i+'">'+r[0]+'</button>').join('')+
@@ -1274,7 +1305,7 @@ B.set=function(b){
   const a=document.createElement('div');a.className='sec glass';a.style.padding='16px';
   a.innerHTML='<div class="sth">Cuenta Ga Corporation</div><div id="acb"></div>';b.prepend(a);B.acct(a.querySelector('#acb'));
   const ab=document.createElement('div');ab.className='sec glass';ab.style.cssText='padding:18px;line-height:1.6';
-  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.49 · Ga Corporation</span></div></div>';
+  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.50 · Ga Corporation</span></div></div>';
   const sy=document.createElement('div');sy.className='sec glass';sy.style.cssText='padding:18px;line-height:1.5';
   sy.innerHTML='<div class="sth">Sistema</div><div style="color:var(--sub);font-size:14px;margin-bottom:12px">Instala Graphical OS como aplicación en tu móvil o tablet Android. Se actualiza sola: no hace falta volver a descargarla.</div><a href="/descargas/GraphicalOS.apk" download="Graphical OS.apk" style="display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--acc,#7aa7ff);color:#fff;font-weight:600;text-decoration:none">Descargar APK</a>';
   b.appendChild(sy);
