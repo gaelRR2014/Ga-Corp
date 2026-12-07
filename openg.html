@@ -3987,11 +3987,16 @@ function settingsSystemHtml(){
   return `
     <div class="set-h1">Sistema</div>
     <div class="about-card">
-      <div><b>OpenG</b> — versión 1.76</div>
+      <div><b>OpenG</b> — versión 1.77</div>
       <div>Un sistema operativo web moderno, inspirado en Windows 11.</div>
       <div style="margin-top:8px;">Usuario: <b id="set-user-name2">Usuario</b></div>
       <div>Notas guardadas: <b id="set-notes-count">0</b></div>
       <div>Almacenamiento: local (persistente en este navegador)</div>
+    </div>
+    <div class="set-block" style="margin-top:22px;">
+      <div class="set-block-label">App para Android</div>
+      <div style="font-size:13px;opacity:.75;margin-bottom:10px;">Instala OpenG como aplicación en tu móvil o tablet Android. Se actualiza sola: no hace falta volver a descargarla.</div>
+      <a class="btn-primary" href="/descargas/OpenG.apk" download="OpenG.apk" style="display:inline-block;padding:9px 22px;text-decoration:none;">Descargar APK</a>
     </div>`;
 }
 function initSettings(win){

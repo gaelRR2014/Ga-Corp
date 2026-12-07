@@ -1274,7 +1274,10 @@ B.set=function(b){
   const a=document.createElement('div');a.className='sec glass';a.style.padding='16px';
   a.innerHTML='<div class="sth">Cuenta Ga Corporation</div><div id="acb"></div>';b.prepend(a);B.acct(a.querySelector('#acb'));
   const ab=document.createElement('div');ab.className='sec glass';ab.style.cssText='padding:18px;line-height:1.6';
-  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.48 · Ga Corporation</span></div></div>';
+  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.49 · Ga Corporation</span></div></div>';
+  const sy=document.createElement('div');sy.className='sec glass';sy.style.cssText='padding:18px;line-height:1.5';
+  sy.innerHTML='<div class="sth">Sistema</div><div style="color:var(--sub);font-size:14px;margin-bottom:12px">Instala Graphical OS como aplicación en tu móvil o tablet Android. Se actualiza sola: no hace falta volver a descargarla.</div><a href="/descargas/GraphicalOS.apk" download="Graphical OS.apk" style="display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--acc,#7aa7ff);color:#fff;font-weight:600;text-decoration:none">Descargar APK</a>';
+  b.appendChild(sy);
   b.appendChild(ab);
 };
 const SB='https://aaclovaunhpikwfnvcvv.supabase.co',KEY='sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF';
