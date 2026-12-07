@@ -1,8 +1,53 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/openg.html" },
-    { "source": "/openg", "destination": "/openg.html" },
-    { "source": "/gos", "destination": "/graphicalos.html" },
-    { "source": "/graphicalos", "destination": "/graphicalos.html" }
+    {
+      "source": "/",
+      "destination": "/openg.html"
+    },
+    {
+      "source": "/openg",
+      "destination": "/openg.html"
+    },
+    {
+      "source": "/gos",
+      "destination": "/graphicalos.html"
+    },
+    {
+      "source": "/graphicalos",
+      "destination": "/graphicalos.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/openg.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        }
+      ]
+    },
+    {
+      "source": "/gos.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        }
+      ]
+    }
   ]
 }
