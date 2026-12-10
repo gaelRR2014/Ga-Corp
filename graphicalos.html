@@ -65,7 +65,7 @@ html.refract .rf{backdrop-filter:url(#lg) blur(6px) saturate(1.8)}
 .seg{display:flex;background:rgba(128,128,128,.2);border-radius:14px;padding:3px}
 .seg button{padding:7px 14px;border-radius:11px;font-size:13px}
 .seg .on{background:var(--acc);color:#fff}
-#sw,#wp{display:flex;gap:10px}
+#sw,#wp{display:flex;gap:10px}#wall.img{background-position:center;background-size:cover;background-repeat:no-repeat}#wall.img .blob{display:none}#wp{flex-wrap:nowrap;flex-shrink:0;justify-content:flex-end}#wp button{width:46px;height:46px;border-radius:14px;border:2px solid transparent;cursor:pointer;color:var(--tx);font-size:12px;background:rgba(128,128,128,.25) center/cover}#wp button.on,#lp button.on{border-color:var(--acc)}#lp button{background-position:center;background-size:cover}#bgpk{position:absolute;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(0,0,0,.45)}#bgpk .bx{width:100%;max-height:78%;overflow:auto;padding:18px 16px 26px;border-radius:26px 26px 0 0;background:var(--bgs,rgba(20,22,34,.96));color:var(--tx)}#bgpk h3{margin:0 0 12px;font-size:17px}#bgpk .gr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}#bgpk .gr img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;cursor:pointer}#bgpk .two{display:flex;gap:8px;flex-wrap:wrap}#bgpk .two button{flex:1;min-width:30%;padding:12px;border-radius:14px;color:var(--tx);font-weight:600}
 #sw i{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer}
 #sw i.on{border-color:var(--tx)}
 #wp i{width:46px;height:46px;border-radius:14px;border:2px solid transparent;cursor:pointer}
@@ -356,10 +356,10 @@ const LOCKS=[
  'radial-gradient(60% 40% at 50% 0%,#3b3fd8,transparent 65%),radial-gradient(70% 50% at 50% 100%,#8a2be2,transparent 60%),#05060f'];
 const ACCS=['#7aa7ff','#c24bff','#ff6a5c','#00c9a7','#ffb347'];
 function apply(){
-  const r=document.documentElement,w=WALLS[cfg.wall],ws=$('#wall').style;
+  const r=document.documentElement,w=WALLS[cfg.wall]||WALLS[0],ws=$('#wall').style,wimg=cfg.wall<0&&cfg.wallImg;
   r.classList.toggle('light',cfg.theme==='light');r.classList.toggle('refract',cfg.rf);
   r.style.setProperty('--acc',cfg.acc);
-  ws.setProperty('--bg',cfg.theme==='light'?'#dfe6ff':w[0]);ws.setProperty('--b1',w[1]);ws.setProperty('--b2',w[2]);ws.setProperty('--b3',w[3]);
+  ws.setProperty('--bg',cfg.theme==='light'?'#dfe6ff':w[0]);ws.setProperty('--b1',w[1]);ws.setProperty('--b2',w[2]);ws.setProperty('--b3',w[3]);$('#wall').classList.toggle('img',!!wimg);ws.backgroundImage=wimg?'url('+cfg.wallImg+')':'';
   $('#os').style.filter='brightness('+cfg.br/100+')';
   $('#lock').style.background=(cfg.lock<0&&cfg.lockImg)?'url('+cfg.lockImg+') center/cover':LOCKS[Math.max(0,cfg.lock)];
   document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',t.dataset.k==='dark'?cfg.theme==='dark':!!cfg[t.dataset.k]));
@@ -464,6 +464,26 @@ function openApp(id,el){
   a.w?webApp(id,w.querySelector('.ab')):B[id](w.querySelector('.ab'));w.className=a.w?'show web':'show';cur=id;
 }
 function closeApp(){if(!cur)return;$('#app').className='';cur=null;clearInterval(sw);sw=null;setTimeout(()=>{if(!cur)$('#app').innerHTML=''},450)}
+/* fondos con foto: de la galería (Fotos / Archivos) o del dispositivo; se guardan en la cuenta Ga */
+function shrinkBg(src){return new Promise((ok,ko)=>{const im=new Image();im.onerror=ko;im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.78))};im.src=src})}
+async function setBg(t,src){
+  try{src=await shrinkBg(src)}catch(e){notify('Fondo','No se ha podido usar esa imagen');return}
+  if(t!=='lock'){cfg.wallImg=src;cfg.wall=-1}
+  if(t!=='home'){cfg.lockImg=src;cfg.lock=-1}
+  apply();save();notify('Fondo',t==='home'?'Fondo de inicio cambiado':t==='lock'?'Fondo de bloqueo cambiado':'Fondo de inicio y de bloqueo cambiados');
+}
+function bgSheet(html){const o=document.createElement('div');o.id='bgpk';o.innerHTML='<div class="bx glass">'+html+'</div>';o.onclick=e=>{if(e.target===o)o.remove()};$('#os').appendChild(o);return o}
+function pickBg(t,done){
+  const l=photosList();
+  const o=bgSheet('<h3>'+(t==='home'?'Fondo de inicio':'Fondo de bloqueo')+'</h3><small style="opacity:.7">Fotos de tu galería y del gestor de archivos</small>'+(l.length?'<div class="gr">'+l.map(p=>'<img data-id="'+p.id+'" src="'+p.src+'">').join('')+'</div>':'<p class="empty">Aún no tienes fotos en la galería</p>')+'<div class="two"><button id="bgdev">Desde el dispositivo</button><button id="bgx">Cancelar</button></div><input type="file" id="bgf" accept="image/*" hidden>');
+  o.querySelectorAll('.gr img').forEach(i=>i.onclick=async()=>{o.remove();await setBg(t,i.src);done&&done()});
+  const f=o.querySelector('#bgf');o.querySelector('#bgdev').onclick=()=>f.click();o.querySelector('#bgx').onclick=()=>o.remove();
+  f.onchange=e=>{const x=e.target.files[0];if(!x)return;const r=new FileReader();r.onload=async()=>{o.remove();await setBg(t,r.result);done&&done()};r.readAsDataURL(x)};
+}
+function bgMenu(src){
+  const o=bgSheet('<h3>Poner de fondo</h3><div class="two"><button data-t="home">Inicio</button><button data-t="lock">Bloqueo</button><button data-t="both">Los dos</button></div><div class="two" style="margin-top:8px"><button id="bgx">Cancelar</button></div>');
+  o.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{o.remove();setBg(x.dataset.t,src)});o.querySelector('#bgx').onclick=()=>o.remove();
+}
 const B={
  set(b){
   b.innerHTML='<div class="sec glass"><div class="row"><span>Modo</span><div class="seg"><button data-t="dark">Oscuro</button><button data-t="light">Claro</button></div></div><div class="row"><span>Color</span><div id="sw"></div></div><div class="row"><span>Fondo de inicio</span><div id="wp"></div></div><div class="row"><span>Fondo de bloqueo</span><div id="lp"></div></div><div class="row"><span>Código PIN<small id="pn"></small></span><button id="pb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Refracción líquida<small>Experimental, solo Chrome</small></span><button class="tg" id="rf"></button></div></div><button class="btn" id="rs">Restablecer</button>';
@@ -472,16 +492,15 @@ const B={
     b.querySelectorAll('#sw i').forEach((x,i)=>x.classList.toggle('on',ACCS[i]===cfg.acc));
     b.querySelectorAll('#wp i').forEach((x,i)=>x.classList.toggle('on',i===cfg.wall));
     b.querySelectorAll('#lp i').forEach((x,i)=>x.classList.toggle('on',i===cfg.lock));
+    [['#bgfw',cfg.wall<0&&cfg.wallImg],['#bgfl',cfg.lock<0&&cfg.lockImg]].forEach(([q,im])=>{const x=b.querySelector(q);if(!x)return;x.classList.toggle('on',!!im);x.style.backgroundImage=im?'url('+im+')':'';x.textContent=im?'':'Foto'});
     b.querySelector('#rf').classList.toggle('on',cfg.rf);b.querySelector('#pb').textContent=cfg.pin?'Quitar':'Activar';b.querySelector('#pn').textContent=cfg.pin?'Activado':'Desactivado';
   };
   b.querySelectorAll('.seg button').forEach(x=>x.onclick=()=>{cfg.theme=x.dataset.t;apply();save();ui()});
   ACCS.forEach(c=>{const i=document.createElement('i');i.style.background=c;i.onclick=()=>{cfg.acc=c;apply();save();ui()};b.querySelector('#sw').appendChild(i)});
   WALLS.forEach((w,k)=>{const i=document.createElement('i');i.style.background='linear-gradient(135deg,'+w[1]+','+w[2]+')';i.onclick=()=>{cfg.wall=k;apply();save();ui()};b.querySelector('#wp').appendChild(i)});
   LOCKS.forEach((g,k)=>{const i=document.createElement('i');i.style.background=g;i.onclick=()=>{cfg.lock=k;apply();save();ui()};b.querySelector('#lp').appendChild(i)});
-  const ph=document.createElement('button'),fi=document.createElement('input');ph.textContent='Foto';ph.style.background='rgba(128,128,128,.25)';fi.type='file';fi.accept='image/*';fi.hidden=true;
-  ph.onclick=()=>fi.click();
-  fi.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cfg.lockImg=c.toDataURL('image/jpeg',.8);cfg.lock=-1;apply();save();ui()};im.src=r.result};r.readAsDataURL(f)};
-  b.querySelector('#lp').append(ph,fi);
+  const mkPh=t=>{const ph=document.createElement('button');ph.id=t==='home'?'bgfw':'bgfl';ph.textContent='Foto';ph.onclick=()=>pickBg(t,ui);return ph};
+  b.querySelector('#wp').append(mkPh('home'));b.querySelector('#lp').append(mkPh('lock'));
   b.querySelector('#rf').onclick=()=>{cfg.rf=!cfg.rf;apply();save();ui()};
   b.querySelector('#pb').onclick=()=>{
     if(cfg.pin)askPin('PIN actual',p=>{if(p===cfg.pin){delete cfg.pin;save();ui();return true}$('#pt').textContent='PIN incorrecto';return false});
@@ -747,7 +766,7 @@ function loadPages(){
   const p=Array.isArray(cfg.pages)&&cfg.pages.length?cfg.pages.map(x=>(Array.isArray(x)?x:[]).map(i=>i&&V.includes(i)&&!D.includes(i)?i:null)):[[]];
   const seen=new Set(p.flat().filter(Boolean));V.forEach(i=>{if(!seen.has(i)&&!D.includes(i)&&!H.includes(i)){p[p.length-1].push(i);seen.add(i)}});return p;
 }
-let ROWS=5;
+let ROWS=5,lossy=false;
 const rowsFor=h=>Math.max(3,Math.floor(h/82));
 /* widget de la hora: se puede mover (página y fila) y editar */
 const CK0={on:true,pg:0,row:0,size:'l',h12:false,sec:false,date:true,al:'l',font:'l',bg:'glass'};
@@ -758,8 +777,8 @@ function norm(){
   if(sp){cfg.clk.pg=Math.max(0,cfg.clk.pg|0);cfg.clk.row=Math.max(0,Math.min(ROWS-sp,cfg.clk.row|0));while(pages.length<=cfg.clk.pg)pages.push([])}
   const N=4*ROWS,blk=i=>{const b=new Set();if(sp&&i===cfg.clk.pg)for(let k=cfg.clk.row*4;k<(cfg.clk.row+sp)*4;k++)b.add(k);return b};
   // 1) cada app se queda en su casilla si cabe; si no, va a la lista de pendientes
-  const np=[],pend=[];
-  pages.forEach((p,i)=>{const a=new Array(N).fill(null),b=blk(i);(p||[]).forEach((id,k)=>{if(!id)return;if(k<N&&!b.has(k)&&!a[k])a[k]=id;else pend.push([i,id])});np.push(a)});
+  const np=[],pend=[];lossy=false;
+  pages.forEach((p,i)=>{const a=new Array(N).fill(null),b=blk(i);(p||[]).forEach((id,k)=>{if(!id)return;if(k<N&&!b.has(k)&&!a[k])a[k]=id;else{pend.push([i,id]);if(k>=N)lossy=true}});np.push(a)});
   // 2) las pendientes van a la primera casilla libre (desde su página)
   const free=i=>{const b=blk(i);return np[i].findIndex((x,k)=>!x&&!b.has(k))};
   pend.forEach(([i,id])=>{let j=i;for(;;){if(!np[j])np[j]=new Array(N).fill(null);const k=free(j);if(k>=0){np[j][k]=id;break}j++}});
@@ -798,19 +817,19 @@ function renderDock(){
   DK.classList.toggle('empty',!DK.children.length);
 }
 let saveT=0;
-function render(){
+function render(auto){
   norm();const fr=document.createDocumentFragment();
   pages.forEach((p,i)=>{const g=document.createElement('div');g.className='pg';g.style.gridTemplateRows='repeat('+ROWS+',minmax(0,1fr))';if(wspan()&&i===cfg.clk.pg)g.appendChild(mkWidget());p.forEach((id,k)=>{if(!id)return;const d=mkHome(id);if(!d)return;d.style.gridRow=String(Math.floor(k/4)+1);d.style.gridColumn=String(k%4+1);g.appendChild(d)});fr.appendChild(g)});
   ST.innerHTML='';ST.appendChild(fr);renderDock();
   $('#dots').innerHTML=pages.map(()=>'<i></i>').join('');gotoPage(pi,false);
   $('#os').classList.toggle('now',!wspan());updClk();
-  cfg.pages=pages.map(p=>{const c=p.slice();while(c.length&&!c[c.length-1])c.pop();return c}).filter((x,i)=>x.length||(wspan()&&i===cfg.clk.pg));clearTimeout(saveT);saveT=setTimeout(save,300);
+  if(!(auto&&lossy))cfg.pages=pages.map(p=>{const c=p.slice();while(c.length&&!c[c.length-1])c.pop();return c}).filter((x,i)=>x.length||(wspan()&&i===cfg.clk.pg));clearTimeout(saveT);saveT=setTimeout(save,300);
 }
 let rsT=0;
-function refit(){const h=PG.clientHeight;if(h&&!editing&&!drag&&rowsFor(h)!==ROWS){pages=loadPages();render()}}
+function refit(){const h=PG.clientHeight;if(h&&!editing&&!drag&&rowsFor(h)!==ROWS){pages=loadPages();render(true)}}
 addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(refit,200)});
 try{new ResizeObserver(()=>{clearTimeout(rsT);rsT=setTimeout(refit,150)}).observe(PG)}catch(e){setInterval(refit,1500)}
-function setEdit(v){if(editing===v)return;editing=v;$('#os').classList.toggle('ed',v);render()}
+function setEdit(v){if(editing===v)return;editing=v;$('#os').classList.toggle('ed',v);render(true)}
 $('#done').onclick=()=>setEdit(false);
 $('#addw').onclick=()=>{cfg.clk=Object.assign({},CK0,cfg.clk||{},{on:true,pg:pi,row:0});render()};
 /* quitar de la pantalla de inicio (la app sigue en el cajón) */
@@ -1152,7 +1171,8 @@ B.photos=function(b){
     b.querySelector('#pf').onchange=async e=>{for(const f of e.target.files){try{const src=await shrinkPhoto(f),l2=photosList();l2.unshift({id:'p'+Date.now()+Math.random().toString(36).slice(2,6),src,name:f.name,t:Date.now()});if(!LS.set('gos_photos',l2))break}catch(x){}}draw()};
   };
   const view=p=>{
-    b.innerHTML='<div class="bar2"><button class="gbtn" id="vb">'+ICO.back+'Fotos</button><button class="gbtn" id="vd">'+ICO.trash+'</button></div><img src="'+p.src+'" style="width:100%;border-radius:22px;display:block">';
+    b.innerHTML='<div class="bar2"><button class="gbtn" id="vb">'+ICO.back+'Fotos</button><span style="display:flex;gap:8px"><button class="gbtn" id="vw">Fondo</button><button class="gbtn" id="vd">'+ICO.trash+'</button></span></div><img src="'+p.src+'" style="width:100%;border-radius:22px;display:block">';
+    b.querySelector('#vw').onclick=()=>bgMenu(p.src);
     b.querySelector('#vb').onclick=draw;
     b.querySelector('#vd').onclick=function(){if(!this.dataset.ok){this.dataset.ok=1;this.innerHTML='¿Borrar?';return}LS.set('gos_photos',photosList().filter(x=>x.id!==p.id));notify('Fotos','Foto borrada');draw()};
   };
@@ -1171,7 +1191,8 @@ B.files=function(b){
   const folder=f=>{
     const items=f==='notes'?notesList().map(n=>({id:n.id,name:noteTitle(n)+'.txt',t:n.t,ic:ICO.note})):photosList().map(p=>({id:p.id,name:p.name||'foto.jpg',t:p.t,ic:'<img src="'+p.src+'">'}));
     b.innerHTML='<div class="bar2"><button class="gbtn" id="fb">'+ICO.back+'Archivos</button><span style="font-weight:700">'+(f==='notes'?'Notas':'Fotos')+'</span></div>'+
-      (items.length?items.map(i=>'<div class="li glass"><span class="li-ic">'+i.ic+'</span><span class="li-tx"><b>'+esc(i.name)+'</b><small>'+fdate(i.t)+'</small></span><button class="gbtn sm" data-del="'+i.id+'">'+ICO.trash+'</button></div>').join(''):'<p class="empty">Carpeta vacía</p>');
+      (items.length?items.map(i=>'<div class="li glass"><span class="li-ic">'+i.ic+'</span><span class="li-tx"><b>'+esc(i.name)+'</b><small>'+fdate(i.t)+'</small></span>'+(f==='photos'?'<button class="gbtn sm" data-bg="'+i.id+'">Fondo</button>':'')+'<button class="gbtn sm" data-del="'+i.id+'">'+ICO.trash+'</button></div>').join(''):'<p class="empty">Carpeta vacía</p>');
+    b.querySelectorAll('[data-bg]').forEach(x=>x.onclick=()=>{const ph=photosList().find(p=>p.id===x.dataset.bg);if(ph)bgMenu(ph.src)});
     b.querySelector('#fb').onclick=root;
     b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{
       if(!x.dataset.ok){x.dataset.ok=1;x.innerHTML='¿Borrar?';return}
@@ -1305,7 +1326,7 @@ B.set=function(b){
   const a=document.createElement('div');a.className='sec glass';a.style.padding='16px';
   a.innerHTML='<div class="sth">Cuenta Ga Corporation</div><div id="acb"></div>';b.prepend(a);B.acct(a.querySelector('#acb'));
   const ab=document.createElement('div');ab.className='sec glass';ab.style.cssText='padding:18px;line-height:1.6';
-  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.53 · Ga Corporation</span></div></div>';
+  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:54px;height:54px;border-radius:14px"><div><b>Graphical OS</b><br><span style="color:var(--sub);font-size:14px">Versión 1.54 · Ga Corporation</span></div></div>';
   const sy=document.createElement('div');sy.className='sec glass';sy.style.cssText='padding:18px;line-height:1.5';
   sy.innerHTML='<div class="sth">Sistema</div><div style="color:var(--sub);font-size:14px;margin-bottom:12px">Instala Graphical OS como aplicación en tu móvil o tablet Android. Se actualiza sola: no hace falta volver a descargarla.</div><a href="/descargas/GraphicalOS.apk" download="Graphical OS.apk" style="display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--acc,#7aa7ff);color:#fff;font-weight:600;text-decoration:none">Descargar APK</a>';
   b.appendChild(sy);
@@ -1354,10 +1375,10 @@ B.acct=function(b){
   };
 };
 /* sincronización de ajustes con la cuenta Ga (hueco propio, no pisa el de OpenG) */
-let syncT=0,noSync=false;
-const snap=()=>({theme:cfg.theme,acc:cfg.acc,wall:cfg.wall,lock:cfg.lock<0?0:cfg.lock,rf:cfg.rf,br:cfg.br,pages:cfg.pages,inst:cfg.inst,dock:cfg.dock,dockV:cfg.dockV,hidden:cfg.hidden,clk:cfg.clk,setupV:cfg.setupV,webs:cfg.webs||[],webEdits:cfg.webEdits||{},sess:appSess(),notes:LS.get('gos_notes',[])});
+let syncT=0,noSync=false,pulled=false;/* pulled: hasta bajar lo guardado en la cuenta no se sube nada (si no, un dispositivo con datos viejos pisaba tu pantalla de bloqueo y el orden de las apps) */
+const snap=()=>({theme:cfg.theme,acc:cfg.acc,wall:cfg.wall,wallImg:cfg.wall<0?(cfg.wallImg||null):null,lock:cfg.lock,lockImg:cfg.lock<0?(cfg.lockImg||null):null,rf:cfg.rf,br:cfg.br,pages:cfg.pages,inst:cfg.inst,dock:cfg.dock,dockV:cfg.dockV,hidden:cfg.hidden,clk:cfg.clk,setupV:cfg.setupV,webs:cfg.webs||[],webEdits:cfg.webEdits||{},sess:appSess(),notes:LS.get('gos_notes',[])});
 function queueSync(){
-  if(noSync||!cfg.uid)return;clearTimeout(syncT);
+  if(noSync||!cfg.uid||!pulled)return;clearTimeout(syncT);
   syncT=setTimeout(()=>rpc('ga_save_state_gos',{p_id:cfg.uid,p_state:snap()}).catch(()=>{}),1500);
 }
 /* sesiones de las apps guardadas en la cuenta Ga (las mismas en OpenG, Graphical OS y todos los dispositivos) */
@@ -1394,13 +1415,16 @@ async function pullSync(){
   try{
     const d=await rpc('ga_load_state_gos',{p_id:cfg.uid});
     if(d&&typeof d==='object'){
-      noSync=true;const keep=cfg.lock<0&&cfg.lockImg;
+      noSync=true;pulled=true;
+      /* fondos con foto: si la cuenta no trae la foto (guardado antiguo), se queda la de este dispositivo */
+      if(!('lockImg' in d)){if(cfg.lock<0&&cfg.lockImg)d.lock=-1}else if(d.lock<0&&!d.lockImg){if(cfg.lockImg)d.lockImg=cfg.lockImg;else d.lock=0}
+      if(!('wallImg' in d)){if(cfg.wall<0&&cfg.wallImg)d.wall=-1}else if(d.wall<0&&!d.wallImg){if(cfg.wallImg)d.wallImg=cfg.wallImg;else d.wall=0}
       const ss=d.sess||{};delete d.sess;try{Object.keys(ss).forEach(k=>{if(ss[k]&&!localStorage.getItem(k))localStorage.setItem(k,ss[k])})}catch(x){}
       const nts=d.notes;delete d.notes;if(Array.isArray(nts))LS.set('gos_notes',nts);else setTimeout(queueSync,100);
-      Object.assign(cfg,d);if(keep)cfg.lock=-1;(cfg.webs||[]).forEach(addWebApp);
-      apply();pages=loadPages();render();noSync=false;
-    }else queueSync();
-  }catch(e){noSync=false}
+      Object.assign(cfg,d);(cfg.webs||[]).forEach(addWebApp);
+      apply();pages=loadPages();render(true);noSync=false;
+    }else{pulled=true;queueSync()}
+  }catch(e){noSync=false;pulled=true}
 }
 /* las sesiones de las apps (Chat, G Bank, Work TM...) también se guardan en la cuenta Ga */
 const APP_SESS_KEYS=['ga_svc_token','ga_phone_chan','ga_phone_number','chat_session_v1','gbank_session_v1','worktm_acc','worktm_job','gabot_gbank_account_id'];
@@ -1476,7 +1500,7 @@ $('#br').oninput=e=>{cfg.br=+e.target.value;apply();save()};
 let hy=null;
 $('#hb').addEventListener('pointerdown',e=>hy=e.clientY);
 addEventListener('pointerup',e=>{if(hy!==null){if(hy-e.clientY>30||Math.abs(hy-e.clientY)<6)closeApp();hy=null}});
-pages=loadPages();render();
+pages=loadPages();render(true);
 apply();
 pullSync();
 /* ===== Bienvenida: iniciar sesión o crear cuenta Ga Corporation (igual que OpenG, en vertical) ===== */

@@ -2397,38 +2397,42 @@ function highlightCell(col, row){
   });
 }
 
+/* hueco donde se ve cada icono en ESTA pantalla (la posición guardada no se toca:
+   si en una pantalla pequeña no cabe, se enseña en el primer hueco libre sin montarse sobre otro) */
+let dispSlot = {};
 function renderDesktopIcons(){
   iconsLayer.querySelectorAll('.d-icon').forEach(el=>el.remove());
   const desktopList = getDesktopIconList();
-  const occupied = new Set();
+  const { cols, rows } = gridDims();
+  const occupied = new Set(), pend = [];
+  let extra = 0;
+  dispSlot = {};
+  const rawSlot = id => { const p = state.iconPositions[id]; if(!p || !isFinite(p.x) || !isFinite(p.y)) return null;
+    return { col: Math.max(0, Math.round((p.x-ICON_MARGIN)/ICON_COL_W)), row: Math.max(0, Math.round((p.y-ICON_MARGIN)/ICON_ROW_H)) }; };
   desktopList.forEach(ic=>{
-    const p = state.iconPositions[ic.id];
-    if(p){ const s = posToSlot(p.x, p.y); occupied.add(slotKey(s.col, s.row)); }
+    const s = rawSlot(ic.id);
+    if(s && s.col < cols && s.row < rows && !occupied.has(slotKey(s.col, s.row))){ occupied.add(slotKey(s.col, s.row)); dispSlot[ic.id] = s; }
+    else pend.push(ic.id);
   });
   function findFreeSlot(){
-    const { cols, rows } = gridDims();
     for(let c=0;c<cols;c++){
       for(let r=0;r<rows;r++){
         const key = slotKey(c,r);
         if(!occupied.has(key)) return { col:c, row:r };
       }
     }
-    return { col: cols, row: 0 }; // rejilla llena: se coloca fuera, en una columna extra
+    return { col: cols + (extra++), row: 0 }; // rejilla llena: fuera de la pantalla, cada uno en su sitio
   }
+  pend.forEach(id=>{
+    const s = findFreeSlot(); occupied.add(slotKey(s.col, s.row)); dispSlot[id] = s;
+    if(!state.iconPositions[id]) state.iconPositions[id] = slotToPos(s.col, s.row); // solo los iconos nuevos guardan sitio
+  });
   desktopList.forEach((ic, index)=>{
   const el = document.createElement('div');
   el.className='d-icon'; el.dataset.id = ic.id;
   el.innerHTML = `<div class="glyph">${ic.icon}</div><span>${ic.name}</span>`;
 
-  let pos = state.iconPositions[ic.id];
-  if(!pos){
-    const slot = findFreeSlot();
-    pos = slotToPos(slot.col, slot.row);
-    occupied.add(slotKey(slot.col, slot.row));
-  } else {
-    const s = posToSlot(pos.x, pos.y); pos = slotToPos(s.col, s.row); // fuerza cualquier posición antigua a la rejilla
-  }
-  state.iconPositions[ic.id] = pos;
+  const ds = dispSlot[ic.id], pos = slotToPos(ds.col, ds.row);
   el.style.left = pos.x+'px'; el.style.top = pos.y+'px';
 
   let dragging=false, moved=false, sx=0, sy=0, ox=0, oy=0;
@@ -2474,7 +2478,7 @@ function renderDesktopIcons(){
       let otherId = null;
       for(const otherIc of getDesktopIconList()){
         if(otherIc.id===ic.id) continue;
-        const s = iconSlot(otherIc.id);
+        const s = dispSlot[otherIc.id];
         if(s && s.col===target.col && s.row===target.row){ otherId = otherIc.id; break; }
       }
       const targetPos = slotToPos(target.col, target.row);
@@ -2482,10 +2486,10 @@ function renderDesktopIcons(){
         // intercambia posiciones, como en Windows
         const otherEl = iconsLayer.querySelector(`.d-icon[data-id="${otherId}"]`);
         const swapPos = slotToPos(mySlotBefore.col, mySlotBefore.row);
-        state.iconPositions[otherId] = swapPos;
+        state.iconPositions[otherId] = swapPos; dispSlot[otherId] = { col: mySlotBefore.col, row: mySlotBefore.row };
         if(otherEl) snapTo(otherEl, swapPos.x, swapPos.y);
       }
-      state.iconPositions[ic.id] = targetPos;
+      state.iconPositions[ic.id] = targetPos; dispSlot[ic.id] = { col: target.col, row: target.row };
       snapTo(el, targetPos.x, targetPos.y);
       saveState();
     } else {
@@ -2520,6 +2524,9 @@ function removeDesktopIconAnimated(appId){
   }
 }
 renderDesktopIcons();
+/* si cambia el tamaño de la pantalla (girar la tablet, otra ventana...), los iconos se recolocan sin montarse */
+{ let lastDims = JSON.stringify(gridDims()), rdT = 0;
+  addEventListener('resize', ()=>{ clearTimeout(rdT); rdT = setTimeout(()=>{ const d = JSON.stringify(gridDims()); if(d !== lastDims && !document.querySelector('.d-icon.dragging')){ lastDims = d; renderDesktopIcons(); } }, 250); }); }
 document.getElementById('desktop').addEventListener('click', (e)=>{
   if(!e.target.closest('.d-icon')) document.querySelectorAll('.d-icon').forEach(x=>x.classList.remove('selected'));
 });
@@ -3994,7 +4001,7 @@ function settingsSystemHtml(){
   return `
     <div class="set-h1">Sistema</div>
     <div class="about-card">
-      <div><b>OpenG</b> — versión 1.80</div>
+      <div><b>OpenG</b> — versión 1.81</div>
       <div>Un sistema operativo web moderno, inspirado en Windows 11.</div>
       <div style="margin-top:8px;">Usuario: <b id="set-user-name2">Usuario</b></div>
       <div>Notas guardadas: <b id="set-notes-count">0</b></div>
