@@ -1009,7 +1009,7 @@ function gaSvcLogin(user, pass){
   if(!_supabaseClient || !user || !pass) return;
   _supabaseClient.rpc('gx_login', { p_user: user, p_pass: pass }).then(({ data: m, error }) => {
     if(error || !m) return;
-    try{ localStorage.setItem('ga_svc_token', m.token); if(m.phone_chan) localStorage.setItem('ga_phone_chan', m.phone_chan); else localStorage.removeItem('ga_phone_chan'); if(m.number) localStorage.setItem('ga_phone_number', m.number); }catch(e){}
+    try{ localStorage.setItem('ga_svc_token', m.token); setTimeout(()=>window.gaPushCheck&&gaPushCheck('login'),600); if(m.phone_chan) localStorage.setItem('ga_phone_chan', m.phone_chan); else localStorage.removeItem('ga_phone_chan'); if(m.number) localStorage.setItem('ga_phone_number', m.number); }catch(e){}
   }, () => {});
 }
 /* Iniciar sesión también con el correo nombre@gacorp.com */
@@ -1367,7 +1367,7 @@ async function renderGaAccountBoxGeneric(box, cfg){
 
     const logoutBtn = mk('button', '', 'Cerrar sesión');
     cfg.btn(logoutBtn, 'ghost');
-    logoutBtn.onclick = () => { clearGaAccountId(); saveGaDiscordName(''); try{ const t = localStorage.getItem('ga_svc_token'); if(t && _supabaseClient) _supabaseClient.rpc('gx_logout', { p_token: t }).then(()=>{}, ()=>{}); ['ga_svc_token','ga_phone_chan','ga_phone_number'].forEach(k => localStorage.removeItem(k)); }catch(e){} rerender(); };
+    logoutBtn.onclick = () => { window.gaPushOff&&gaPushOff(); clearGaAccountId(); saveGaDiscordName(''); try{ const t = localStorage.getItem('ga_svc_token'); if(t && _supabaseClient) _supabaseClient.rpc('gx_logout', { p_token: t }).then(()=>{}, ()=>{}); ['ga_svc_token','ga_phone_chan','ga_phone_number'].forEach(k => localStorage.removeItem(k)); }catch(e){} rerender(); };
     box.appendChild(logoutBtn);
 
     const deleteBtn = mk('button', '', 'Eliminar cuenta');
@@ -4001,7 +4001,7 @@ function settingsSystemHtml(){
   return `
     <div class="set-h1">Sistema</div>
     <div class="about-card">
-      <div><b>OpenG</b> — versión 1.81</div>
+      <div><b>OpenG</b> — versión 1.82</div>
       <div>Un sistema operativo web moderno, inspirado en Windows 11.</div>
       <div style="margin-top:8px;">Usuario: <b id="set-user-name2">Usuario</b></div>
       <div>Notas guardadas: <b id="set-notes-count">0</b></div>
@@ -5741,5 +5741,67 @@ setTimeout(ping,4000);setInterval(ping,30000);
 document.addEventListener('visibilitychange',function(){document.visibilityState==='visible'?ping():leave()});
 addEventListener('pagehide',leave);
 })();</script>
+<script>
+/* Notificaciones en el móvil aunque el sistema esté cerrado (Chat, GaMail, Llamadas, Gaelix, G Transfer) */
+(function(){
+  const OS = 'openg', SBU = 'https://aaclovaunhpikwfnvcvv.supabase.co', SBK = 'sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF';
+  const rp = (fn, p) => fetch(SBU + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, 'Content-Type': 'application/json' }, body: JSON.stringify(p || {}) })
+    .then(async r => { const j = await r.json().catch(() => null); if(!r.ok) throw new Error((j && j.message) || r.status); return j; });
+  const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+  const b64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); const r = atob(s), a = new Uint8Array(r.length); for(let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+  let busy = false;
+  async function subscribe(){
+    const t = localStorage.getItem('ga_svc_token');
+    if(busy || !t || !can() || Notification.permission !== 'granted') return;
+    busy = true;
+    try{
+      const reg = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+      const key = await rp('ga_push_key'); if(!key) return;
+      const k = b64(key);
+      let s = await reg.pushManager.getSubscription();
+      if(s && s.options && s.options.applicationServerKey){ const cur = new Uint8Array(s.options.applicationServerKey); if(cur.length !== k.length || cur.some((v, i) => v !== k[i])){ await s.unsubscribe(); s = null; } }
+      if(!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+      const j = s.toJSON();
+      await rp('ga_push_subscribe', { p_token: t, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_os: OS });
+    }finally{ busy = false; }
+  }
+  function ask(){
+    if(document.getElementById('ga-push-ask')) return;
+    const d = document.createElement('div'); d.id = 'ga-push-ask';
+    d.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 128px);transform:translateX(-50%);z-index:2147483000;width:min(92vw,380px);box-sizing:border-box;padding:16px 16px 14px;border-radius:22px;background:rgba(22,24,38,.86);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.45);color:#fff;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;animation:gaPushIn .35s cubic-bezier(.2,.9,.3,1.2)';
+    d.innerHTML = '<style>@keyframes gaPushIn{from{opacity:0;transform:translate(-50%,24px)}}#ga-push-ask button{flex:1;padding:10px;border-radius:14px;border:0;font:600 14px system-ui,sans-serif;cursor:pointer}</style>'
+      + '<b style="display:block;font-size:15.5px;margin-bottom:4px">Activar notificaciones</b>'
+      + '<span style="opacity:.78">Te avisaremos de mensajes, correos, llamadas, Gaelix y G Transfer aunque tengas ' + (OS === 'openg' ? 'OpenG' : 'Graphical OS') + ' cerrado.</span>'
+      + '<div style="display:flex;gap:8px;margin-top:12px"><button data-n style="background:rgba(255,255,255,.12);color:#fff">Ahora no</button><button data-y style="background:#7aa7ff;color:#0b1020">Activar</button></div>';
+    d.querySelector('[data-y]').onclick = () => { d.remove(); Notification.requestPermission().then(p => { if(p === 'granted') subscribe().catch(e => console.warn('push', e)); }); };
+    d.querySelector('[data-n]').onclick = () => { d.remove(); try{ localStorage.setItem('ga_push_later', String(Date.now() + 3 * 864e5)); }catch(e){} };
+    document.body.appendChild(d);
+  }
+  /* ask: true = al abrir (respeta "Ahora no" durante 3 días), 'login' = justo al iniciar sesión */
+  window.gaPushCheck = function(when){
+    if(!can() || !localStorage.getItem('ga_svc_token') || (window.gaPushLogged && !gaPushLogged())) return;
+    if(Notification.permission === 'granted'){ subscribe().catch(e => console.warn('push', e)); return; }
+    if(Notification.permission === 'denied' || !when) return;
+    if(when !== 'login' && Date.now() < (+localStorage.getItem('ga_push_later') || 0)) return;
+    setTimeout(ask, when === 'login' ? 900 : 2500);
+  };
+  /* al cerrar sesión: este dispositivo deja de recibir avisos de esa cuenta */
+  window.gaPushOff = async function(){
+    try{
+      if(!can()) return;
+      const reg = await navigator.serviceWorker.getRegistration('/');
+      const s = reg && await reg.pushManager.getSubscription();
+      if(s){ rp('ga_push_unsubscribe', { p_endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); }
+    }catch(e){}
+  };
+  /* tocar la notificación abre la app que toca */
+  window._gaPushApp = null;
+  try{ const qa = new URLSearchParams(location.search).get('app'); if(qa){ window._gaPushApp = qa; history.replaceState(null, '', location.pathname); } }catch(e){}
+  if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const d = e.data && e.data.gaPushOpen; if(d && d.app){ window._gaPushApp = d.app; window.gaPushOpenPending && gaPushOpenPending(); } });
+  addEventListener('load', () => setTimeout(() => { window.gaPushCheck(true); window.gaPushOpenPending && gaPushOpenPending(); }, 3500));
+})();
+window.gaPushLogged=()=>!!localStorage.getItem('ga_account_id');
+window.gaPushOpenPending=function(){const a=window._gaPushApp;if(!a||typeof openApp!=='function')return;window._gaPushApp=null;try{openApp(a)}catch(e){}};
+</script>
 </body>
 </html>
