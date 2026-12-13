@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1a">
+<title>Monitor · Ga Corporation</title>
+<style>
+:root{
+  --bg:#070914;--ink:#f2f4fb;--ink2:#a9b0c6;--ink3:#7b8299;
+  --glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--hi:rgba(255,255,255,.28);
+  --live:#2fd47a;--warn:#f2b233;--bad:#ff6b6b;
+  --r:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+/* fondo con manchas de luz */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(120% 80% at 50% -10%,#1a1f45 0%,#0a0c1c 55%,#06070f 100%)}
+.bg i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.55;animation:float 26s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:46vw;height:46vw;left:-10vw;top:-8vw;background:#3b5bff}
+.bg i:nth-child(2){width:38vw;height:38vw;right:-8vw;top:18vh;background:#b03cff;animation-duration:31s}
+.bg i:nth-child(3){width:40vw;height:40vw;left:22vw;bottom:-18vw;background:#00b3a4;opacity:.38;animation-duration:36s}
+@keyframes float{to{transform:translate(6vw,4vh) scale(1.12)}}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 60px}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid var(--line);border-radius:var(--r);
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:inset 0 1px 0 var(--hi),inset 0 -1px 0 rgba(255,255,255,.04),0 18px 40px -18px rgba(0,0,0,.6)}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:600;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 var(--hi);transition:transform .15s,background .2s}
+.btn:active{transform:scale(.96)}
+.btn.pri{background:linear-gradient(180deg,#5a7bff,#3d55e0);border-color:rgba(255,255,255,.3)}
+/* cabecera */
+header{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:16px;position:sticky;top:10px;z-index:5}
+header img{width:38px;height:38px;border-radius:11px;object-fit:cover}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.2px}
+header small{display:block;color:var(--ink2);font-size:12px;font-weight:500}
+header .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink2);padding:6px 11px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--live);box-shadow:0 0 0 0 rgba(47,212,122,.6);animation:pulse 2s infinite}
+.dot.off{background:#596078;animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(47,212,122,0)}100%{box-shadow:0 0 0 0 rgba(47,212,122,0)}}
+/* resumen */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{padding:16px}
+.kpi .l{font-size:12px;color:var(--ink2);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font-size:30px;font-weight:750;letter-spacing:-.8px;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--ink3);margin-top:2px}
+h2{font-size:15px;margin:22px 4px 10px;font-weight:700;color:var(--ink);letter-spacing:-.1px;display:flex;align-items:center;gap:10px}
+h2 .sp{flex:1}
+/* botones de sistemas */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.tile{padding:14px;text-align:left;border-radius:var(--r);display:flex;flex-direction:column;gap:10px;transition:transform .18s,border-color .2s;position:relative}
+.tile:hover{transform:translateY(-2px)}
+.tile:active{transform:scale(.97)}
+.tile.sel{border-color:rgba(255,255,255,.55);box-shadow:inset 0 1px 0 var(--hi),0 0 0 3px rgba(120,150,255,.35),0 18px 40px -18px rgba(0,0,0,.6)}
+.tile .top{display:flex;align-items:center;gap:10px}
+.ico{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;font-weight:800;font-size:16px;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.ico img{width:100%;height:100%;object-fit:cover}
+.tile .n{font-weight:700;font-size:14.5px;line-height:1.15}
+.tile .live{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:6px;margin-top:3px}
+.tile .nums{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile .nums b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.tile .nums span{font-size:11px;color:var(--ink3)}
+.swatch{position:absolute;top:14px;right:14px;width:10px;height:10px;border-radius:3px}
+/* paneles */
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}
+.panel{padding:16px;min-width:0}
+.panel h3{margin:0 0 2px;font-size:14px;font-weight:700}
+.panel .sub{font-size:12px;color:var(--ink3);margin-bottom:12px}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ink2)}
+.seg button.on{background:rgba(255,255,255,.16);color:var(--ink);box-shadow:inset 0 1px 0 var(--hi)}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.axis{fill:var(--ink3);font-size:10.5px}
+.gridl{stroke:rgba(255,255,255,.08);stroke-width:1}
+#tip{position:fixed;z-index:50;pointer-events:none;padding:9px 11px;border-radius:14px;font-size:12px;min-width:120px;opacity:0;transition:opacity .12s;
+  background:rgba(20,24,44,.82);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#tip b{display:block;margin-bottom:4px;font-size:12.5px}
+#tip div{display:flex;align-items:center;gap:6px;color:var(--ink2);line-height:1.6}
+#tip div em{font-style:normal;color:var(--ink);margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}
+#tip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+/* lista de apps */
+.apps{display:flex;flex-direction:column;gap:2px}
+.arow{display:grid;grid-template-columns:minmax(120px,1.3fr) 2fr 70px 60px;gap:12px;align-items:center;padding:9px 6px;border-radius:12px;font-size:13px}
+.arow:hover{background:rgba(255,255,255,.05)}
+.arow.h{color:var(--ink3);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding-top:0}
+.arow.h:hover{background:none}
+.arow .nm{display:flex;align-items:center;gap:8px;min-width:0}
+.arow .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow .nm small{color:var(--ink3);font-size:11px;white-space:nowrap}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.empty{color:var(--ink3);font-size:13px;padding:18px 6px;text-align:center}
+/* espacio */
+.meter{margin:4px 0 14px}
+.meter .t{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.meter .t span{color:var(--ink2)}
+.meter .bar{height:12px}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+.li .bar{grid-column:1/-1;height:6px}
+.li span:last-child{color:var(--ink2);font-variant-numeric:tabular-nums}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.lbox{width:min(380px,100%);padding:26px}
+.lbox img{width:62px;height:62px;border-radius:18px;display:block;margin:0 auto 12px}
+.lbox h1{text-align:center;font-size:21px;margin:0}
+.lbox p{text-align:center;color:var(--ink2);font-size:13px;margin:6px 0 18px}
+.lbox label{display:block;font-size:12px;color:var(--ink2);margin:12px 4px 6px;font-weight:600}
+.lbox input{width:100%;padding:13px 15px;border-radius:15px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ink);font-size:16px;outline:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.lbox input:focus{border-color:rgba(130,160,255,.7)}
+.lbox .btn{width:100%;margin-top:18px;padding:13px;font-size:15px}
+.err{color:var(--bad);font-size:13px;text-align:center;margin-top:12px;min-height:18px}
+#app{display:none}
+.foot{text-align:center;color:var(--ink3);font-size:11.5px;margin-top:26px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){header small{display:none}#upd{max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi .l{font-size:11px}.kpi .v{font-size:25px}.arow{grid-template-columns:1.3fr .8fr 62px 30px;gap:8px}.arow .nm{flex-wrap:wrap;row-gap:0}.arow .nm span{white-space:normal}.arow.h span:last-child{font-size:0}.arow.h span:last-child:after{content:'Us.';font-size:11px}header h1{font-size:16px}.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<div id="tip"></div>
+
+<!-- ENTRAR -->
+<section id="login">
+  <form class="lbox glass" id="lf" autocomplete="on">
+    <img src="ga-logo.jpg" alt="" onerror="this.style.display='none'">
+    <h1>Monitor</h1>
+    <p>Panel de Ga Corporation · solo admin principal</p>
+    <label for="u">Usuario Ga</label><input id="u" autocomplete="username" autocapitalize="none" required>
+    <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required>
+    <label for="c">Código de admin</label><input id="c" type="password" autocomplete="off" required>
+    <button class="btn pri" type="submit" id="lb">Entrar</button>
+    <div class="err" id="le"></div>
+  </form>
+</section>
+
+<!-- PANEL -->
+<div class="wrap" id="app">
+  <header class="glass">
+    <img src="ga-logo.jpg" alt="" onerror="this.style.display='none'">
+    <div><h1>Monitor</h1><small>Ga Corporation</small></div>
+    <div class="sp"></div>
+    <span class="pill"><span class="dot" id="hd"></span><span id="upd">Cargando…</span></span>
+    <button class="btn" id="out">Salir</button>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi glass"><div class="l">Conectados ahora</div><div class="v" id="k1">–</div><div class="s" id="k1s"></div></div>
+    <div class="kpi glass"><div class="l">Uso hoy</div><div class="v" id="k2">–</div><div class="s" id="k2s"></div></div>
+    <div class="kpi glass"><div class="l">Cuentas Ga</div><div class="v" id="k3">–</div><div class="s" id="k3s"></div></div>
+    <div class="kpi glass"><div class="l">Dinero que entra</div><div class="v" id="k4">–</div><div class="s" id="k4s"></div></div>
+  </div>
+
+  <h2>Sistemas y webs <span class="sp"></span><span class="pill" id="selp" style="display:none"></span></h2>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Uso</h2>
+  <div class="grid2">
+    <div class="panel glass">
+      <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:150px"><h3 id="uTitle">Tiempo de uso</h3><div class="sub">Últimos 14 días</div></div>
+        <div class="seg" id="useg"><button class="on" data-m="secs">Tiempo</button><button data-m="users">Usuarios</button></div>
+      </div>
+      <div class="chart" id="cUse"></div>
+      <div class="legend" id="lUse"></div>
+    </div>
+    <div class="panel glass">
+      <h3>Apps abiertas ahora</h3><div class="sub">Dentro de OpenG y Graphical OS</div>
+      <div class="list" id="liveApps"></div>
+    </div>
+  </div>
+
+  <div class="panel glass" style="margin-top:12px">
+    <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><h3>Apps una por una</h3><div class="sub" id="appsSub">Todas · tiempo de uso</div></div>
+      <div class="seg" id="aseg"><button data-p="secs_hoy">Hoy</button><button class="on" data-p="secs_7">7 días</button><button data-p="secs_30">30 días</button></div>
+    </div>
+    <div class="apps" id="apps"></div>
+  </div>
+
+  <h2>Gasto</h2>
+  <div class="grid2">
+    <div class="panel glass">
+      <h3>Dinero que entra</h3><div class="sub">Pagos de usuarios en G Bank · últimos 30 días</div>
+      <div class="chart" id="cMoney"></div>
+      <div class="list" id="pagos" style="margin-top:14px"></div>
+    </div>
+    <div class="panel glass">
+      <h3>Espacio usado</h3><div class="sub">Supabase (plan gratis)</div>
+      <div id="space"></div>
+    </div>
+  </div>
+
+  <div class="foot">Se actualiza solo cada 20 segundos · Conectado = activo en el último minuto</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const SB='https://aaclovaunhpikwfnvcvv.supabase.co/rest/v1/rpc/', KEY='sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF';
+/* Sistemas y webs: color fijo por sistema (no cambia nunca) */
+const OS={
+  openg:{n:'OpenG',c:'#338ced',img:'openg-icon-192.png'},
+  gos:{n:'Graphical OS',c:'#e76624',img:'gos-icon-192.png'},
+  codeup:{n:'CodeUp',c:'#00a888'},
+  zonacero:{n:'Zona Cero',c:'#d28e05'},
+  gaelix:{n:'Gaelix',c:'#e24d8b',img:'gaelix-logo.png'},
+  gamail:{n:'GaMail',c:'#0aac23'},
+  camara:{n:'Cámara',c:'#9887ef',img:'camara-logo.png'},
+  gasu:{n:'Gasu',c:'#eb6263'}
+};
+const ORDER=Object.keys(OS);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
+const SS={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+
+async function rpc(fn,args){
+  const r=await fetch(SB+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  const t=await r.text();let d=null;try{d=t?JSON.parse(t):null}catch(e){d=t}
+  if(!r.ok){const m=(d&&(d.message||d.hint))||('Error '+r.status);throw new Error(m)}
+  return d;
+}
+/* formatos */
+function fT(s){s=Math.round(+s||0);if(s<60)return s?'<1 min':'0 min';const m=Math.round(s/60);if(m<60)return m+' min';const h=Math.floor(m/60),r=m%60;return h+' h'+(r?' '+r+' min':'')}
+function fC(s){const m=Math.round((+s||0)/60);if(m<60)return (s>0&&m<1?'<1':m)+' min';return Math.floor(m/60)+'h '+(m%60)+'m'}
+function fTs(s){const m=(+s||0)/60;return m<60?Math.round(m)+'m':(m/60).toFixed(m<600?1:0).replace('.',',')+'h'}
+function fB(b){b=+b||0;if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1).replace('.',',')+' KB';if(b<1073741824)return (b/1048576).toFixed(1).replace('.',',')+' MB';return (b/1073741824).toFixed(2).replace('.',',')+' GB'}
+function fE(e){return (+e||0).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:2})+' €'}
+const DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
+function dLabel(iso,long){const d=new Date(iso+'T12:00:00');return long?DIAS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1):d.getDate()+'/'+(d.getMonth()+1)}
+function ico(k,size){const o=OS[k]||{n:k,c:'#888'};const ini=o.n.replace(/[^A-Za-zÁÉÍÓÚáéíóú]/g,'').slice(0,2);
+  return '<div class="ico" style="'+(size?'width:'+size+'px;height:'+size+'px;border-radius:'+Math.round(size*.3)+'px;font-size:'+Math.round(size*.4)+'px;':'')+'background:linear-gradient(160deg,'+o.c+'cc,'+o.c+'55)">'+
+    (o.img?'<img src="'+o.img+'" alt="" onerror="this.remove()">':'')+(o.img?'':esc(ini))+'</div>'}
+
+/* ---------- tooltip ---------- */
+const tip=$('#tip');
+function showTip(x,y,html){tip.innerHTML=html;tip.style.opacity=1;const w=tip.offsetWidth,h=tip.offsetHeight;
+  let L=x+14,T=y-h-12;if(L+w>innerWidth-8)L=x-w-14;if(L<8)L=8;if(T<8)T=y+16;tip.style.left=L+'px';tip.style.top=T+'px'}
+function hideTip(){tip.style.opacity=0}
+addEventListener('scroll',hideTip,{passive:true});
+
+/* ---------- login ---------- */
+let token=SS.get('mon_tok'),D=null,sel=null,useMode='secs',appP='secs_7',timer=null;
+const ERR={BAD_CODE:'El código de admin no es correcto.',BAD_GA_LOGIN:'Usuario o contraseña de Ga incorrectos.',BAD_ADMIN_USER:'Ese usuario no es admin.',
+  BLOCKED:'Demasiados intentos. Espera 15 minutos.',SOLO_ADMIN_PRINCIPAL:'Solo el admin principal puede ver el monitor.',NO_AUTH:'La sesión ha caducado. Entra otra vez.',ADMIN_NOT_CONFIGURED:'El admin no está configurado.'};
+function errMsg(e){const m=(e&&e.message)||'';for(const k in ERR)if(m.indexOf(k)>=0)return ERR[k];if(/Failed to fetch|NetworkError/i.test(m))return 'Sin conexión. Prueba otra vez.';if(/admin_monitor/.test(m))return 'Falta ejecutar el SQL del monitor en Supabase.';return m||'Algo ha fallado.'}
+$('#lf').onsubmit=async ev=>{
+  ev.preventDefault();const b=$('#lb');b.disabled=true;b.textContent='Entrando…';$('#le').textContent='';
+  try{
+    const t=await rpc('admin_login',{p_username:$('#u').value.trim().toLowerCase(),p_password:$('#p').value,p_code:$('#c').value.trim(),
+      p_ga_token:LS.get('ga_svc_token')||null,p_device:LS.get('ga_device_id')||null});
+    token=String(t);SS.set('mon_tok',token);$('#p').value='';$('#c').value='';await start();
+  }catch(e){$('#le').textContent=errMsg(e)}
+  finally{b.disabled=false;b.textContent='Entrar'}
+};
+$('#out').onclick=async()=>{try{await rpc('admin_logout',{p_token:token})}catch(e){}token=null;SS.set('mon_tok',null);clearInterval(timer);$('#app').style.display='none';$('#login').style.display=''};
+async function start(){
+  await load(true);
+  $('#login').style.display='none';$('#app').style.display='block';
+  clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token&&D)load()});
+async function load(first){
+  try{D=await rpc('admin_monitor',{p_token:token});render();$('#hd').className='dot';
+    $('#upd').textContent=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+' · en directo'}
+  catch(e){
+    if(/NO_AUTH|SOLO_ADMIN/.test(e.message||'')){token=null;SS.set('mon_tok',null);clearInterval(timer);$('#app').style.display='none';$('#login').style.display='';$('#le').textContent=errMsg(e);if(first)throw e;return}
+    if(first)throw e;$('#hd').className='dot off';$('#upd').textContent='Sin conexión';
+  }
+}
+
+/* ---------- pintar ---------- */
+function render(){
+  const live=D.live||[],os=D.os||[],cu=D.cuentas||{},din=D.dinero||{};
+  const liveBy={};live.forEach(l=>liveBy[l.os]=l);const osBy={};os.forEach(o=>osBy[o.os]=o);
+  // conectados (usuarios distintos en total)
+  const who=new Set();live.forEach(l=>(l.who||[]).forEach(w=>who.add(w)));
+  $('#k1').textContent=who.size;
+  const reg=[...who].filter(w=>!/^dev:/.test(w));
+  $('#k1s').textContent=who.size?(reg.length?reg.slice(0,3).join(', ')+(reg.length>3?' y '+(reg.length-3)+' más':''):'')+(who.size-reg.length?(reg.length?' · ':'')+(who.size-reg.length)+' sin cuenta':''):'Nadie ahora mismo';
+  const hoy=os.reduce((a,o)=>a+(+o.secs_hoy||0),0);
+  $('#k2').textContent=fT(hoy);
+    const best=os.slice().sort((a,b)=>(b.secs_hoy||0)-(a.secs_hoy||0))[0];
+  $('#k2s').textContent=best&&best.secs_hoy?'Más usado: '+(OS[best.os]?OS[best.os].n:best.os):'Sin uso todavía hoy';
+  $('#k3').textContent=(cu.ga||0).toLocaleString('es-ES');
+  $('#k3s').textContent=(cu.ga_nuevas_7||0)+' nuevas en 7 días';
+  const pagos=din.pagos||[],tot=pagos.reduce((a,p)=>a+(+p.eur||0),0)+(+((din.zonacero||{}).eur)||0),t30=pagos.reduce((a,p)=>a+(+p.eur_30||0),0);
+  $('#k4').textContent=fE(tot);$('#k4s').textContent=fE(t30)+' en los últimos 30 días';
+
+  // botones de sistemas
+  const extra={openg:cu.ga+' cuentas Ga',gos:cu.ga+' cuentas Ga',codeup:cu.codeup+' cuentas',zonacero:cu.zonacero+' jugadores',gaelix:cu.gaelix+' perfiles',gamail:cu.gamail+' buzones',camara:cu.camaras+' dispositivos',gasu:'Privado'};
+  $('#tiles').innerHTML=ORDER.map(k=>{const o=OS[k],l=liveBy[k]||{},s=osBy[k]||{};const n=+l.users||0;
+    return '<button class="tile glass'+(sel===k?' sel':'')+'" data-k="'+k+'" aria-pressed="'+(sel===k)+'">'+
+      
+      '<div class="top">'+ico(k)+'<div><div class="n">'+esc(o.n)+'</div><div class="live"><span class="dot'+(n?'':' off')+'"></span>'+(n?n+' conectado'+(n>1?'s':''):'Nadie ahora')+'</div></div></div>'+
+      '<div class="nums"><div><b>'+fT(s.secs_hoy)+'</b><span>uso hoy</span></div><div><b>'+(s.users_7||0)+'</b><span>usuarios 7 d</span></div></div>'+
+      '<div style="font-size:11px;color:var(--ink3)">'+esc(extra[k]||'')+'</div></button>'}).join('');
+  $('#tiles').querySelectorAll('.tile').forEach(b=>b.onclick=()=>{sel=sel===b.dataset.k?null:b.dataset.k;render()});
+  const sp=$('#selp');if(sel){sp.style.display='';sp.innerHTML='Filtrando: '+esc(OS[sel].n)+' · toca otra vez para quitar'}else sp.style.display='none';
+
+  drawUse();drawLiveApps();drawApps();drawMoney();drawSpace();
+}
+
+/* gráfico de uso: barras apiladas (tiempo) o líneas (usuarios) */
+function drawUse(){
+  const box=$('#cUse'),ser=D.series||[];
+  const days=[...new Set(ser.map(s=>s.day))].sort();
+  const keys=ORDER.filter(k=>(!sel||k===sel)&&ser.some(s=>s.os===k&&+s[useMode]>0));
+  const val=(d,k)=>{const r=ser.find(s=>s.day===d&&s.os===k);return r?+r[useMode]||0:0};
+  $('#uTitle').textContent=useMode==='secs'?'Tiempo de uso':'Usuarios por día';
+  const W=Math.max(300,box.clientWidth||640),H=W<500?200:230,pl=40,pr=8,pt=10,pb=24,iw=W-pl-pr,ih=H-pt-pb;
+  let max=0;days.forEach(d=>{if(useMode==='secs')max=Math.max(max,keys.reduce((a,k)=>a+val(d,k),0));else keys.forEach(k=>max=Math.max(max,val(d,k)))});
+  if(!keys.length){box.innerHTML='<div class="empty">Aún no hay datos de uso. Empezarán a salir cuando alguien abra los sistemas con la versión nueva.</div>';$('#lUse').innerHTML='';return}
+  // escala bonita
+  let step;if(useMode==='secs'){const m=max/60;const c=[5,10,15,30,60,120,180,300,600,1200];step=(c.find(x=>m/x<=4)||1200)*60}else{const c=[1,2,5,10,20,50,100];step=c.find(x=>max/x<=4)||100}
+  const top=Math.max(step,Math.ceil(max/step)*step),y=v=>pt+ih-(v/top)*ih,bw=iw/days.length;
+  let g='';for(let v=0;v<=top+1e-9;v+=step)g+='<line class="gridl" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="axis" x="'+(pl-6)+'" y="'+(y(v)+3.5)+'" text-anchor="end">'+(useMode==='secs'?fTs(v):v)+'</text>';
+  const ev=W<500?3:2;days.forEach((d,i)=>{if((days.length-1-i)%ev===0)g+='<text class="axis" x="'+(pl+bw*i+bw/2)+'" y="'+(H-6)+'" text-anchor="middle">'+dLabel(d)+'</text>'});
+  let m='';
+  if(useMode==='secs'){
+    const w=Math.min(26,bw*.62);
+    days.forEach((d,i)=>{let acc=0;const x=pl+bw*i+(bw-w)/2;const segs=keys.map(k=>({k,v:val(d,k)})).filter(s=>s.v>0);
+      segs.forEach((s,j)=>{const y0=y(acc)-(j?2:0),y1=y(acc+s.v);acc+=s.v;const h=Math.max(1,y0-y1);
+        m+=j===segs.length-1?'<path d="'+roundTop(x,y0-h,w,h,Math.min(4,w/2))+'" fill="'+OS[s.k].c+'"/>':'<rect x="'+x+'" y="'+(y0-h)+'" width="'+w+'" height="'+h+'" fill="'+OS[s.k].c+'"/>'});
+    });
+  }else{
+    keys.forEach(k=>{const pts=days.map((d,i)=>[pl+bw*i+bw/2,y(val(d,k))]);
+      m+='<polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+OS[k].c+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      const lp=pts[pts.length-1];m+='<circle cx="'+lp[0]+'" cy="'+lp[1]+'" r="4" fill="'+OS[k].c+'" stroke="#0e1124" stroke-width="2"/>'});
+  }
+  // zonas para el dedo/ratón
+  let hz='';days.forEach((d,i)=>hz+='<rect class="hz" data-i="'+i+'" x="'+(pl+bw*i)+'" y="'+pt+'" width="'+bw+'" height="'+ih+'" fill="transparent"/>');
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc($('#uTitle').textContent)+' de los últimos 14 días">'+g+m+'<line id="xh" class="gridl" stroke="rgba(255,255,255,.35)" y1="'+pt+'" y2="'+(pt+ih)+'" style="display:none"/>'+hz+'</svg>';
+  const svg=box.querySelector('svg'),xh=svg.querySelector('#xh');
+  svg.querySelectorAll('.hz').forEach(r=>{const f=e=>{const i=+r.dataset.i,d=days[i],p=e.touches?e.touches[0]:e;const cx=pl+bw*i+bw/2;
+      xh.setAttribute('x1',cx);xh.setAttribute('x2',cx);xh.style.display='';
+      let tot=0;const rows=keys.map(k=>{const v=val(d,k);tot+=v;return '<div><i style="background:'+OS[k].c+'"></i>'+esc(OS[k].n)+'<em>'+(useMode==='secs'?fT(v):v)+'</em></div>'}).reverse().join('');
+      showTip(p.clientX,p.clientY,'<b>'+dLabel(d,true)+(useMode==='secs'&&keys.length>1?' · '+fT(tot):'')+'</b>'+rows)};
+    r.addEventListener('mousemove',f);r.addEventListener('touchstart',f,{passive:true});r.addEventListener('mouseleave',()=>{hideTip();xh.style.display='none'})});
+  $('#lUse').innerHTML=keys.length>1?keys.map(k=>'<span><i style="background:'+OS[k].c+'"></i>'+esc(OS[k].n)+'</span>').join(''):'';
+}
+function roundTop(x,y,w,h,r){r=Math.min(r,h);return 'M'+x+','+(y+h)+'V'+(y+r)+'Q'+x+','+y+' '+(x+r)+','+y+'H'+(x+w-r)+'Q'+(x+w)+','+y+' '+(x+w)+','+(y+r)+'V'+(y+h)+'Z'}
+
+function drawLiveApps(){
+  const l=(D.live_apps||[]).filter(a=>!sel||a.os===sel).sort((a,b)=>b.users-a.users);
+  $('#liveApps').innerHTML=l.length?l.map(a=>'<div class="li"><span style="display:flex;align-items:center;gap:8px"><span class="dot"></span>'+esc(a.name)+' <small style="color:var(--ink3)">'+esc((OS[a.os]||{n:a.os}).n)+'</small></span><span>'+a.users+' usuario'+(a.users>1?'s':'')+'</span></div>').join('')
+    :'<div class="empty">Ninguna app abierta ahora mismo</div>';
+}
+function drawApps(){
+  const all=(D.apps||[]).filter(a=>!sel||a.os===sel).filter(a=>+a[appP]>0).sort((a,b)=>b[appP]-a[appP]);
+  const live={};(D.live_apps||[]).forEach(a=>live[a.os+'/'+a.app]=a.users);
+  const uk=appP==='secs_30'?'users_30':'users_7';
+  const max=Math.max(1,...all.map(a=>+a[appP]));
+  $('#appsSub').textContent=(sel?OS[sel].n:'Todas')+' · tiempo de uso · '+(appP==='secs_hoy'?'hoy':appP==='secs_7'?'7 días':'30 días');
+  $('#apps').innerHTML=all.length?'<div class="arow h"><span>App</span><span>Tiempo</span><span class="r">Total</span><span class="r">Usuarios</span></div>'+all.slice(0,40).map(a=>{const c=(OS[a.os]||{c:'#888'}).c,lv=live[a.os+'/'+a.app];
+      return '<div class="arow" data-t="'+esc(a.name)+'|'+esc((OS[a.os]||{n:a.os}).n)+'|'+a.secs_hoy+'|'+a.secs_7+'|'+a.secs_30+'|'+(lv||0)+'"><span class="nm">'+(lv?'<span class="dot" title="Abierta ahora"></span>':'')+'<span>'+esc(a.name)+'</span><small>'+esc((OS[a.os]||{n:a.os}).n)+'</small></span>'+
+      '<div class="bar"><i style="width:'+Math.max(2,a[appP]/max*100)+'%;background:'+c+'"></i></div><span class="r" style="white-space:nowrap">'+fC(a[appP])+'</span><span class="r">'+(a[uk]||0)+'</span></div>'}).join('')
+    :'<div class="empty">Todavía no hay uso de apps en este periodo.</div>';
+  $('#apps').querySelectorAll('.arow[data-t]').forEach(r=>{const f=e=>{const [n,o,h,s7,s30,lv]=r.dataset.t.split('|');const p=e.touches?e.touches[0]:e;
+      showTip(p.clientX,p.clientY,'<b>'+n+' · '+o+'</b><div>Hoy<em>'+fT(h)+'</em></div><div>7 días<em>'+fT(s7)+'</em></div><div>30 días<em>'+fT(s30)+'</em></div>'+(+lv?'<div>Ahora<em>'+lv+' conectado'+(lv>1?'s':'')+'</em></div>':''))};
+    r.addEventListener('mousemove',f);r.addEventListener('touchstart',f,{passive:true});r.addEventListener('mouseleave',hideTip)});
+}
+function drawMoney(){
+  const din=D.dinero||{},ser=din.serie||[],box=$('#cMoney');
+  const W=Math.max(300,box.clientWidth||640),H=W<500?150:170,pl=40,pr=8,pt=10,pb=24,iw=W-pl-pr,ih=H-pt-pb;
+  const max=Math.max(...ser.map(s=>+s.eur||0),0);const c=[5,10,25,50,100,250,500,1000];const step=c.find(x=>max/x<=4)||1000;const top=Math.max(step,Math.ceil(max/step)*step);
+  const y=v=>pt+ih-(v/top)*ih,bw=iw/Math.max(1,ser.length),w=Math.max(3,Math.min(14,bw*.6));
+  let g='';for(let v=0;v<=top;v+=step)g+='<line class="gridl" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="axis" x="'+(pl-6)+'" y="'+(y(v)+3.5)+'" text-anchor="end">'+v+' €</text>';
+  ser.forEach((s,i)=>{if((ser.length-1-i)%(W<500?10:7)===0)g+='<text class="axis" x="'+(pl+bw*i+bw/2)+'" y="'+(H-6)+'" text-anchor="middle">'+dLabel(s.day)+'</text>'});
+  let m='',hz='';ser.forEach((s,i)=>{const v=+s.eur||0,x=pl+bw*i+(bw-w)/2;if(v>0)m+='<path d="'+roundTop(x,y(v),w,y(0)-y(v),3)+'" fill="#0aac23"/>';
+    hz+='<rect class="hz" data-i="'+i+'" x="'+(pl+bw*i)+'" y="'+pt+'" width="'+bw+'" height="'+ih+'" fill="transparent"/>'});
+  box.innerHTML=max?'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Dinero que entra por día">'+g+m+hz+'</svg>':'<div class="empty">No ha entrado dinero en los últimos 30 días.</div>';
+  box.querySelectorAll('.hz').forEach(r=>{const f=e=>{const s=ser[+r.dataset.i],p=e.touches?e.touches[0]:e;showTip(p.clientX,p.clientY,'<b>'+dLabel(s.day,true)+'</b><div>Entra<em>'+fE(s.eur)+'</em></div>')};
+    r.addEventListener('mousemove',f);r.addEventListener('touchstart',f,{passive:true});r.addEventListener('mouseleave',hideTip)});
+  const p=(din.pagos||[]).slice();const zc=din.zonacero||{};if(+zc.n)p.push({name:'Compras de Zona Cero',eur:zc.eur,n:zc.n,eur_30:null});
+  const mx=Math.max(1,...p.map(x=>+x.eur||0));
+  $('#pagos').innerHTML=(p.length?p.map(x=>'<div class="li"><span>'+esc(x.name)+' <small style="color:var(--ink3)">'+x.n+' pago'+(x.n>1?'s':'')+'</small></span><span>'+fE(x.eur)+'</span><div class="bar"><i style="width:'+(x.eur/mx*100)+'%;background:#0aac23"></i></div></div>').join(''):'<div class="empty">Aún no hay pagos</div>')+
+    '<div class="li" style="margin-top:6px;color:var(--ink3)"><span>Dinero total en las cuentas de G Bank</span><span>'+fE(din.gbank_total)+'</span></div>';
+}
+function drawSpace(){
+  const e=D.espacio||{},DB=500*1048576,ST=1073741824;
+  const st=(e.storage||[]).reduce((a,b)=>a+(+b.bytes||0),0),nf=(e.storage||[]).reduce((a,b)=>a+(+b.files||0),0);
+  const col=p=>p>.85?'var(--bad)':p>.6?'var(--warn)':'linear-gradient(90deg,#5a7bff,#9887ef)';
+  const meter=(t,u,l,extra)=>{const p=u/l;return '<div class="meter"><div class="t"><b>'+t+'</b><span>'+fB(u)+' de '+fB(l)+' · '+(p*100).toFixed(p<.1?1:0).replace('.',',')+'%</span></div><div class="bar"><i style="width:'+Math.max(1,Math.min(100,p*100))+'%;background:'+col(p)+'"></i></div>'+(extra?'<div style="font-size:11.5px;color:var(--ink3);margin-top:5px">'+extra+'</div>':'')+'</div>'};
+  const gr=(e.grupos||[]).filter(x=>+x.bytes>0),mx=Math.max(1,...gr.map(x=>+x.bytes));
+  $('#space').innerHTML=meter('Base de datos',+e.db||0,DB,'Incluye lo que usa Supabase por dentro')+meter('Archivos (Storage)',st,ST,nf+' archivo'+(nf===1?'':'s')+(e.storage&&e.storage.length?' en '+e.storage.length+' carpeta'+(e.storage.length>1?'s':''):''))+
+    '<div style="font-size:12px;color:var(--ink2);font-weight:600;margin:4px 0 8px">Datos de cada app</div><div class="list">'+
+    gr.slice(0,10).map(x=>'<div class="li"><span>'+esc(x.g)+'</span><span>'+fB(x.bytes)+'</span><div class="bar"><i style="width:'+(x.bytes/mx*100)+'%;background:#338ced"></i></div></div>').join('')+'</div>';
+}
+$('#useg').onclick=e=>{const b=e.target.closest('button');if(!b)return;useMode=b.dataset.m;$('#useg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawUse()};
+$('#aseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;appP=b.dataset.p;$('#aseg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawApps()};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(D){drawUse();drawMoney()}},150)});
+document.addEventListener('touchstart',e=>{if(!e.target.closest('.hz,.arow'))hideTip()},{passive:true});
+
+if(token)start().catch(()=>{});
+window.__monTest=d=>{D=d;$('#login').style.display='none';$('#app').style.display='block';render();$('#upd').textContent='14:10 · en directo'};
+})();
+</script>
+</body>
+</html>

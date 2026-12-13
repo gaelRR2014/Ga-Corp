@@ -1109,5 +1109,23 @@ $('gaBox').onclick=async e=>{if(e.target.id==='gaOut'){lsSet('zc_ga_id',null);ls
   selMission=firstOpen();setCampFromMission(selMission);try{$('homeLogo').src=document.querySelector('link[rel=icon]').href}catch(e){}state='menu';$('load').classList.add('hide');goMenu('home');loop()}
   catch(err){$('loadT').textContent='Error al cargar: '+err.message;console.error(err)}})();
 </script>
+<script>/* Monitor de Ga Corporation: cuenta conectados y tiempo de uso (monitor.html) */
+(function(){if(window.__gaMon)return;window.__gaMon=1;var OS='zonacero';
+try{if(OS!=='openg'&&OS!=='gos'&&window.top!==window)return}catch(e){return}
+var U='https://aaclovaunhpikwfnvcvv.supabase.co/rest/v1/rpc/',K='sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF',H={apikey:K,'Content-Type':'application/json'};
+var sid='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function dev(){var d=ls('ga_device_id')||ls('mon_dev');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{localStorage.setItem('mon_dev',d)}catch(e){}}return d}
+function ga(){if(OS==='gos'){try{var c=JSON.parse(ls('gos')||'{}');if(c.uid)return String(c.uid)}catch(e){}}return ls('ga_account_id')}
+function slug(n){return String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)}
+function apps(){var o=[],seen={};function add(n){n=String(n||'').trim();var k=slug(n);if(k&&!seen[k]){seen[k]=1;o.push({k:k,n:n.slice(0,40)})}}
+  try{if(OS==='openg')document.querySelectorAll('.og-window .og-title-left > span').forEach(function(s){add(s.textContent)});
+  if(OS==='gos'){var a=document.querySelector('#app.show .ah');if(a)add(a.textContent)}}catch(e){}return o.slice(0,8)}
+function ping(){if(document.visibilityState!=='visible')return;try{fetch(U+'mon_ping',{method:'POST',headers:H,body:JSON.stringify({p_sid:sid,p_os:OS,p_apps:apps(),p_ga:ga(),p_dev:dev()})}).catch(function(){})}catch(e){}}
+function leave(){try{fetch(U+'mon_leave',{method:'POST',headers:H,body:JSON.stringify({p_sid:sid}),keepalive:true}).catch(function(){})}catch(e){}}
+setTimeout(ping,4000);setInterval(ping,30000);
+document.addEventListener('visibilitychange',function(){document.visibilityState==='visible'?ping():leave()});
+addEventListener('pagehide',leave);
+})();</script>
 </body>
 </html>
