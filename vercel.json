@@ -15,6 +15,14 @@
     {
       "source": "/graphicalos",
       "destination": "/graphicalos.html"
+    },
+    {
+      "source": "/futurepad",
+      "destination": "/futurepad.html"
+    },
+    {
+      "source": "/fp",
+      "destination": "/futurepad.html"
     }
   ],
   "headers": [
@@ -68,6 +76,15 @@
         {
           "key": "Content-Disposition",
           "value": "attachment"
+        }
+      ]
+    },
+    {
+      "source": "/futurepad.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
         }
       ]
     }

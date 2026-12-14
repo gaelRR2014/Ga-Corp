@@ -19,13 +19,13 @@ self.addEventListener('push', e => {
   e.waitUntil((async () => {
     const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (cs.some(c => c.visibilityState === 'visible' && c.focused)) return;
-    const os = d.os === 'openg' ? 'openg' : 'gos', call = d.app === 'llamadas';
+    const os = d.os === 'openg' ? 'openg' : d.os === 'fp' ? 'fp' : 'gos', call = d.app === 'llamadas';
     await self.registration.showNotification(d.title || 'Ga Corporation', {
       body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag,
       icon: '/' + os + '-icon-192.png', badge: '/ga-badge.png',
       vibrate: call ? [400, 200, 400, 200, 400] : [120],
       requireInteraction: call,
-      data: { url: '/' + os + (d.app ? '?app=' + encodeURIComponent(d.app) : ''), os }
+      data: { url: '/' + (os === 'fp' ? 'futurepad' : os) + (d.app ? '?app=' + encodeURIComponent(d.app) : ''), os }
     });
   })());
 });
@@ -34,7 +34,7 @@ self.addEventListener('notificationclick', e => {
   const data = e.notification.data || {}, url = data.url || '/gos', os = data.os || 'gos';
   e.waitUntil((async () => {
     const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const same = cs.find(c => new URL(c.url).pathname.replace(/\.html$/, '').replace('/graphicalos', '/gos').startsWith('/' + os));
+    const same = cs.find(c => new URL(c.url).pathname.replace(/\.html$/, '').replace('/graphicalos', '/gos').replace('/futurepad', '/fp').startsWith('/' + os));
     if (same) { try { same.postMessage({ gaPushOpen: data }); } catch (x) {} return same.focus(); }
     return self.clients.openWindow(url);
   })());
