@@ -1,14 +1,71 @@
-/* Ga Corporation: hace que OpenG y Graphical OS se puedan instalar como app (y convertir en APK).
-   No guarda copias: siempre se carga la última versión de la web. */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* Ga Corporation: hace que OpenG, Graphical OS y Futurepad se puedan instalar como app (y convertir en APK)
+   y que funcionen SIN CONEXIÓN con las apps que no necesitan internet (juegos, notas, calculadora...).
+   Con internet siempre se carga la última versión de la web y se guarda una copia para cuando no haya. */
+const CACHE = 'ga-offline-v1';
+const LIBS = [
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+];
+const CDN = /^(cdn\.jsdelivr\.net|fastly\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
+/* las direcciones de cada sistema (la misma página puede abrirse con varios nombres) */
+const PAGE = p => {
+  p = p.replace(/\/+$/, '').replace(/\.html$/, '') || '/openg';
+  return ({ '/graphicalos': '/gos', '/fp': '/futurepad' })[p] || p;
+};
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(LIBS.map(u =>
+    fetch(u, { mode: 'no-cors' }).then(r => c.put(u, r)).catch(() => {})))));
+});
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== CACHE && k.startsWith('ga-offline')) await caches.delete(k);
+  await self.clients.claim();
+})()));
+const offlinePage = () => new Response(
+  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0c1c;color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">' +
+  '<div><b style="font-size:20px">Sin conexión</b><p style="opacity:.8">Abre este sistema una vez con internet y después funcionará también sin conexión.</p>' +
+  '<button onclick="location.reload()" style="margin-top:8px;padding:10px 22px;border:0;border-radius:20px;background:#2f7bff;color:#fff;font-size:15px">Reintentar</button></div></body>',
+  { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+/* espera la red unos segundos; si no contesta (o no hay red), usa la copia */
+function withTimeout(pr, ms) { return new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('lento')), ms); pr.then(r => { clearTimeout(t); ok(r); }, er => { clearTimeout(t); ko(er); }); }); }
 self.addEventListener('fetch', e => {
-  if (e.request.mode !== 'navigate') return;
-  e.respondWith(fetch(e.request).catch(() => new Response(
-    '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0c1c;color:#fff;font:16px system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">' +
-    'Sin conexión. Conéctate a internet para usar Ga Corporation.</body>',
-    { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+  const req = e.request; if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (req.mode === 'navigate' && u.origin === location.origin) {
+    const key = new URL(PAGE(u.pathname), location.origin).href;
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      const net = fetch(req).then(r => { if (r.ok) c.put(key, r.clone()); return r; });
+      try { return await withTimeout(net, (await c.match(key)) ? 7000 : 60000); }
+      catch (x) { return (await c.match(key)) || offlinePage(); }
+    })());
+    return;
+  }
+  if (u.origin === location.origin) {
+    if (u.pathname.startsWith('/descargas/') || u.pathname === '/sw.js') return;
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      try { const r = await fetch(req); if (r.ok && r.type === 'basic') c.put(req, r.clone()); return r; }
+      catch (x) { const m = await c.match(req, { ignoreSearch: true }); if (m) return m; throw x; }
+    })());
+    return;
+  }
+  if (CDN.test(u.hostname)) {
+    /* librerías: primero la copia (no cambian), y se actualiza por detrás */
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE), m = await c.match(req, { ignoreVary: true });
+      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; });
+      if (m) { net.catch(() => {}); return m; }
+      return net;
+    })());
+  }
+});
+self.addEventListener('message', e => {
+  if (e.data === 'ga-skip-waiting') self.skipWaiting();
 });
 
 /* Notificaciones: llegan aunque OpenG o Graphical OS estén cerrados.
