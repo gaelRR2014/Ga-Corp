@@ -13,6 +13,10 @@ Formato:
 
 ---
 
+## 2026-12-15 (noche) · Cuenta de casa
+- **Llamadas**: la función `ga-turn` ya da servidores TURN de **ExpressTURN** (gratis). Usa los secretos `TURN_USER`, `TURN_PASS` y `TURN_URLS` (`free.expressturn.com:3478`), que Gael ya ha puesto en Supabase. Comprobado: funciona.
+- Ya no hace falta metered.ca ni Cloudflare (la función los sigue aceptando si algún día se ponen).
+
 ## 2026-12-15 · Cuenta de casa
 - **Coordinación**:
   - Nuevos `CLAUDE.md` (normas y cómo está montado todo) y `CAMBIOS.md`.
@@ -32,7 +36,7 @@ Formato:
 - **Llamadas**:
   - La respuesta se reenvía si se pierde, y hay reintento con reinicio de red.
   - Nueva función edge `ga-turn`.
-  - **Pendiente (Gael)**: crear una cuenta gratis en metered.ca y poner en Supabase los secretos `METERED_API_KEY` y `METERED_APP`. Sin eso, algunas llamadas por datos móviles o por el wifi del insti se quedan en "Conectando...".
+  - Hecho después con ExpressTURN (mira la entrada de arriba).
 - **Futurepad 1.3**:
   - Centro de control más pequeño, que se edita manteniendo pulsado y arrastrando, con "Deshacer" al quitar un control.
   - Arreglado: al editar desaparecían la mitad de los controles.

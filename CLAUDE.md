@@ -87,7 +87,7 @@ python3 herramientas/futurepad/fp_build.py
   - `admin_*`: panel de admin. Necesitan el token del admin.
 - Funciones edge:
   - `ga-push`: notificaciones.
-  - `ga-turn`: servidores TURN para Llamadas. Necesita los secretos `METERED_API_KEY` y `METERED_APP`, que pone Gael.
+  - `ga-turn`: servidores TURN para Llamadas. Ahora usa ExpressTURN con los secretos `TURN_USER`, `TURN_PASS` y `TURN_URLS` (ya puestos por Gael).
   - Además hay funciones de Discord.
 - Antes de cambiar una tabla, mira cómo está ahora.
 
