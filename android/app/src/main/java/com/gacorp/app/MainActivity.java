@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private PermissionRequest pendingPerm;
+    /** se ha contestado una llamada desde la pantalla de llamada: la web abre la llamada directamente */
+    private volatile boolean pendingCall = false;
 
     /** Firebase da una dirección nueva: se la pasamos a la web para que la registre con tu cuenta Ga. */
     public static void sendTokenToWeb(String token) {
@@ -138,6 +140,7 @@ public class MainActivity extends Activity {
         });
 
         String app = getIntent().getStringExtra(Ga.EXTRA_APP);
+        if (getIntent().getBooleanExtra("ga_call", false)) startCallMode();
         String url = BuildConfig.START_URL + (app != null && !app.isEmpty() ? "?app=" + Uri.encode(app) : "");
         if (s != null) web.restoreState(s); else web.loadUrl(url);
         cancelFrom(getIntent());
@@ -167,8 +170,27 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         setIntent(i);
         cancelFrom(i);
+        if (i.getBooleanExtra("ga_call", false)) {
+            startCallMode();
+            js("window.gaNativeCall&&gaNativeCall()");
+            return;
+        }
         String app = i.getStringExtra(Ga.EXTRA_APP);
         if (app != null && !app.isEmpty()) js("window.gaNativeOpen&&gaNativeOpen(" + q(app) + ")");
+    }
+
+    /** durante la llamada la app se ve aunque el móvil esté bloqueado (como una llamada normal) */
+    private void startCallMode() {
+        pendingCall = true;
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
+        else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    private void endCallMode() {
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false); }
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     private void askMedia(PermissionRequest req) {
@@ -264,6 +286,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String fcmToken() { return Ga.prefs(MainActivity.this).getString("fcm", ""); }
         @JavascriptInterface public String os() { return BuildConfig.OS_KEY; }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        /** la web pregunta si hay que abrir directamente la llamada que se acaba de contestar */
+        @JavascriptInterface public boolean takeCall() { boolean c = pendingCall; pendingCall = false; return c; }
+        /** la llamada ha terminado: el móvil vuelve a su bloqueo normal */
+        @JavascriptInterface public void callEnded() { runOnUiThread(MainActivity.this::endCallMode); }
+        /** la sesión de la cuenta Ga, para poder colgar una llamada desde la pantalla de llamada */
+        @JavascriptInterface public void setAuth(String t) { if (t != null && t.length() < 400) Ga.prefs(MainActivity.this).edit().putString("ga_tok", t).apply(); }
         @JavascriptInterface public void openNotifSettings() {
             runOnUiThread(() -> {
                 try {

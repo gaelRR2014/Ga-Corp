@@ -9,6 +9,11 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
 /** Canales de aviso (cada uno con su tono) y cosas que comparten las pantallas. */
 public final class Ga {
     private Ga() {}
@@ -87,5 +92,36 @@ public final class Ga {
 
     public static int idFor(String tag) {
         return tag == null || tag.isEmpty() ? (int) (System.currentTimeMillis() & 0x7fffffff) : (tag.hashCode() & 0x7fffffff);
+    }
+
+    private static final String SB_URL = "https://aaclovaunhpikwfnvcvv.supabase.co";
+    private static final String SB_KEY = "sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF";
+
+    /** "Colgar" en la pantalla de llamada: rechaza la llamada para los dos (quien llama deja de oír el tono). */
+    public static void rejectCall(Context c, String tag, Runnable done) {
+        final String tok = prefs(c).getString("ga_tok", "");
+        long id = -1;
+        try { if (tag != null && tag.startsWith("call-")) id = Long.parseLong(tag.substring(5)); } catch (Exception ignored) {}
+        if (tok.isEmpty() || id < 0) { if (done != null) done.run(); return; }
+        final long cid = id;
+        new Thread(() -> {
+            try {
+                HttpURLConnection h = (HttpURLConnection) new URL(SB_URL + "/rest/v1/rpc/gp_call_set").openConnection();
+                h.setRequestMethod("POST");
+                h.setConnectTimeout(8000);
+                h.setReadTimeout(8000);
+                h.setDoOutput(true);
+                h.setRequestProperty("apikey", SB_KEY);
+                h.setRequestProperty("Authorization", "Bearer " + SB_KEY);
+                h.setRequestProperty("Content-Type", "application/json");
+                String body = "{\"p_token\":\"" + tok.replace("\\", "").replace("\"", "") + "\",\"p_id\":" + cid + ",\"p_status\":\"rejected\"}";
+                try (OutputStream o = h.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
+                h.getResponseCode();
+                h.disconnect();
+            } catch (Exception ignored) {
+            } finally {
+                if (done != null) done.run();
+            }
+        }).start();
     }
 }

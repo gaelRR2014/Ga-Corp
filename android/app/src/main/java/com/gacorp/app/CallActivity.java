@@ -1,7 +1,6 @@
 package com.gacorp.app;
 
 import android.app.Activity;
-import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.graphics.Color;
@@ -116,23 +115,16 @@ public class CallActivity extends Activity {
 
     private void stop() {
         cancelNotif();
+        Ga.rejectCall(getApplicationContext(), tag, null);
         finish();
     }
 
+    /** contestar: abre la llamada directamente, sin desbloquear el móvil ni el sistema */
     private void answer() {
         cancelNotif();
         Intent o = new Intent(this, MainActivity.class)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(Ga.EXTRA_APP, "llamadas").putExtra(Ga.EXTRA_TAG, tag);
-        if (Build.VERSION.SDK_INT >= 26) {
-            KeyguardManager km = getSystemService(KeyguardManager.class);
-            if (km != null && km.isKeyguardLocked()) {
-                km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
-                    @Override public void onDismissSucceeded() { startActivity(o); finish(); }
-                });
-                return;
-            }
-        }
+                .putExtra(Ga.EXTRA_APP, "llamadas").putExtra(Ga.EXTRA_TAG, tag).putExtra("ga_call", true);
         startActivity(o);
         finish();
     }

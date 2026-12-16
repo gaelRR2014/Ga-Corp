@@ -68,7 +68,7 @@ public class GaMessagingService extends FirebaseMessagingService {
 
             Intent answer = new Intent(this, MainActivity.class)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    .putExtra(Ga.EXTRA_APP, "llamadas").putExtra(Ga.EXTRA_TAG, tag).putExtra("ga_cancel", id);
+                    .putExtra(Ga.EXTRA_APP, "llamadas").putExtra(Ga.EXTRA_TAG, tag).putExtra("ga_cancel", id).putExtra("ga_call", true);
             PendingIntent pAnswer = PendingIntent.getActivity(this, id + 2, answer, flags);
 
             Intent later = new Intent(this, CallActionReceiver.class).putExtra("ga_cancel", id).putExtra(Ga.EXTRA_TAG, tag);
@@ -80,7 +80,7 @@ public class GaMessagingService extends FirebaseMessagingService {
                     .setTimeoutAfter(45000)
                     .setFullScreenIntent(pFull, true)
                     .setContentIntent(pFull)
-                    .addAction(0, "Ahora no", pLater)
+                    .addAction(0, "Colgar", pLater)
                     .addAction(0, "Contestar", pAnswer);
             Notification n = b.build();
             n.flags |= Notification.FLAG_INSISTENT; // el tono se repite hasta que contestes o deje de sonar

@@ -13,6 +13,12 @@ Formato:
 
 ---
 
+## 2026-12-16 (tarde) · Cuenta de casa
+- **Contestar desde la pantalla de llamada** (apps de Android): abre la llamada directamente, sin logo de carga, sin bloqueo del sistema y sin desbloquear el móvil. Al colgar sale la pantalla de bloqueo (con PIN si lo hay), sin logo. Código en `herramientas/comun/call_gos_snip.js` y `call_og_snip.js`; Llamadas contesta sola con `gp_auto_answer` y avisa al colgar con `ga-call-ended`.
+- **Colgar desde la pantalla de llamada** (o el botón del aviso): rechaza la llamada para los dos. La app llama a `gp_call_set` con la sesión que le pasa la web (`GaAndroid.setAuth`), y quien llama lo ve con la nueva función `gp_call_status`.
+- Botones de colgar y contestar con los dibujos de Gael (`android/app/src/main/res/drawable-nodpi/`).
+- Arreglo OpenG: `showLockScreen`, `hideLockScreen` y `pullStateFromSupabase` no se veían desde fuera de su bloque (salía el error "pullStateFromSupabase is not defined").
+
 ## 2026-12-16 · Cuenta de casa
 - **Apps de Android nuevas** (carpeta `android/`, rama `android`): Graphical OS, OpenG y Futurepad con canales de aviso propios (Llamadas con pantalla de llamada, Chat, GaMail, Gaelix, G Transfer, Otras), cada uno con su tono.
   - Paquetes `com.gacorp.graphicalos`, `com.gacorp.openg` y `com.gacorp.futurepad` (proyecto de Firebase `ga-corporation-2026`).
