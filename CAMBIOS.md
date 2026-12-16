@@ -11,6 +11,16 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-16 (noche, 3) · Cuenta de casa
+- Gaelix: **Automod**. Un robot revisa antes de publicar o enviar:
+  - Fotos, vídeos y foto de perfil: en el dispositivo, con NSFWJS (TensorFlow.js de jsdelivr + modelo en `glx-modelo/`). Porno o hentai: aviso grave. Poca ropa o poses provocativas: aviso leve. Si el robot no puede revisar, no deja subir.
+  - Textos de publicaciones, comentarios y mensajes privados: en Supabase, con la lista de palabras de la tabla `glx_automod_words`. Contenido sexual: aviso grave. Insultos: aviso leve.
+  - Lo bloqueado no se publica. Se guarda en `glx_automod_log`, se pone el aviso con `glx_warn_internal` (1 grave o 3 leves bloquean) y le llega una notificación a la cuenta.
+  - SQL nuevo: `glx_automod_scan`, `glx_automod_hit`, `glx_automod_text`, `glx_automod_report`, `glx_rules_accept` y `glx_remind`. `glx_comment_add` y `glx_msg_send` ahora devuelven jsonb.
+- Gaelix: la primera vez salen las **Normas de Gaelix** (qué se puede y qué no, y cómo va el robot). Hay que marcar la casilla para entrar. También están en Ajustes.
+- Gaelix: **ya no hace falta Discord** (ni vincular la cuenta ni estar en el servidor). Cada semana sale un recordatorio con el enlace del servidor, hasta que pulsas "Ya estoy en el servidor".
+- Subido. SQL en Supabase (migración `gaelix_automod`).
+
 ## 2026-12-16 (noche, 2) · Cuenta de casa
 - Graphical OS 1.59 y Futurepad: "No molestar" ya no oculta los avisos. Salen igual y se guardan en la lista, pero sin sonido. Dura hasta que lo apagas.
 - Llamadas: con "No molestar" del sistema, la llamada entra sin tono ni vibración (mira `parent.gaDndOn()`). OpenG no tiene "No molestar", así que allí sigue sonando.

@@ -70,6 +70,17 @@ svg{display:block}
 .big-ic svg{width:32px;height:32px}
 .big-ic.warn{background:linear-gradient(135deg,#ff2e4d,#ff8a1a)}
 .gap{height:10px}
+.rules{text-align:left;font-size:13.5px;line-height:1.5;max-height:46vh;overflow-y:auto;padding:4px 2px 8px;margin:6px 0 10px}
+.rules h3{font-size:14.5px;margin:14px 0 6px}.rules h3:first-child{margin-top:0}
+.rules ul{margin:0;padding-left:18px}.rules li{margin:3px 0}
+.rules .ok{color:#2ee6a6}.rules .no{color:#ff6b82}
+.rules .bot{display:flex;gap:10px;align-items:flex-start;background:var(--glass-2);border:1px solid var(--stroke);border-radius:14px;padding:10px 12px;margin-top:8px}
+.rules .bot svg{width:22px;height:22px;flex:none;margin-top:2px}
+.rl-ok{display:flex;gap:10px;align-items:center;font-size:13.5px;margin:4px 0 8px;text-align:left;cursor:pointer}
+.rl-ok input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+.am-ic{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;margin:4px auto 12px;color:#fff;background:linear-gradient(135deg,#ff2e4d,#ff8a1a)}
+.am-ic svg{width:32px;height:32px}
+.am-t{text-align:center;font-size:14px;line-height:1.5;margin:0 0 12px}
 .link{background:none;border:0;color:var(--text-2);text-decoration:underline;font-size:13.5px;margin:12px auto 0;display:block;cursor:pointer}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--stroke);border-top-color:var(--blue);animation:sp 1s linear infinite;margin:0 auto}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -236,32 +247,16 @@ svg{display:block}
     </div>
   </div>
 
-  <!-- 2. vincular Discord -->
-  <div class="screen hidden" id="sDiscord">
+  <!-- 2. normas (la primera vez) -->
+  <div class="screen hidden" id="sRules">
     <div class="card glass">
-      <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
-      <div class="big-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></div>
-      <h1>Vincula tu Discord</h1>
-      <p class="sub">Para usar Gaelix tu cuenta de Ga Corporation tiene que estar vinculada con Discord.</p>
-      <div class="err" id="dcE"></div>
-      <button class="btn btn-p" id="dcB">Vincular Discord</button>
-      <p class="sub hidden" id="dcWait" style="margin:14px 0 0">Termina en la pestaña que se ha abierto. Cuando acabes, vuelve aquí.</p>
-      <button class="link" id="dcOut">Usar otra cuenta de Ga</button>
-    </div>
-  </div>
-
-  <!-- 3. unirse al servidor -->
-  <div class="screen hidden" id="sJoin">
-    <div class="card glass">
-      <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
-      <div class="big-ic" id="jnIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M1 21c0-4 3.6-6 8-6s8 2 8 6"/><path d="M19 8v6M16 11h6"/></svg></div>
-      <h1 id="jnT">Únete al servidor</h1>
-      <p class="sub" id="jnS">Únete al servidor de Discord de Ga Corporation. Si tu perfil está impecable conseguirás el rol "Perfil impecable".</p>
-      <div class="err" id="jnE"></div>
-      <button class="btn btn-p" id="jnGo">Unirme al servidor</button>
-      <div class="gap"></div>
-      <button class="btn btn-g" id="jnChk">Ya me he unido</button>
-      <button class="link" id="jnLater">Ahora no</button>
+      <div class="big-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+      <h1>Normas de Gaelix</h1>
+      <div class="rules" id="rlBody"></div>
+      <label class="rl-ok"><input type="checkbox" id="rlChk"><span>He leído las normas y las voy a cumplir</span></label>
+      <div class="err" id="rlE"></div>
+      <button class="btn btn-p" id="rlGo" disabled>Entrar en Gaelix</button>
+      <button class="link" id="rlOut">Usar otra cuenta de Ga</button>
     </div>
   </div>
 
@@ -359,7 +354,6 @@ function sbLib(){
 }
 let rtc = null, dcl = null;
 async function realtime(){ if(!rtc){ const s = await sbLib(); rtc = s.createClient(SB, KEY, { auth:{ persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'glx-rt' } }); } return rtc; }
-async function discordClient(){ if(!dcl){ const s = await sbLib(); dcl = s.createClient(SB, KEY, { auth:{ storageKey:'glx-discord-auth', flowType:'pkce', persistSession:true, autoRefreshToken:false, detectSessionInUrl:true } }); } return dcl; }
 
 /* ============ utilidades ============ */
 function toast(m, ms){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 2400); }
@@ -405,9 +399,9 @@ function sheet(title, html, opts){
   return bg;
 }
 
-/* ============ entrada: cuenta Ga, Discord, servidor ============ */
+/* ============ entrada: cuenta Ga, normas y recordatorio del servidor ============ */
 let ME = null;
-function show(id){ ['sBoot','sLogin','sDiscord','sJoin','sBlocked'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); $('#main').classList.toggle('hidden', id !== 'main'); }
+function show(id){ ['sBoot','sLogin','sRules','sBlocked'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); $('#main').classList.toggle('hidden', id !== 'main'); }
 function goLogin(msg){ stopAll(); ME = null; show('sLogin'); $('#lgE').textContent = msg || ''; }
 function logoutGa(){ const t = token(); if(t) rpc('gx_logout', { p_token:t }).catch(() => {}); ls.set('ga_svc_token', null); goLogin(); }
 
@@ -429,143 +423,156 @@ $('#lgB').onclick = async () => {
 };
 $('#lgP').addEventListener('keydown', e => { if(e.key === 'Enter') $('#lgB').click(); });
 $('#lgNew').onclick = () => { const u = location.origin + '/graphicalos.html'; if(FRAMED) window.open(u, '_blank'); else location.href = u; };
-$('#dcOut').onclick = logoutGa; $('#blOut').onclick = logoutGa;
-
-/* vincular Discord */
-async function startDiscordLink(){
-  const e = $('#dcE'); e.textContent = '';
-  if(!/^https?:$/.test(location.protocol)){ e.textContent = 'Abre Gaelix desde su dirección web (https) para vincular Discord.'; return; }
-  if(FRAMED){
-    window.open(location.origin + location.pathname + '?glxlink=1', '_blank');
-    $('#dcWait').classList.remove('hidden');
-    waitLinked();
-    return;
-  }
-  try{
-    const c = await discordClient();
-    ls.set('glx_link_pending', '1');
-    const { error } = await c.auth.signInWithOAuth({ provider:'discord', options:{ redirectTo:location.origin + location.pathname + '?glxlink=1', queryParams:{ prompt:'consent' } } });
-    if(error) throw error;
-  }catch(x){ ls.set('glx_link_pending', null); e.textContent = 'No se pudo abrir Discord: ' + errText(x.message); }
-}
-$('#dcB').onclick = startDiscordLink;
-let linkPoll = 0;
-function waitLinked(){
-  clearInterval(linkPoll);
-  let n = 0;
-  linkPoll = setInterval(async () => {
-    if(++n > 100){ clearInterval(linkPoll); return; }
-    try{ const m = await call('glx_me'); if(m.discord_linked){ clearInterval(linkPoll); ME = m; toast('Discord vinculado'); gates(); } }catch(x){}
-  }, 3000);
-}
-window.addEventListener('storage', e => { if(e.key === 'glx_linked' && ME && !ME.discord_linked) start(); });
-
-/* vuelta de Discord (en la pestaña principal o en la pestaña que se abrió) */
-async function finishDiscordLink(){
-  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
-  const oauthErr = q.get('error_description') || h.get('error_description');
-  if(!q.has('glxlink') && !q.has('code') && !ls.get('glx_link_pending')) return false;
-  show('sDiscord');
-  const e = $('#dcE');
-  if(!token()){ goLogin('Entra con tu cuenta de Ga para vincular Discord.'); return true; }
-  if(oauthErr){ e.textContent = 'Discord no terminó: ' + oauthErr.replace(/\+/g, ' '); ls.set('glx_link_pending', null); history.replaceState(null, '', location.pathname); return true; }
-  if(q.has('glxlink') && !q.has('code') && !ls.get('glx_link_pending')){ history.replaceState(null, '', location.pathname); await startDiscordLink(); return true; }
-  e.textContent = '';
-  $('#dcB').disabled = true; $('#dcB').textContent = 'Comprobando Discord…';
-  try{
-    const c = await discordClient();
-    let s = null;
-    for(let i = 0; i < 12 && !s; i++){ const { data } = await c.auth.getSession(); s = data && data.session; if(!s) await new Promise(r => setTimeout(r, 500)); }
-    if(!s) throw new Error('No se completó la verificación con Discord. Vuelve a intentarlo.');
-    const { error } = await c.rpc('glx_link_discord', { p_token:token() });
-    try{ await c.auth.signOut({ scope:'local' }); }catch(x){}
-    ls.set('glx_link_pending', null);
-    history.replaceState(null, '', location.pathname);
-    if(error) throw error;
-    ls.set('glx_linked', String(Date.now()));
-    if(window.opener){
-      $('#sDiscord .card').innerHTML = '<div class="big-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div><h1>Discord vinculado</h1><p class="sub">Ya puedes cerrar esta pestaña y volver a Gaelix.</p>';
-      setTimeout(() => { try{ window.close(); }catch(x){} }, 1200);
-      return true;
-    }
-    toast('Discord vinculado');
-    return false;
-  }catch(x){
-    ls.set('glx_link_pending', null);
-    history.replaceState(null, '', location.pathname);
-    e.textContent = errText(x.message);
-    $('#dcB').disabled = false; $('#dcB').textContent = 'Vincular Discord';
-    return true;
-  }
-}
-
-/* comprobar si está en el servidor (lo mira el bot) */
-async function discordCheck(){
-  try{
-    const job = await call('glx_discord_check');
-    for(let i = 0; i < 10; i++){
-      await new Promise(r => setTimeout(r, 700));
-      const r = await call('glx_discord_result', { p_job:job });
-      if(!r.pending) return r.error ? null : r;
-    }
-  }catch(x){}
-  return null;
-}
+$('#blOut').onclick = logoutGa; $('#rlOut').onclick = logoutGa;
 
 async function start(){
   show('sBoot');
-  if(await finishDiscordLink()) return;
   if(!token()){ goLogin(); return; }
   try{ ME = await call('glx_me'); }
   catch(x){ if(/caducado/i.test(x.message)) return; show('sLogin'); $('#lgE').textContent = errText(x.message); return; }
   gates();
 }
 
-async function gates(check){
+/* normas de Gaelix (se enseñan la primera vez y desde Ajustes) */
+const BOTI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>';
+const RULES_HTML = '<h3 class="ok">Lo que sí puedes subir</h3><ul>'
+  + '<li>Fotos y vídeos tuyos, de tus amigos (si te dejan), de tus mascotas, viajes, comida, dibujos, juegos y cosas que te gusten.</li>'
+  + '<li>Comentarios y mensajes con respeto, aunque no estés de acuerdo.</li>'
+  + '<li>Directos de lo que estés haciendo, siguiendo estas mismas normas.</li></ul>'
+  + '<h3 class="no">Lo que no se puede</h3><ul>'
+  + '<li><b>Contenido sexual o explícito</b>: desnudos, poses sexuales, porno o hablar de sexo. Es un <b>aviso grave</b> y la cuenta se bloquea.</li>'
+  + '<li><b>Insultos</b> a alguien o a algo: burlas, racismo, machismo, homofobia o desearle cosas malas a alguien. Es un <b>aviso leve</b>.</li>'
+  + '<li>Fotos con poca ropa o provocativas. El robot las bloquea y es un aviso leve.</li>'
+  + '<li>Violencia, sangre, armas o cosas que den miedo o asco.</li>'
+  + '<li>Fotos de otras personas sin su permiso, ni datos personales como tu dirección, tu teléfono o tus contraseñas.</li>'
+  + '<li>Spam, estafas o hacerte pasar por otra persona.</li></ul>'
+  + '<h3>Avisos</h3><ul><li>1 aviso grave o 3 avisos leves bloquean tu cuenta de Gaelix.</li><li>Puedes ver tus avisos en Ajustes.</li></ul>'
+  + '<h3>El robot de Ga Corporation (Automod)</h3>'
+  + '<div class="bot">' + BOTI + '<div>Todo lo que subes o escribes en Gaelix puede ser revisado por un <b>robot de Ga Corporation</b>:'
+  + '<ul><li>Las <b>fotos y vídeos</b> se revisan en tu dispositivo antes de subirse.</li>'
+  + '<li>Los <b>textos</b> de las publicaciones, los <b>comentarios</b> y los <b>mensajes privados</b> se revisan antes de enviarse.</li>'
+  + '<li>Si encuentra algo que no está permitido, lo <b>bloquea</b> (no se publica ni se envía), te pone un <b>aviso</b> y te llega una notificación.</li>'
+  + '<li>Guarda un <b>registro</b> de lo bloqueado: qué era, cuándo y por qué. Los administradores de Ga Corporation pueden verlo.</li>'
+  + '<li>El robot a veces se equivoca. Si crees que es un error, escribe a <b>admingael@gacorp.com</b>.</li></ul></div></div>';
+
+function showRules(){
+  show('sRules');
+  $('#rlBody').innerHTML = RULES_HTML;
+  $('#rlBody').scrollTop = 0;
+  $('#rlChk').checked = false; $('#rlGo').disabled = true; $('#rlE').textContent = '';
+}
+$('#rlChk').onchange = e => { $('#rlGo').disabled = !e.target.checked; };
+$('#rlGo').onclick = async () => {
+  const b = $('#rlGo'); b.disabled = true; b.textContent = 'Entrando…';
+  try{ await call('glx_rules_accept'); ME.rules_ok = true; enter(); }
+  catch(x){ $('#rlE').textContent = errText(x.message); b.disabled = false; }
+  b.textContent = 'Entrar en Gaelix';
+};
+function openRules(){ sheet('Normas de Gaelix', '<div class="rules" style="max-height:none">' + RULES_HTML + '</div>', { tall:true }); }
+
+async function gates(){
   if(ME.blocked){ return showBlocked(); }
-  if(!ME.discord_linked){ show('sDiscord'); $('#dcB').disabled = false; $('#dcB').textContent = 'Vincular Discord'; return; }
-  if(check !== false){
-    const r = await discordCheck();
-    if(r){ ME.joined = r.joined; ME.ever_joined = r.ever_joined; ME.impecable = r.impecable; }
-  }
-  if(ME.joined) return enter();
-  if(ME.ever_joined) return showJoin(true);
-  const lp = ME.last_prompt ? new Date(ME.last_prompt).getTime() : 0;
-  if(!lp || Date.now() - lp > 2 * 86400000) return showJoin(false);
+  if(!ME.rules_ok) return showRules();
   enter();
 }
 function showBlocked(){
+  stopAll();
   show('sBlocked');
   $('#blS').innerHTML = esc(ME.blocked_reason || 'Has recibido avisos.') + '<br><span style="font-size:13px">Avisos: ' + (ME.graves || 0) + ' graves y ' + (ME.leves || 0) + ' leves.</span>';
 }
 $('#blRe').onclick = start;
-function showJoin(left){
-  show('sJoin');
-  $('#jnE').textContent = '';
-  $('#jnT').textContent = left ? 'Has salido del servidor' : 'Únete al servidor';
-  $('#jnS').textContent = left
-    ? 'Para seguir usando Gaelix tienes que volver al servidor de Discord de Ga Corporation.'
-    : 'Únete al servidor de Discord de Ga Corporation. Si tu perfil está impecable conseguirás el rol "Perfil impecable".';
-  $('#jnIc').classList.toggle('warn', !!left);
-  $('#jnLater').classList.toggle('hidden', !!left);
+
+/* recordatorio semanal para unirse al servidor de Discord */
+function remindSheet(){
+  let done = false;
+  const later = () => { if(done) return; done = true; ME.remind = false; call('glx_remind', { p_action:'later' }).catch(() => {}); };
+  const sh = sheet('Servidor de Discord', '<div class="am-ic" style="background:linear-gradient(135deg,#5865f2,#8a5cff)">' + I.users + '</div>'
+    + '<p class="am-t">¿Todavía no estás en el servidor de Discord de Ga Corporation? Únete para enterarte de las novedades, hablar con más gente y ayudar a mejorar Gaelix.</p>'
+    + '<button class="btn btn-p" id="rmGo">Unirme al servidor</button><div class="gap"></div>'
+    + '<button class="btn btn-g" id="rmIn">Ya estoy en el servidor</button>'
+    + '<button class="link" id="rmLater">Recuérdamelo la semana que viene</button>', { onClose:later });
+  sh.querySelector('#rmGo').onclick = () => { window.open(ME.invite || 'https://discord.gg/sPEYA8ZGxU', '_blank'); sh.close(); };
+  sh.querySelector('#rmIn').onclick = () => { done = true; ME.remind = false; call('glx_remind', { p_action:'joined' }).catch(() => {}); toast('Perfecto, ya no te lo recordaremos'); sh.close(); };
+  sh.querySelector('#rmLater').onclick = () => { sh.close(); };
 }
-$('#jnGo').onclick = () => window.open(ME.invite || 'https://discord.gg/sPEYA8ZGxU', '_blank');
-$('#jnChk').onclick = async () => {
-  const b = $('#jnChk'), e = $('#jnE'); b.disabled = true; b.textContent = 'Comprobando…'; e.textContent = '';
-  const r = await discordCheck();
-  b.disabled = false; b.textContent = 'Ya me he unido';
-  if(!r){ e.textContent = 'No se pudo comprobar ahora. Prueba otra vez en unos segundos.'; return; }
-  ME.joined = r.joined; ME.ever_joined = r.ever_joined; ME.impecable = r.impecable;
-  if(r.joined){ toast(r.impecable ? 'Ya tienes el rol Perfil impecable' : 'Comprobado: estás en el servidor'); enter(); }
-  else e.textContent = 'Todavía no estás en el servidor. Únete con el botón de arriba y vuelve a probar.';
-};
-$('#jnLater').onclick = async () => { try{ await call('glx_prompt_later'); }catch(x){} toast('Te lo recordaremos dentro de 2 días'); enter(); };
+
+/* ============ Automod: el robot de Ga Corporation ============ */
+const AM_WHAT = { foto:'Tu foto', video:'Tu vídeo', avatar:'Tu foto de perfil', texto:'El texto de tu publicación', comentario:'Tu comentario', mensaje:'Tu mensaje' };
+function automodHit(r){
+  if(!r || !r.automod) return false;
+  ME.leves = r.leves; ME.graves = r.graves;
+  const grave = r.level === 'grave';
+  const sh = sheet('Automod', '<div class="am-ic">' + BOTI + '</div>'
+    + '<p class="am-t"><b>' + esc(AM_WHAT[r.kind] || 'Lo que intentabas subir') + ' se ha bloqueado</b> por ' + esc(r.reason || 'contenido no permitido') + '.</p>'
+    + '<p class="am-t">Has recibido <b>1 aviso ' + (grave ? 'grave' : 'leve') + '</b>. Ahora tienes ' + (r.graves || 0) + ' graves y ' + (r.leves || 0) + ' leves.'
+    + (r.blocked ? '<br><b>Tu cuenta de Gaelix se ha bloqueado.</b>' : '<br>1 aviso grave o 3 leves bloquean la cuenta.') + '</p>'
+    + '<p class="muted" style="font-size:12px;text-align:center;line-height:1.45;margin:0 0 12px">Lo ha revisado el robot de Ga Corporation y queda guardado en el registro. Si crees que es un error, escribe a admingael@gacorp.com.</p>'
+    + '<button class="btn btn-g" id="amOk">Entendido</button>', { onClose:() => { if(r.blocked){ ME.blocked = true; ME.blocked_reason = 'Aviso del robot: ' + (r.reason || ''); showBlocked(); } } });
+  sh.querySelector('#amOk').onclick = () => sh.close();
+  return true;
+}
+
+/* detector de fotos y vídeos (NSFWJS, va en el propio dispositivo) */
+const MOD = { model:null, p:null };
+function loadScript(src){ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar el robot.')); document.head.appendChild(s); }); }
+function modLoad(){
+  if(MOD.model) return Promise.resolve(MOD.model);
+  if(!MOD.p) MOD.p = (async () => {
+    if(!window.tf) await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+    const url = new URL('/glx-modelo/model.json', document.baseURI && /^https?:/.test(document.baseURI) ? document.baseURI : 'https://ga-corporation.vercel.app/').href;
+    MOD.model = await tf.loadLayersModel(url);
+    return MOD.model;
+  })().catch(e => { MOD.p = null; throw e; });
+  return MOD.p;
+}
+function modCanvas(el, w, h){
+  const c = document.createElement('canvas'); c.width = 224; c.height = 224;
+  c.getContext('2d').drawImage(el, 0, 0, w, h, 0, 0, 224, 224);
+  return c;
+}
+async function modScore(c){
+  const m = await modLoad();
+  const p = tf.tidy(() => Array.from(m.predict(tf.browser.fromPixels(c).toFloat().div(255).expandDims(0)).dataSync()));
+  return { dibujo:p[0], hentai:p[1], normal:p[2], porno:p[3], sexy:p[4] };
+}
+function modVerdict(s){
+  if(s.porno > 0.55 || s.hentai > 0.65 || s.porno + s.hentai > 0.7) return { level:'grave', reason:'contenido sexual o explícito' };
+  if(s.sexy > 0.85) return { level:'leve', reason:'contenido inadecuado (poca ropa o poses provocativas)' };
+  return null;
+}
+function modImage(src){
+  return new Promise((ok, ko) => { const im = new Image(); im.onload = async () => { try{ ok(await modScore(modCanvas(im, im.naturalWidth, im.naturalHeight))); }catch(e){ ko(e); } }; im.onerror = () => ko(new Error('No se pudo leer la foto.')); im.src = src; });
+}
+async function modVideo(src){
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = src;
+  await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = () => ko(new Error('No se pudo revisar este vídeo. Súbelo en MP4 (H.264).')); setTimeout(() => ko(new Error('No se pudo revisar este vídeo.')), 20000); });
+  const d = isFinite(v.duration) && v.duration > 0 ? v.duration : 1, best = { dibujo:0, hentai:0, normal:0, porno:0, sexy:0 };
+  const n = Math.min(8, Math.max(3, Math.round(d / 4)));
+  for(let i = 0; i < n; i++){
+    v.currentTime = d * (i + 0.5) / n;
+    await new Promise(ok => { const f = () => { v.removeEventListener('seeked', f); ok(); }; v.addEventListener('seeked', f); setTimeout(ok, 3000); });
+    const s = await modScore(modCanvas(v, v.videoWidth, v.videoHeight));
+    for(const k in best) best[k] = Math.max(best[k], s[k]);
+    if(modVerdict(best)) break;
+  }
+  return best;
+}
+/* revisa un archivo: devuelve null si está bien, o el resultado del aviso si se ha bloqueado */
+async function modCheck(file, kind, src){
+  const u = src || URL.createObjectURL(file);
+  const s = kind === 'video' ? await modVideo(u) : await modImage(u);
+  const v = modVerdict(s);
+  if(!v) return null;
+  const sc = {}; for(const k in s) sc[k] = Math.round(s[k] * 1000) / 1000;
+  return await call('glx_automod_report', { p_kind:kind, p_level:v.level, p_reason:v.reason, p_scores:sc });
+}
 
 /* ============ app ============ */
 let VIEW = 'feed', POSTS = [], muted = true, entered = false;
 function enter(){
   show('main');
-  if(!entered){ entered = true; }
+  if(!entered){ entered = true; modLoad().catch(() => {}); }
+  if(ME && ME.remind) setTimeout(() => { if(ME && ME.remind && !$('#main').classList.contains('hidden')) remindSheet(); }, 1500);
   go(VIEW);
   refreshChatDot();
 }
@@ -699,7 +706,7 @@ async function openComments(p, s){
   }
   await paint();
   const i = sh.querySelector('#cmI');
-  const send = async () => { const t = i.value.trim(); if(!t) return; i.value = ''; try{ await call('glx_comment_add', { p_post:p.id, p_text:t }); await paint(); }catch(x){ toast(errText(x.message)); } };
+  const send = async () => { const t = i.value.trim(); if(!t) return; i.value = ''; try{ const r = await call('glx_comment_add', { p_post:p.id, p_text:t }); if(automodHit(r)) return; await paint(); }catch(x){ toast(errText(x.message)); } };
   sh.querySelector('#cmS').onclick = send;
   i.addEventListener('keydown', e => { if(e.key === 'Enter') send(); });
 }
@@ -779,7 +786,14 @@ function editProfile(u){
   sh.querySelector('#epN').value = u.name || ''; sh.querySelector('#epB').value = u.bio || '';
   const fi = $('#fAvatar');
   sh.querySelector('#epA').onclick = () => { fi.value = ''; fi.click(); };
-  fi.onchange = async () => { const f = fi.files[0]; if(!f) return; try{ newAv = await resizeImage(f, 320); sh.querySelector('#epA').src = newAv; }catch(x){ toast('No se pudo leer la foto'); } };
+  fi.onchange = async () => {
+    const f = fi.files[0]; if(!f) return;
+    let av; try{ av = await resizeImage(f, 320); }catch(x){ toast('No se pudo leer la foto'); return; }
+    toast('Revisando la foto…');
+    try{ const hit = await modCheck(null, 'avatar', av); if(hit && hit.automod){ sh.close(); automodHit(hit); return; } }
+    catch(x){ toast('El robot no ha podido revisar la foto. Prueba otra vez.'); return; }
+    newAv = av; sh.querySelector('#epA').src = newAv;
+  };
   sh.querySelector('#epS').onclick = async () => {
     try{ await call('glx_update_profile', { p_name:sh.querySelector('#epN').value, p_bio:sh.querySelector('#epB').value, p_avatar:newAv, p_private:null }); ME = await call('glx_me'); sh.close(); toast('Perfil actualizado'); go('profile'); }
     catch(x){ toast(errText(x.message)); }
@@ -811,7 +825,18 @@ function openUpload(){
   sh.querySelector('#upS').onclick = async () => {
     if(!file) return;
     const b = sh.querySelector('#upS'), e = sh.querySelector('#upE'), bar = sh.querySelector('#upBar'), fill = bar.querySelector('i');
-    b.disabled = true; b.textContent = 'Publicando…'; e.textContent = ''; bar.classList.remove('hidden');
+    b.disabled = true; b.textContent = 'Revisando…'; e.textContent = '';
+    const cap = sh.querySelector('#upC').value;
+    const isVid = (file.type || '').startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|3gp)$/i.test(file.name);
+    try{
+      const tc = cap.trim() ? await call('glx_automod_text', { p_kind:'texto', p_text:cap }) : null;
+      if(tc && tc.automod){ sh.close(); automodHit(tc); return; }
+      let hit;
+      try{ hit = await modCheck(file, isVid ? 'video' : 'foto'); }
+      catch(x){ e.textContent = 'El robot no ha podido revisar ' + (isVid ? 'el vídeo' : 'la foto') + '. ' + (x.message || '') + ' Prueba otra vez.'; b.disabled = false; b.textContent = 'Publicar'; return; }
+      if(hit && hit.automod){ sh.close(); automodHit(hit); return; }
+    }catch(x){ e.textContent = errText(x.message); b.disabled = false; b.textContent = 'Publicar'; return; }
+    b.textContent = 'Publicando…'; bar.classList.remove('hidden');
     try{
       const type = file.type || (/\.(mp4|m4v)$/i.test(file.name) ? 'video/mp4' : /\.mov$/i.test(file.name) ? 'video/quicktime' : /\.webm$/i.test(file.name) ? 'video/webm' : 'image/jpeg');
       const t = await call('glx_upload_ticket', { p_name:file.name, p_size:file.size, p_type:type });
@@ -826,7 +851,8 @@ function openUpload(){
         x.onerror = () => ko(new Error('Sin conexión. Revisa tu internet.'));
         x.send(file);
       });
-      await call('glx_post_create', { p_path:t.path, p_mime:type, p_caption:sh.querySelector('#upC').value });
+      const pr = await call('glx_post_create', { p_path:t.path, p_mime:type, p_caption:cap });
+      if(pr && pr.automod){ sh.close(); automodHit(pr); return; }
       fill.style.width = '100%';
       setTimeout(() => { sh.close(); toast('Publicado'); go('profile'); }, 250);
     }catch(x){ e.textContent = errText(x.message); b.disabled = false; b.textContent = 'Publicar'; }
@@ -870,7 +896,7 @@ function openDM(u){
   }
   pull(); timer = setInterval(pull, 3000);
   const i = sh.querySelector('#dmI');
-  const send = async () => { const t = i.value.trim(); if(!t) return; i.value = ''; try{ await call('glx_msg_send', { p_user:u.id, p_text:t }); pull(); }catch(x){ toast(errText(x.message)); } };
+  const send = async () => { const t = i.value.trim(); if(!t) return; i.value = ''; try{ const r = await call('glx_msg_send', { p_user:u.id, p_text:t }); if(automodHit(r)) return; pull(); }catch(x){ toast(errText(x.message)); } };
   sh.querySelector('#dmS').onclick = send;
   i.addEventListener('keydown', e => { if(e.key === 'Enter') send(); });
 }
@@ -922,15 +948,15 @@ async function openSettings(){
   try{ ME = await call('glx_me'); }catch(x){}
   const sh = sheet('Ajustes', '<div class="glass" style="border-radius:20px;padding:4px 14px;margin-bottom:14px">'
     + '<div class="set"><div><b>Cuenta privada</b><span>Solo tus amigos verán tus publicaciones y tus directos.</span></div><label class="sw"><input type="checkbox" id="stPriv"' + (ME.is_private ? ' checked' : '') + '><span></span></label></div>'
-    + '<div class="set"><div><b>Discord</b><span>' + esc(ME.discord_name || 'Vinculado') + '</span></div><span class="pill ' + (ME.joined ? 'ok' : 'bad') + '">' + (ME.joined ? 'En el servidor' : 'Fuera del servidor') + '</span></div>'
-    + '<div class="set"><div><b>Perfil impecable</b><span>Rol de Discord para quien está en el servidor y no tiene avisos.</span></div><span class="pill ' + (ME.impecable ? 'ok' : 'bad') + '">' + (ME.impecable ? 'Lo tienes' : 'No lo tienes') + '</span></div>'
     + '<div class="set"><div><b>Avisos</b><span>1 aviso grave o 3 leves bloquean la cuenta.</span></div><span class="pill ' + ((ME.leves || ME.graves) ? 'bad' : 'ok') + '">' + (ME.graves || 0) + ' graves · ' + (ME.leves || 0) + ' leves</span></div>'
     + '</div>'
-    + (!ME.joined ? '<button class="btn btn-p" id="stJoin">Unirme al servidor de Discord</button><div class="gap"></div>' : '')
+    + '<button class="btn btn-g" id="stRules">Normas de Gaelix y Automod</button><div class="gap"></div>'
+    + '<button class="btn btn-g" id="stJoin">Servidor de Discord de Ga Corporation</button><div class="gap"></div>'
     + '<button class="btn btn-g" id="stOut">Cerrar sesión de Ga Corporation</button>'
     + '<p class="muted" style="font-size:12px;line-height:1.45;text-align:center">Al cerrar sesión también se cierra en las demás apps de Ga Corporation de este dispositivo.</p>');
   sh.querySelector('#stPriv').onchange = async e => { try{ await call('glx_update_profile', { p_name:null, p_bio:null, p_avatar:null, p_private:e.target.checked }); ME.is_private = e.target.checked; toast(e.target.checked ? 'Tu cuenta ahora es privada' : 'Tu cuenta ahora es pública'); }catch(x){ e.target.checked = !e.target.checked; toast(errText(x.message)); } };
-  const j = sh.querySelector('#stJoin'); if(j) j.onclick = () => { sh.close(); showJoin(ME.ever_joined); };
+  sh.querySelector('#stRules').onclick = () => { sh.close(); openRules(); };
+  sh.querySelector('#stJoin').onclick = () => window.open(ME.invite || 'https://discord.gg/sPEYA8ZGxU', '_blank');
   const o = sh.querySelector('#stOut'); o.onclick = () => { if(!confirmTwice(o, 'Toca otra vez para cerrar sesión')) return; sh.close(); logoutGa(); };
 }
 
@@ -1044,15 +1070,13 @@ function endLive(silent){
 }
 window.addEventListener('pagehide', () => { if(LIVE && LIVE.host){ try{ navigator.sendBeacon && fetch(SB + '/rest/v1/rpc/glx_live_end', { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json', apikey:KEY, Authorization:'Bearer ' + KEY }, body:JSON.stringify({ p_token:token() }) }); }catch(e){} } });
 
-/* al volver a la pestaña, vuelve a mirar si sigue en el servidor */
+/* al volver a la pestaña, vuelve a mirar si la cuenta está bloqueada */
 let lastCheck = Date.now();
 document.addEventListener('visibilitychange', async () => {
   if(document.hidden || !ME || $('#main').classList.contains('hidden') || Date.now() - lastCheck < 60000) return;
   lastCheck = Date.now();
   try{ ME = await call('glx_me'); }catch(x){ return; }
   if(ME.blocked) return showBlocked();
-  const r = await discordCheck();
-  if(r && !r.joined && r.ever_joined){ ME.joined = false; ME.ever_joined = true; stopAll(); showJoin(true); }
 });
 
 setTheme(ls.get('gaelix_theme') || 'dark');
