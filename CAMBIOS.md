@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-16 (noche) · Cuenta de casa
+- Graphical OS 1.58: centro de control nuevo, igual que el de Futurepad (se puede editar, mover, quitar con Deshacer y añadir controles).
+- Graphical OS: centro de notificaciones como en Futurepad. Desliza desde arriba a la izquierda para verlas y desde arriba a la derecha para el centro de control.
+- Graphical OS: si tocas dos veces un hueco vacío de la pantalla de inicio, se bloquea.
+- El código está en `herramientas/comun/gos_cc.js` y `herramientas/comun/cc.css`. Va dentro de `graphicalos.html` entre `/*GOSCC-START*/ ... /*GOSCC-END*/` y `/*GOSCSS-START*/ ... /*GOSCSS-END*/`. `fp_build.py` lo cambia por lo de Futurepad al construir.
+- Futurepad reconstruido (queda igual). APKs 1.9 construidas.
+- Subido.
+
 ---
 
 ## 2026-12-16 (tarde) · Cuenta de casa

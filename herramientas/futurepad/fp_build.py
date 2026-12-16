@@ -29,6 +29,13 @@ def cut(start, end, new):
     s = s[:i] + new + s[j:]
 
 # ---------- apps incrustadas: guardar en claves propias de Futurepad ----------
+def Ropt(a, b):
+    """como R, pero si Graphical OS ya trae el cambio, no hace nada"""
+    if a in s: R(a, b)
+
+def cutopt(start, end, new):
+    if start in s: cut(start, end, new)
+
 def fix_app(h):
     h = h.replace('localStorage.gos||', 'localStorage.fpad||').replace("localStorage.gos ||", "localStorage.fpad ||")
     h = h.replace("'gos_notes'", "'fp_notes'").replace("'gos_photos'", "'fp_photos'")
@@ -58,8 +65,8 @@ s = s[:i] + css + ':root{--fpwall:url(' + WALL + ')}\n' + s[i:]
 
 # ---------- HTML ----------
 cut('<div id="home">', '<div id="dock" class="glass rf"></div></div>', '<div id="home"><div id="pages"><div id="strip"></div></div><div id="dots"></div><div id="dock" class="glass rf"></div></div>')
-cut('<div id="cc" class="glass rf">', '<div id="nl"></div>\n  </div>', '<div id="cc"></div>\n  <div id="ncp"><div class="nt-t" id="nct"></div><div class="nt-d" id="ncd"></div><div class="nt-h"><span>Notificaciones</span><button id="ncclr">Borrar todo</button></div><div id="ncl"></div><div class="grab"></div></div>')
-R('<div id="sb"><span id="sbt"></span><span>Wi‑Fi<span class="bat"><i></i></span></span></div>', '<div id="sb"><span id="sbl"><span id="sbt"></span><span id="sbd"></span></span><span id="sbr"><span id="sbw"></span><span id="sbp">100%</span><span class="bat"><i></i></span></span></div>')
+cutopt('<div id="cc" class="glass rf">', '<div id="nl"></div>\n  </div>', '<div id="cc"></div>\n  <div id="ncp"><div class="nt-t" id="nct"></div><div class="nt-d" id="ncd"></div><div class="nt-h"><span>Notificaciones</span><button id="ncclr">Borrar todo</button></div><div id="ncl"></div><div class="grab"></div></div>')
+Ropt('<div id="sb"><span id="sbt"></span><span>Wi‑Fi<span class="bat"><i></i></span></span></div>', '<div id="sb"><span id="sbl"><span id="sbt"></span><span id="sbd"></span></span><span id="sbr"><span id="sbw"></span><span id="sbp">100%</span><span class="bat"><i></i></span></span></div>')
 
 # ---------- claves propias (no se mezcla con Graphical OS en el mismo navegador) ----------
 s = s.replace('localStorage.gos=', 'localStorage.fpad=').replace('localStorage.gos||', 'localStorage.fpad||')
@@ -114,14 +121,19 @@ R("a.w?webApp(id,w.querySelector('.ab')):B[id](w.querySelector('.ab'));w.classNa
 cut('/* pantalla de inicio: páginas, dock, cajón de apps, quitar y mover apps */', "$('#dwb').onclick=openDrawer;", open(HERE+'fp_home.js').read())
 
 # ---------- avisos: No molestar y centro de notificaciones ----------
-R("NT.unshift({t,m,h:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})});renderNT();\n  const n=$('#bn');",
+Ropt("NT.unshift({t,m,h:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})});renderNT();\n  const n=$('#bn');",
   "NT.unshift({t,m,h:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})});renderNT();\n  if(cfg.dnd)return;const n=$('#bn');")
-cut('function renderNT(){', "const c=$('#nc');if(c)c.onclick=()=>{NT.length=0;renderNT();$('#bn').classList.remove('on')};\n}",
+cutopt('function renderNT(){\n  $(\'#nl\')', "const c=$('#nc');if(c)c.onclick=()=>{NT.length=0;renderNT();$('#bn').classList.remove('on')};\n}",
   "function renderNT(){\n  const l=$('#ncl');if(!l)return;\n  const ico=t=>{const a=APPS.find(x=>x.img&&(x.n===t||String(t).indexOf(x.n)===0));return '<img src=\"'+(a?a.img:IMG.logo)+'\" alt=\"\">'};\n  l.innerHTML=NT.length?NT.slice(0,60).map(n=>'<div class=\"n glass\">'+ico(n.t)+'<div class=\"tx\"><b>'+esc(n.t)+'</b>'+esc(n.m)+'</div><small>'+n.h+'</small></div>').join(''):'<p class=\"nc-empty\">No hay notificaciones</p>';\n  const c=$('#ncclr');if(c)c.style.visibility=NT.length?'':'hidden';\n}")
 
 # ---------- centro de control nuevo ----------
-cut("$('#lk').onclick=()=>{cc(false);closeApp();L.classList.remove('gone');$('#home').classList.remove('in')};", "$('#br').oninput=e=>{cfg.br=+e.target.value;apply();save()};",
-    open(HERE+'fp_cc.js').read())
+if '/*GOSCSS-START*/' in s:
+    cut('/*GOSCSS-START*/', '/*GOSCSS-END*/\n', '')
+if '/*GOSCC-START*/' in s:
+    cut('/*GOSCC-START*/', '/*GOSCC-END*/', open(HERE+'fp_cc.js').read())
+else:
+    cut("$('#lk').onclick=()=>{cc(false);closeApp();L.classList.remove('gone');$('#home').classList.remove('in')};", "$('#br').oninput=e=>{cfg.br=+e.target.value;apply();save()};",
+        open(HERE+'fp_cc.js').read())
 
 # ---------- sincronizar TODO con la cuenta Ga (hueco propio de Futurepad) ----------
 R("rpc('ga_save_state_gos',", "rpc('ga_save_state_fp',")
@@ -134,7 +146,7 @@ if "if(k==='fp_notes')try{queueSync()}catch(x){}" in s:
     R("if(k==='fp_notes')try{queueSync()}catch(x){}", "if(k==='fp_notes'||k==='fp_photos')try{queueSync()}catch(x){}")
 
 # ---------- textos ----------
-R("<b>Graphical OS</b><br><span style=\"color:var(--sub);font-size:14px\">Versión 1.57 · Ga Corporation</span>", "<b>Futurepad</b><br><span style=\"color:var(--sub);font-size:14px\">Versión 1.3 · Ga Corporation</span>")
+R("<b>Graphical OS</b><br><span style=\"color:var(--sub);font-size:14px\">Versión 1.58 · Ga Corporation</span>", "<b>Futurepad</b><br><span style=\"color:var(--sub);font-size:14px\">Versión 1.3 · Ga Corporation</span>")
 R("sy.innerHTML='<div class=\"sth\">Sistema</div><div style=\"color:var(--sub);font-size:14px;margin-bottom:12px\">Instala Graphical OS como aplicación en tu móvil o tablet Android, con avisos y tonos propios aunque esté cerrada. Lo de dentro se actualiza solo.</div><a href=\"/descargas/GraphicalOS.apk\" download=\"Graphical OS.apk\" style=\"display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--acc,#7aa7ff);color:#fff;font-weight:600;text-decoration:none\">Descargar APK</a>';",
   "sy.innerHTML='<div class=\"sth\">Sistema</div><div style=\"color:var(--sub);font-size:14px;margin-bottom:12px\">Instala Futurepad como aplicación en tu tablet Android, con avisos y tonos propios aunque esté cerrada. Lo de dentro se actualiza solo.</div><a href=\"/descargas/Futurepad.apk\" download=\"Futurepad.apk\" style=\"display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--acc,#7aa7ff);color:#fff;font-weight:600;text-decoration:none\">Descargar APK</a>';")
 s = s.replace('Graphical OS', 'Futurepad')   # textos que quedan (bienvenida, avisos, tienda...)

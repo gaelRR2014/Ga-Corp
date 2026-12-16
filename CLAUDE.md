@@ -65,6 +65,7 @@ python3 herramientas/futurepad/fp_build.py
 - Si cambias Graphical OS u OpenG, vuelve a construir Futurepad para que también le lleguen los cambios.
 - Si el build falla en un `R(...)` o un `cut(...)`, es que el texto que busca ha cambiado en `graphicalos.html`. Hay que arreglar ese reemplazo en `fp_build.py`.
 - Lo propio de Futurepad (inicio, widgets, carpetas, centro de control y fondos) está en `fp_home.js`, `fp_cc.js`, `fp_walls.js`, `fp_apps.js` y `fp.css`.
+- Graphical OS usa el mismo centro de control que Futurepad. Está copiado dentro de `graphicalos.html` entre las marcas `GOSCC` y `GOSCSS` (origen: `herramientas/comun/gos_cc.js` y `cc.css`). Si cambias `fp_cc.js`, cámbialo también ahí.
 
 ## Publicar
 
