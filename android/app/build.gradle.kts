@@ -1,4 +1,4 @@
-// Apps de Android de Ga Corporation: Graphical OS, OpenG y Futurepad.
+// Apps de Android de Ga Corporation: Graphical OS, OpenG y Futurepad (construidas por GitHub).
 // Cada una abre su sistema web y tiene canales de aviso propios (Llamadas, Chat, GaMail...).
 plugins {
     id("com.android.application")
