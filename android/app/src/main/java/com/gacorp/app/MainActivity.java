@@ -14,6 +14,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -60,9 +61,29 @@ public class MainActivity extends Activity {
         current = new WeakReference<>(this);
         Ga.channels(this);
 
+        /* pantalla completa de verdad: también por detrás de la cámara (notch) y de las barras */
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         setContentView(web);
+        /* con el teclado abierto, la web se encoge para que no tape lo que escribes */
+        if (Build.VERSION.SDK_INT >= 30) {
+            web.setOnApplyWindowInsetsListener((v, in) -> {
+                int ime = in.getInsets(WindowInsets.Type.ime()).bottom;
+                v.setPadding(0, 0, 0, ime);
+                return in;
+            });
+        }
         fullScreen();
 
         WebSettings ws = web.getSettings();
@@ -72,6 +93,13 @@ public class MainActivity extends Activity {
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setAllowFileAccess(false);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        /* que se vea igual que en la web: sin el tamaño de letra del móvil y sin zoom */
+        ws.setTextZoom(100);
+        ws.setUseWideViewPort(true);
+        ws.setLoadWithOverviewMode(true);
+        ws.setSupportZoom(false);
+        ws.setBuiltInZoomControls(false);
+        ws.setDisplayZoomControls(false);
         ws.setUserAgentString(ws.getUserAgentString() + " GaAndroid/1 GaOS/" + BuildConfig.OS_KEY);
 
         web.addJavascriptInterface(new Bridge(), "GaAndroid");
