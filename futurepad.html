@@ -2089,14 +2089,17 @@ B.acct=function(b){
 /* sincronización de ajustes con la cuenta Ga (hueco propio, no pisa el de OpenG) */
 let syncT=0,noSync=false,pulled=false;/* pulled: hasta bajar lo guardado en la cuenta no se sube nada (si no, un dispositivo con datos viejos pisaba tu pantalla de bloqueo y el orden de las apps) */
 const fpPhotos=()=>{const l=LS.get('fp_photos',[]);let n=0;return l.filter(p=>(n+=(p.src||'').length)<2200000)};
-const snap=()=>({ccOrder:cfg.ccOrder||null,folders:cfg.folders||{},pin:cfg.pin||null,wgs:cfg.wgs,fpWg:cfg.fpWg,recent:cfg.recent,wx:cfg.wx||null,eng:cfg.eng||null,vol:cfg.vol,dnd:!!cfg.dnd,silent:!!cfg.silent,wifi:cfg.wifi,bt:cfg.bt,air:cfg.air,photos:fpPhotos(),theme:cfg.theme,acc:cfg.acc,wall:cfg.wall,wallImg:cfg.wall<0?(cfg.wallImg||null):null,lock:cfg.lock,lockImg:cfg.lock<0?(cfg.lockImg||null):null,rf:cfg.rf,br:cfg.br,pages:cfg.pages,inst:cfg.inst,dock:cfg.dock,dockV:cfg.dockV,hidden:cfg.hidden,clk:cfg.clk,setupV:cfg.setupV,webs:cfg.webs||[],webEdits:cfg.webEdits||{},sess:appSess(),notes:LS.get('fp_notes',[])});
+const snap=()=>({ccOrder:cfg.ccOrder||null,folders:cfg.folders||{},pin:cfg.pin||null,wgs:cfg.wgs,fpWg:cfg.fpWg,recent:cfg.recent,wx:cfg.wx||null,eng:cfg.eng||null,vol:cfg.vol,dnd:!!cfg.dnd,silent:!!cfg.silent,wifi:cfg.wifi,bt:cfg.bt,air:cfg.air,photos:fpPhotos(),theme:cfg.theme,acc:cfg.acc,wall:cfg.wall,wallImg:cfg.wall<0?(cfg.wallImg||null):null,lock:cfg.lock,lockImg:cfg.lock<0?(cfg.lockImg||null):null,rf:cfg.rf,br:cfg.br,pages:cfg.pages,inst:cfg.inst,dock:cfg.dock,dockV:cfg.dockV,hidden:cfg.hidden,clk:cfg.clk,setupV:cfg.setupV,webs:cfg.webs||[],webEdits:cfg.webEdits||{},sess:appSess(),notes:LS.get('fp_notes',[]),pin:cfg.pin||null,eng:cfg.eng||null,wx:cfg.wx||null,commsInst:cfg.commsInst});
 /* sin conexión: los cambios se quedan en el aparato y se suben al volver internet (ganan los tuyos) */
 const offDirty=v=>{try{v?localStorage.setItem('fp_sync_dirty','1'):localStorage.removeItem('fp_sync_dirty')}catch(e){}};
 function queueSync(){
+  window._gosLocal=Date.now();
   if(noSync||!cfg.uid)return;if(!pulled){if(navigator.onLine===false)offDirty(1);return}clearTimeout(syncT);
   syncT=setTimeout(()=>rpc('ga_save_state_fp',{p_id:cfg.uid,p_state:snap()}).then(()=>offDirty(0)).catch(()=>offDirty(1)),1500);
 }
 addEventListener('online',()=>{if(cfg.uid)setTimeout(pullSync,1200)});
+/* al volver a la app (o a la pestaña) se trae lo último que hayas cambiado en otro aparato: la web, la APK... */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!cfg.uid||!pulled||noSync)return;const n=Date.now();if(n-(window._gosLocal||0)<5000||n-(window._gosPull||0)<15000)return;window._gosPull=n;try{if(localStorage.getItem('fp_sync_dirty'))return}catch(e){}pullSync()});
 /* sesiones de las apps guardadas en la cuenta Ga (las mismas en OpenG, Futurepad y todos los dispositivos) */
 const SHARED_SESS=['chat_session_v1','gbank_session_v1','worktm_acc','worktm_job','gabot_gbank_account_id','gbank_remote_account_id'];
 let sessBusy=false;

@@ -1079,6 +1079,13 @@ function clearGaAccountId(){ try{ localStorage.removeItem('ga_account_id'); loca
 function loadGaAccountName(){ try{ return localStorage.getItem('ga_account_name') || ''; }catch(e){ return ''; } }
 function saveGaAccountName(n){ try{ localStorage.setItem('ga_account_name', n); }catch(e){} }
 
+/* al volver a la app (o a la pestaña) se trae lo último que hayas cambiado en otro aparato: la web, la APK... */
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState !== 'visible') return;
+  const g = loadGaAccountId(), n = Date.now();
+  if(!g || ogIsDirty() || n - (window._ogLocal || 0) < 5000 || n - (window._ogPull || 0) < 15000) return;
+  window._ogPull = n; pullGaAccountState(g);
+});
 async function pullGaAccountState(id){
   if(!_supabaseClient || !id) return;
   if(navigator.onLine === false) return;
@@ -2219,11 +2226,13 @@ function saveState(){
 }
 let stateSyncTimer = null;
 /* sin conexión: lo que cambies se queda aquí y se sube al volver internet (ganan tus cambios) */
-function ogDirty(v){ try{ v ? localStorage.setItem('openg_sync_dirty', '1') : localStorage.removeItem('openg_sync_dirty'); }catch(e){} }
-function ogIsDirty(){ try{ return !!localStorage.getItem('openg_sync_dirty'); }catch(e){ return false; } }
+/* van en window porque este trozo está dentro de un bloque y otras partes de OpenG también los usan */
+var ogDirty = window.ogDirty = function(v){ try{ v ? localStorage.setItem('openg_sync_dirty', '1') : localStorage.removeItem('openg_sync_dirty'); }catch(e){} };
+var ogIsDirty = window.ogIsDirty = function(){ try{ return !!localStorage.getItem('openg_sync_dirty'); }catch(e){ return false; } };
 const ogSyncDone = r => ogDirty(!!(r && r.error && /fetch|network|load failed/i.test(r.error.message || '')));
 addEventListener('online', () => { if(ogIsDirty()) setTimeout(queueStateSync, 1200); });
 function queueStateSync(){
+  window._ogLocal = Date.now();
   if(navigator.onLine === false){ if(loadGaAccountId() || (userProfile && !String(userProfile.id).startsWith('local_'))) ogDirty(1); return; }
   if(!_supabaseClient) return;
   const gaId = loadGaAccountId();
