@@ -51,7 +51,8 @@ public class GaMessagingService extends FirebaseMessagingService {
                 .putExtra(Ga.EXTRA_TAG, tag);
         PendingIntent pOpen = PendingIntent.getActivity(this, id, open, flags);
 
-        NotificationCompat.Builder b = new NotificationCompat.Builder(this, Ga.channelFor(app))
+        boolean quiet = Ga.dnd(this);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, quiet ? Ga.CH_SILENCIO : Ga.channelFor(app))
                 .setSmallIcon(R.drawable.ic_stat_ga)
                 .setContentTitle(title)
                 .setContentText(body)
@@ -78,12 +79,13 @@ public class GaMessagingService extends FirebaseMessagingService {
                     .setOngoing(true)
                     .setAutoCancel(false)
                     .setTimeoutAfter(45000)
-                    .setFullScreenIntent(pFull, true)
                     .setContentIntent(pFull)
                     .addAction(0, "Colgar", pLater)
                     .addAction(0, "Contestar", pAnswer);
+            /* con No molestar solo sale el aviso, sin sonar ni abrir la pantalla de llamada */
+            if (!quiet) b.setFullScreenIntent(pFull, true);
             Notification n = b.build();
-            n.flags |= Notification.FLAG_INSISTENT; // el tono se repite hasta que contestes o deje de sonar
+            if (!quiet) n.flags |= Notification.FLAG_INSISTENT; // el tono se repite hasta que contestes o deje de sonar
             if (nm != null) nm.notify(id, n);
             return;
         }

@@ -1,1 +1,1 @@
-1.9 · Graphical OS con el centro de control y las notificaciones de Futurepad
+1.10 · No molestar: avisos y llamadas sin sonido

@@ -121,8 +121,7 @@ R("a.w?webApp(id,w.querySelector('.ab')):B[id](w.querySelector('.ab'));w.classNa
 cut('/* pantalla de inicio: páginas, dock, cajón de apps, quitar y mover apps */', "$('#dwb').onclick=openDrawer;", open(HERE+'fp_home.js').read())
 
 # ---------- avisos: No molestar y centro de notificaciones ----------
-Ropt("NT.unshift({t,m,h:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})});renderNT();\n  const n=$('#bn');",
-  "NT.unshift({t,m,h:new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})});renderNT();\n  if(cfg.dnd)return;const n=$('#bn');")
+# (No molestar: los avisos salen igual pero sin sonido; ya viene así de Graphical OS)
 cutopt('function renderNT(){\n  $(\'#nl\')', "const c=$('#nc');if(c)c.onclick=()=>{NT.length=0;renderNT();$('#bn').classList.remove('on')};\n}",
   "function renderNT(){\n  const l=$('#ncl');if(!l)return;\n  const ico=t=>{const a=APPS.find(x=>x.img&&(x.n===t||String(t).indexOf(x.n)===0));return '<img src=\"'+(a?a.img:IMG.logo)+'\" alt=\"\">'};\n  l.innerHTML=NT.length?NT.slice(0,60).map(n=>'<div class=\"n glass\">'+ico(n.t)+'<div class=\"tx\"><b>'+esc(n.t)+'</b>'+esc(n.m)+'</div><small>'+n.h+'</small></div>').join(''):'<p class=\"nc-empty\">No hay notificaciones</p>';\n  const c=$('#ncclr');if(c)c.style.visibility=NT.length?'':'hidden';\n}")
 
@@ -146,7 +145,7 @@ if "if(k==='fp_notes')try{queueSync()}catch(x){}" in s:
     R("if(k==='fp_notes')try{queueSync()}catch(x){}", "if(k==='fp_notes'||k==='fp_photos')try{queueSync()}catch(x){}")
 
 # ---------- textos ----------
-R("<b>Graphical OS</b><br><span style=\"color:var(--sub);font-size:14px\">Versión 1.58 · Ga Corporation</span>", "<b>Futurepad</b><br><span style=\"color:var(--sub);font-size:14px\">Versión 1.3 · Ga Corporation</span>")
+R("<b>Graphical OS</b><br><span style=\"color:var(--sub);font-size:14px\">Versión 1.59 · Ga Corporation</span>", "<b>Futurepad</b><br><span style=\"color:var(--sub);font-size:14px\">Versión 1.3 · Ga Corporation</span>")
 R("sy.innerHTML='<div class=\"sth\">Sistema</div><div style=\"color:var(--sub);font-size:14px;margin-bottom:12px\">Instala Graphical OS como aplicación en tu móvil o tablet Android, con avisos y tonos propios aunque esté cerrada. Lo de dentro se actualiza solo.</div><a href=\"/descargas/GraphicalOS.apk\" download=\"Graphical OS.apk\" style=\"display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--acc,#7aa7ff);color:#fff;font-weight:600;text-decoration:none\">Descargar APK</a>';",
   "sy.innerHTML='<div class=\"sth\">Sistema</div><div style=\"color:var(--sub);font-size:14px;margin-bottom:12px\">Instala Futurepad como aplicación en tu tablet Android, con avisos y tonos propios aunque esté cerrada. Lo de dentro se actualiza solo.</div><a href=\"/descargas/Futurepad.apk\" download=\"Futurepad.apk\" style=\"display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--acc,#7aa7ff);color:#fff;font-weight:600;text-decoration:none\">Descargar APK</a>';")
 s = s.replace('Graphical OS', 'Futurepad')   # textos que quedan (bienvenida, avisos, tienda...)

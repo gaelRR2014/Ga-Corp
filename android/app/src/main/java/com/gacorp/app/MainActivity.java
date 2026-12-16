@@ -289,6 +289,8 @@ public class MainActivity extends Activity {
         /** la web pregunta si hay que abrir directamente la llamada que se acaba de contestar */
         @JavascriptInterface public boolean takeCall() { boolean c = pendingCall; pendingCall = false; return c; }
         /** la llamada ha terminado: el móvil vuelve a su bloqueo normal */
+        /** No molestar del sistema: los avisos llegan sin sonido */
+        @JavascriptInterface public void setDnd(boolean on) { Ga.prefs(MainActivity.this).edit().putBoolean("dnd", on).apply(); }
         @JavascriptInterface public void callEnded() { runOnUiThread(MainActivity.this::endCallMode); }
         /** la sesión de la cuenta Ga, para poder colgar una llamada desde la pantalla de llamada */
         @JavascriptInterface public void setAuth(String t) { if (t != null && t.length() < 400) Ga.prefs(MainActivity.this).edit().putString("ga_tok", t).apply(); }

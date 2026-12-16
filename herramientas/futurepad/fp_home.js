@@ -484,7 +484,10 @@ function updClk(){
   if(d.getDate()!==lastDay){lastDay=d.getDate();paintWidgets()}
 }
 /* interruptores (widget de controles y centro de control) */
+window.gaDndOn=()=>!!cfg.dnd;
+function syncDnd(){try{window.GaAndroid&&GaAndroid.setDnd&&GaAndroid.setDnd(!!cfg.dnd)}catch(e){}}
 function paintToggles(){
+  syncDnd();
   document.querySelectorAll('[data-tg]').forEach(b=>{const k=b.dataset.tg;b.classList.toggle('on',k==='dark'?cfg.theme==='dark':!!cfg[k])});
   const w=$('#sbw');if(w)w.innerHTML=cfg.air?FI.air:(cfg.wifi?FI.wifi:'');
 }
@@ -496,7 +499,7 @@ addEventListener('click',e=>{
   const k=b.dataset.tg;if(k==='dark')cfg.theme=cfg.theme==='dark'?'light':'dark';else cfg[k]=!cfg[k];
   if(k==='air'&&cfg.air){cfg.wifi=false;cfg.bt=false}
   if(k==='rot')setRot(cfg.rot);
-  if(k==='dnd')notify('No molestar',cfg.dnd?'Activado: no saldrán avisos':'Desactivado');
+  if(k==='dnd'){syncDnd();notify('No molestar',cfg.dnd?'Activado: los avisos llegan sin sonido':'Desactivado')}
   apply();save();
 },true);
 

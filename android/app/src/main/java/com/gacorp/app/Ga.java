@@ -26,6 +26,7 @@ public final class Ga {
     public static final String CH_GAELIX = "gaelix_v1";
     public static final String CH_GTRANSFER = "gtransfer_v1";
     public static final String CH_OTROS = "otros_v1";
+    public static final String CH_SILENCIO = "silencio_v1";
 
     public static final String EXTRA_APP = "ga_app";
     public static final String EXTRA_TAG = "ga_tag";
@@ -42,6 +43,9 @@ public final class Ga {
     static Uri raw(Context c, int res) {
         return Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + c.getPackageName() + "/" + res);
     }
+
+    /** No molestar encendido dentro del sistema (lo manda la web) */
+    public static boolean dnd(Context c) { return prefs(c).getBoolean("dnd", false); }
 
     public static void channels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -68,6 +72,14 @@ public final class Ga {
         make(nm, CH_GAELIX, "Gaelix", "Me gusta, comentarios, seguidores y mensajes", raw(c, R.raw.n_gaelix), notif, NotificationManager.IMPORTANCE_DEFAULT);
         make(nm, CH_GTRANSFER, "G Transfer", "Archivos recibidos", raw(c, R.raw.n_transfer), notif, NotificationManager.IMPORTANCE_HIGH);
         make(nm, CH_OTROS, "Otras apps", "Avisos del resto de apps", raw(c, R.raw.n_otros), notif, NotificationManager.IMPORTANCE_DEFAULT);
+
+        /* No molestar: los avisos salen igual, pero sin sonido ni vibración */
+        NotificationChannel si = new NotificationChannel(CH_SILENCIO, "No molestar", NotificationManager.IMPORTANCE_HIGH);
+        si.setDescription("Avisos y llamadas mientras está activado No molestar en el sistema");
+        si.setSound(null, null);
+        si.enableVibration(false);
+        si.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(si);
     }
 
     private static void make(NotificationManager nm, String id, String name, String desc, Uri sound, AudioAttributes aa, int imp) {

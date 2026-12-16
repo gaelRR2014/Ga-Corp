@@ -11,6 +11,12 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-16 (noche, 2) · Cuenta de casa
+- Graphical OS 1.59 y Futurepad: "No molestar" ya no oculta los avisos. Salen igual y se guardan en la lista, pero sin sonido. Dura hasta que lo apagas.
+- Llamadas: con "No molestar" del sistema, la llamada entra sin tono ni vibración (mira `parent.gaDndOn()`). OpenG no tiene "No molestar", así que allí sigue sonando.
+- APK 1.10: la web le pasa "No molestar" con `GaAndroid.setDnd()`. Con él encendido, los avisos y las llamadas van al canal `silencio_v1` (sin sonido) y la llamada no abre la pantalla grande.
+- Subido.
+
 ## 2026-12-16 (noche) · Cuenta de casa
 - Graphical OS 1.58: centro de control nuevo, igual que el de Futurepad (se puede editar, mover, quitar con Deshacer y añadir controles).
 - Graphical OS: centro de notificaciones como en Futurepad. Desliza desde arriba a la izquierda para verlas y desde arriba a la derecha para el centro de control.
