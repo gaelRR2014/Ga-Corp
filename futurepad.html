@@ -2884,6 +2884,7 @@ addEventListener('pagehide',leave);
   }
   /* ask: true = al abrir (respeta "Ahora no" durante 3 días), 'login' = justo al iniciar sesión */
   window.gaPushCheck = function(when){
+    if(window.GaAndroid){ window.gaNativeToken && gaNativeToken(); return; }
     if(!can() || !localStorage.getItem('ga_svc_token') || (window.gaPushLogged && !gaPushLogged())) return;
     if(Notification.permission === 'granted'){ subscribe().catch(e => console.warn('push', e)); return; }
     if(Notification.permission === 'denied' || !when) return;
@@ -2899,6 +2900,20 @@ addEventListener('pagehide',leave);
       if(s){ rp('ga_push_unsubscribe', { p_endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); }
     }catch(e){}
   };
+  /* app de Android nueva: avisos con un canal y un tono para cada app (Firebase) */
+  if(window.GaAndroid){
+    const regN = tok => {
+      try{
+        const t = localStorage.getItem('ga_svc_token'); tok = tok || GaAndroid.fcmToken();
+        if(!t || !tok || (window.gaPushLogged && !gaPushLogged())) return;
+        if(localStorage.getItem('ga_fcm_ok') === tok + '|' + t) return;
+        rp('ga_push_subscribe_fcm', { p_token: t, p_fcm: tok, p_os: OS }).then(() => { try{ localStorage.setItem('ga_fcm_ok', tok + '|' + t); }catch(e){} }).catch(e => console.warn('fcm', e));
+      }catch(e){}
+    };
+    window.gaNativeToken = regN;
+    window.gaNativeOpen = app => { window._gaPushApp = app; window.gaPushOpenPending && gaPushOpenPending(); };
+    window.gaPushOff = async function(){ try{ const tok = GaAndroid.fcmToken(); if(tok) rp('ga_push_unsubscribe_fcm', { p_fcm: tok }).catch(() => {}); localStorage.removeItem('ga_fcm_ok'); }catch(e){} };
+  }
   /* tocar la notificación abre la app que toca */
   window._gaPushApp = null;
   try{ const qa = new URLSearchParams(location.search).get('app'); if(qa){ window._gaPushApp = qa; history.replaceState(null, '', location.pathname); } }catch(e){}

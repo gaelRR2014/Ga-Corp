@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "713493765004",
+    "project_id": "ga-corporation-2026",
+    "storage_bucket": "ga-corporation-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:713493765004:android:ef9bcb1ced56d51150d4a9",
+        "android_client_info": {
+          "package_name": "com.gacorp.futurepad"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFR_f_4MzCuFQ4Qr3L63GZxTaIozJn-u8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:713493765004:android:4cb283388e2dca6450d4a9",
+        "android_client_info": {
+          "package_name": "com.gacorp.graphicalos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFR_f_4MzCuFQ4Qr3L63GZxTaIozJn-u8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:713493765004:android:303e9c1b83b03feb50d4a9",
+        "android_client_info": {
+          "package_name": "com.gacorp.openg"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFR_f_4MzCuFQ4Qr3L63GZxTaIozJn-u8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
