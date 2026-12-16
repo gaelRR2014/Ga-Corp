@@ -59,10 +59,11 @@ jobs:
           rm -f android/errores/build.log
           git config user.name "Ga Corporation (GitHub)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A descargas/*.apk android/errores 2>/dev/null || true
+          git add -A descargas
+          git rm -q --cached --ignore-unmatch android/errores/build.log
           if [ "${NEWKEY:-}" = "1" ]; then git add -f android/ga.keystore.enc; fi
           git commit -m "APKs de Android v1.${{ github.run_number }} (construidas por GitHub)" || exit 0
-          git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
       - name: Guardar el error
         if: failure()
         run: |
@@ -72,4 +73,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f android/errores/build.log
           git commit -m "Error al construir las apps de Android" || exit 0
-          git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
