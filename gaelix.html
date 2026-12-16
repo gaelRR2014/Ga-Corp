@@ -247,6 +247,20 @@ svg{display:block}
     </div>
   </div>
 
+  <!-- pagar Gaelix (15 €, una sola vez) -->
+  <div class="screen hidden" id="sPay">
+    <div class="card glass">
+      <img class="logo" src="gaelix-logo.png" alt="">
+      <h1>Gaelix</h1>
+      <p class="sub">Para usar Gaelix hay que pagar <b>15,00 €</b> de G Bank una sola vez. Después es tuyo para siempre.</p>
+      <div class="field"><label>Número de tarjeta de G Bank</label><input class="in" id="pyC" inputmode="numeric" autocomplete="off"></div>
+      <div class="field"><label>Contraseña de G Bank</label><input class="in" id="pyP" type="password" autocomplete="off"></div>
+      <div class="err" id="pyE"></div>
+      <button class="btn btn-p" id="pyGo">Pagar 15,00 € y entrar</button>
+      <button class="link" id="pyOut">Usar otra cuenta de Ga</button>
+    </div>
+  </div>
+
   <!-- 2. normas (la primera vez) -->
   <div class="screen hidden" id="sRules">
     <div class="card glass">
@@ -325,6 +339,7 @@ function errText(m){
   m = String(m || '');
   if(/caducado|ga_svc|Tu sesión/i.test(m)) return 'Tu sesión ha caducado. Vuelve a entrar.';
   if(m.includes('GLX_BLOCKED')) return 'Tu cuenta de Gaelix está bloqueada.';
+  if(m.includes('GLX_PAGO')){ if(ME){ ME.paid = false; setTimeout(showPay, 0); } return 'Primero tienes que pagar Gaelix (15 €).'; }
   if(m.includes('GLX_NOT_FRIENDS')) return 'Solo puedes escribir a tus amigos.';
   if(m.includes('GLX_NO_USER')) return 'No se encontró ese usuario.';
   if(m.includes('GLX_NO_POST')) return 'Esa publicación ya no existe.';
@@ -401,7 +416,7 @@ function sheet(title, html, opts){
 
 /* ============ entrada: cuenta Ga, normas y recordatorio del servidor ============ */
 let ME = null;
-function show(id){ ['sBoot','sLogin','sRules','sBlocked'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); $('#main').classList.toggle('hidden', id !== 'main'); }
+function show(id){ ['sBoot','sLogin','sPay','sRules','sBlocked'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); $('#main').classList.toggle('hidden', id !== 'main'); }
 function goLogin(msg){ stopAll(); ME = null; show('sLogin'); $('#lgE').textContent = msg || ''; }
 function logoutGa(){ const t = token(); if(t) rpc('gx_logout', { p_token:t }).catch(() => {}); ls.set('ga_svc_token', null); goLogin(); }
 
@@ -423,7 +438,7 @@ $('#lgB').onclick = async () => {
 };
 $('#lgP').addEventListener('keydown', e => { if(e.key === 'Enter') $('#lgB').click(); });
 $('#lgNew').onclick = () => { const u = location.origin + '/graphicalos.html'; if(FRAMED) window.open(u, '_blank'); else location.href = u; };
-$('#blOut').onclick = logoutGa; $('#rlOut').onclick = logoutGa;
+$('#blOut').onclick = logoutGa; $('#rlOut').onclick = logoutGa; $('#pyOut').onclick = logoutGa;
 
 async function start(){
   show('sBoot');
@@ -455,6 +470,19 @@ const RULES_HTML = '<h3 class="ok">Lo que sí puedes subir</h3><ul>'
   + '<li>Guarda un <b>registro</b> de lo bloqueado: qué era, cuándo y por qué. Los administradores de Ga Corporation pueden verlo.</li>'
   + '<li>El robot a veces se equivoca. Si crees que es un error, escribe a <b>admingael@gacorp.com</b>.</li></ul></div></div>';
 
+/* pagar Gaelix: 15 € de G Bank, una sola vez */
+function showPay(){ stopAll(); show('sPay'); $('#pyE').textContent = ''; $('#pyP').value = ''; }
+$('#pyGo').onclick = async () => {
+  const b = $('#pyGo'), e = $('#pyE'), c = $('#pyC').value.replace(/\s+/g, ''), pw = $('#pyP').value;
+  e.textContent = '';
+  if(!c || !pw){ e.textContent = 'Escribe tu tarjeta y tu contraseña de G Bank.'; return; }
+  b.disabled = true; b.textContent = 'Pagando…';
+  try{ await call('glx_pay', { p_card:c, p_pass:pw }); $('#pyP').value = ''; ME.paid = true; toast('Pagado. ¡Bienvenido a Gaelix!'); gates(); }
+  catch(x){ e.textContent = errText(x.message); }
+  b.disabled = false; b.textContent = 'Pagar 15,00 € y entrar';
+};
+$('#pyP').addEventListener('keydown', ev => { if(ev.key === 'Enter') $('#pyGo').click(); });
+
 function showRules(){
   show('sRules');
   $('#rlBody').innerHTML = RULES_HTML;
@@ -472,6 +500,7 @@ function openRules(){ sheet('Normas de Gaelix', '<div class="rules" style="max-h
 
 async function gates(){
   if(ME.blocked){ return showBlocked(); }
+  if(ME.paid === false) return showPay();
   if(!ME.rules_ok) return showRules();
   enter();
 }

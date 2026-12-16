@@ -685,7 +685,7 @@ WEBS.forEach(addWebApp);(cfg.webs||[]).forEach(addWebApp);
 const STORE=[
  {id:'gbank',t:'app',g:'Finanzas',d:'Tarjetas, saldo, envíos y movimientos de tu cuenta Ga.'},
  {id:'chat',t:'app',g:'Comunicación',d:'Habla con tus amigos usando tu Cuenta Ga Corporation.'},
- {id:'gabot',t:'app',g:'Productividad',d:'Asistente conversacional. De pago: 3,00 € de G Bank.'},
+ {id:'gabot',t:'app',g:'Productividad',d:'Asistente conversacional. De pago: 5,00 € al mes de G Bank.'},
  {id:'zaplink',t:'app',g:'Herramientas',d:'Acortador de URL con historial.'},
  {id:'web_gmail',t:'web',g:'Web',dev:'Google',d:'Correo de Google.'},
  {id:'web_google',t:'web',g:'Web',dev:'Google',d:'El buscador de Google.'},
@@ -703,7 +703,7 @@ const STORE=[
  {id:'codeup',t:'app',g:'Educación',d:'Aprende HTML paso a paso: academia, retos y amigos online.'},
  {id:'futurerush',t:'game',g:'Carreras',d:'Carreras arcade futuristas con multijugador online y récords mundiales.'},
  {id:'camara',t:'app',g:'Hogar',d:'Convierte un móvil o tablet en cámara de seguridad y mírala en directo desde otro dispositivo: casas, sonido, hablar, fotos y vídeos.'},
- {id:'gaelix',t:'app',g:'Social',d:'La red social de Ga Corporation: fotos, vídeos, amigos, mensajes y directos. Entras con tu cuenta Ga. Un robot revisa lo que se sube.'},
+ {id:'gaelix',t:'app',g:'Social',d:'La red social de Ga Corporation: fotos, vídeos, amigos, mensajes y directos. 15,00 € de G Bank, un solo pago.'},
  {id:'zonacero',t:'game',g:'Shooter',d:'Shooter táctico en 3D: 10 biomas, 1000 misiones, 100 armas y 150 bases.'},
  {id:'worktm',t:'app',g:'Trabajo',d:'Elige un oficio y haz misiones diarias para ganar dinero de G Bank (hasta 2 € cada una).'},
  {id:'aimusic',t:'app',g:'Música',d:'Crea canciones con IA gratis: describe el estilo y suena.'},
@@ -816,11 +816,11 @@ addEventListener('message',e=>{
   const send=(d,x)=>e.source.postMessage({type:m.type+'-result',id:m.id,data:d,error:x},'*');
   rpc(m.fn,m.params||{}).then(d=>send(d,null),x=>send(null,{message:x.message}));
 });
-/* GaBot de pago: 3,00 € de G Bank (dinero del juego), un solo pago por cuenta de G Bank */
+/* GaBot de pago: 5,00 € al mes de G Bank (dinero del juego). Si se acaba el mes, hay que volver a pagar */
 function gabotGate(b){
   const K='gabot_gbank_account_id',go=()=>{b.dataset.ok=1;webApp('gabot',b)};
   const pay=()=>{
-    b.innerHTML='<div style="padding:20px"><div class="sec glass" style="padding:18px;line-height:1.5;margin-bottom:14px">GaBot es de pago: <b>3,00 €</b> de tu cuenta de G Bank, un único pago para tu cuenta Ga. Si ya lo pagaste antes con tu tarjeta, no se cobra otra vez.</div><input class="fi" id="gc" placeholder="Número de tarjeta G Bank" maxlength="9" inputmode="numeric"><input class="fi" id="gp" type="password" placeholder="Contraseña"><div id="ge" style="color:#ff6b81;font-size:13px;min-height:18px;margin-bottom:6px"></div><button class="btn" id="gb">Pagar 3,00 € y activar</button></div>';
+    b.innerHTML='<div style="padding:20px"><div class="sec glass" style="padding:18px;line-height:1.5;margin-bottom:14px">GaBot cuesta <b>5,00 € al mes</b> de tu cuenta de G Bank. Si se te acaba el mes, se corta hasta que vuelvas a pagar.</div><input class="fi" id="gc" placeholder="Número de tarjeta G Bank" maxlength="9" inputmode="numeric"><input class="fi" id="gp" type="password" placeholder="Contraseña"><div id="ge" style="color:#ff6b81;font-size:13px;min-height:18px;margin-bottom:6px"></div><button class="btn" id="gb">Pagar 5,00 € (1 mes)</button></div>';
     const e=b.querySelector('#ge'),bt=b.querySelector('#gb');
     bt.onclick=async()=>{
       const c=b.querySelector('#gc').value.trim(),p=b.querySelector('#gp').value;e.textContent='';
@@ -832,7 +832,7 @@ function gabotGate(b){
         try{localStorage.setItem(K,id)}catch(x){}
         if(cur==='gabot')go();
       }catch(x){
-        bt.disabled=false;bt.textContent='Pagar 3,00 € y activar';
+        bt.disabled=false;bt.textContent='Pagar 5,00 € (1 mes)';
         const m=x.message||'';e.textContent=/BAD_PASSWORD/.test(m)?'Contraseña incorrecta':/NOT_FOUND/.test(m)?'No existe esa tarjeta en G Bank':/INSUFFICIENT_FUNDS/.test(m)?'No tienes saldo suficiente en G Bank':/gabot_pay_ga/.test(m)?'Falta ejecutar worktm_y_avisos.sql en Supabase':m;
       }
     };

@@ -16,6 +16,12 @@ Formato:
 - Mantenimiento: la cuenta **GaelRR2014** también puede entrar con el mantenimiento encendido (ve el aviso naranja). Nueva tabla `ga_maint_allow` y `ga_maint_status` cambiada (SQL ya en Supabase).
 - Subido.
 
+## 2026-12-16 (noche, 7) · Cuenta de casa
+- Pagos: todo lo que se paga en las apps va a la tarjeta de Gael **453846032** (`sys_config.pay_card`, función `ga_pay_card()` y cobro con `ga_charge`). Esto incluye GaBot, Gaelix, Zona Cero, Escritorio remoto y Paleocraft (`paleo_pay_card`). Si paga Gael con su propia tarjeta, no se mueve dinero.
+- GaBot: **5 € al mes** (`gabot_access.paid_until`). Si se acaba el mes, se corta hasta que vuelva a pagar. A quien ya lo tenía se le ha dado un mes. Los dueños no pagan.
+- Gaelix: **15 € la primera vez, para todos** (`glx_profiles.paid_at`, `glx_pay`). Hasta que se paga, `glx_uid_ok` da `GLX_PAGO` y sale la pantalla de pago. Los dueños no pagan.
+- SQL: `pagos_a_gael` (ya puesto en Supabase).
+
 ## 2026-12-16 (noche, 6) · Cuenta de casa
 - OpenG: en la primera pantalla hay una opción nueva, "Crear cuenta Ga Corporation" (cuenta + correo @gacorp.com con `ga_register_mail`; después entra igual que al iniciar sesión).
 - Admins:

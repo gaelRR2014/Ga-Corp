@@ -5209,7 +5209,7 @@ function initWeather(win){
 const GASTORE_CATALOG = [
   { id:'gbank', type:'app', name:'G Bank', tag:'Finanzas', desc:'Tu cuenta Ga Corporation: tarjetas, saldo, envíos y movimientos.' },
   { id:'chat', type:'app', name:'Chat', tag:'Comunicación', desc:'Habla con tus amigos usando tu Cuenta Ga Corporation.' },
-  { id:'gabot', type:'app', name:'GaBot', tag:'Productividad', desc:'Asistente conversacional. De pago: 3,00 € de G Bank, un solo pago.' },
+  { id:'gabot', type:'app', name:'GaBot', tag:'Productividad', desc:'Asistente conversacional. De pago: 5,00 € al mes de G Bank.' },
   { id:'zaplink', type:'app', name:'ZapLink', tag:'Herramientas', desc:'Acortador de URL con historial de tus enlaces.' },
   { id:'gtransfer', type:'app', name:'GTransfer', tag:'Herramientas', desc:'Pasa fotos y archivos (hasta 50 MB) entre OpenG y Graphical OS con un código.' },
   { id:'llamadas', type:'app', name:'Llamadas', tag:'Comunicación', desc:'Llamadas y videollamadas en tiempo real con tu número de teléfono, vinculado a tu cuenta Ga.' },
@@ -5232,7 +5232,7 @@ const GASTORE_CATALOG = [
   { id:'web_discord', type:'web', name:'Discord', tag:'Web', dev:'Discord', desc:'Chats y servidores de Discord.' },
   { id:'paleocraft', type:'game', name:'Paleocraft', tag:'Aventura', dev:'IGames', desc:'Sobrevive en la Edad de Piedra: construye, caza dinosaurios y derrota a 6 jefes. Tus mundos se guardan en tu cuenta Ga.' },
   { id:'camara', type:'app', name:'Cámara de seguridad', tag:'Hogar', desc:'Convierte un móvil o tablet en cámara de seguridad y mírala en directo desde otro dispositivo: casas, sonido, hablar, fotos y vídeos.' },
-  { id:'gaelix', type:'app', name:'Gaelix', tag:'Social', desc:'La red social de Ga Corporation: sube fotos y vídeos, haz amigos, chatea y haz directos. Entras con tu cuenta Ga. Un robot revisa lo que se sube.' },
+  { id:'gaelix', type:'app', name:'Gaelix', tag:'Social', desc:'La red social de Ga Corporation: sube fotos y vídeos, haz amigos, chatea y haz directos. 15,00 € de G Bank, un solo pago.' },
   { id:'zonacero', type:'game', name:'Zona Cero', tag:'Shooter', desc:'Shooter táctico en 3D: 10 biomas, 1000 misiones, 100 armas y 150 bases. Compra dinero del juego con G Bank.' },
   { id:'georush', type:'game', name:'Geo Rush', tag:'Arcade', desc:'Runner con 9 niveles: salta, agáchate, usa el doble salto, los anillos y los portales de gravedad.' },
 ];
@@ -5559,8 +5559,8 @@ function initChatOG(win){
 function renderGabotOG(){
   return `<iframe id="gabot-og-frame" style="width:100%;height:100%;border:0;background:#0d0d14;" sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-popups"></iframe>`;
 }
-/* GaBot es de pago: 3,00 € de G Bank (dinero del juego), un solo pago por cuenta de G Bank */
-const GABOT_PRICE = 3;
+/* GaBot es de pago: 5,00 € al mes de G Bank (dinero del juego). Si se acaba el mes, hay que volver a pagar */
+const GABOT_PRICE = 5;
 const GABOT_ACC_KEY = 'gabot_gbank_account_id';
 function initGabotOG(win){
   const frame = win.querySelector('#gabot-og-frame');
@@ -5573,11 +5573,11 @@ function initGabotOG(win){
   const showPay = () => {
     gate.innerHTML = `<div class="rd-wrap" style="max-width:380px;width:100%;height:auto;">
       <div class="rd-intro" style="font-size:15px;font-weight:700;color:var(--text);">GaBot</div>
-      <div class="rd-intro">GaBot es de pago: <b>${GABOT_PRICE.toFixed(2)} €</b> de tu cuenta de G Bank, un único pago para tu cuenta Ga. Si ya lo pagaste antes con tu tarjeta, no se cobra otra vez.</div>
+      <div class="rd-intro">GaBot cuesta <b>${GABOT_PRICE.toFixed(2)} € al mes</b> de tu cuenta de G Bank. Si se te acaba el mes, se corta hasta que vuelvas a pagar.</div>
       <input class="rd-input" id="gb-pay-card" placeholder="Número de tarjeta G Bank" maxlength="9" style="text-transform:none;letter-spacing:normal;flex:0 0 auto;">
       <input class="rd-input" id="gb-pay-pass" type="password" placeholder="Contraseña" style="text-transform:none;letter-spacing:normal;flex:0 0 auto;">
       <div class="rd-status err" id="gb-pay-err"></div>
-      <button class="rd-btn" id="gb-pay-btn" style="width:100%;">Pagar ${GABOT_PRICE.toFixed(2)} € y activar</button>
+      <button class="rd-btn" id="gb-pay-btn" style="width:100%;">Pagar ${GABOT_PRICE.toFixed(2)} € (1 mes)</button>
     </div>`;
     const err = gate.querySelector('#gb-pay-err'), btn = gate.querySelector('#gb-pay-btn'), label = btn.textContent;
     btn.addEventListener('click', async () => {
