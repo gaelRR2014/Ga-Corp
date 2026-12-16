@@ -12,7 +12,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -79,30 +79,33 @@ public class CallActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
-        row.addView(round("Ahora no", 0xFFFF3B30, dp, v -> stop()), lp(dp));
+        row.addView(round(R.drawable.call_decline, "Colgar", dp, v -> stop()), lp(dp));
         View gap = new View(this);
         row.addView(gap, new LinearLayout.LayoutParams((int) (70 * dp), 1));
-        row.addView(round("Contestar", 0xFF34C759, dp, v -> answer()), lp(dp));
+        row.addView(round(R.drawable.call_answer, "Contestar", dp, v -> answer()), lp(dp));
         root.addView(row);
 
         setContentView(root);
     }
 
     private LinearLayout.LayoutParams lp(float dp) {
-        return new LinearLayout.LayoutParams((int) (110 * dp), (int) (110 * dp));
+        return new LinearLayout.LayoutParams((int) (84 * dp), (int) (84 * dp));
     }
 
-    private Button round(String text, int color, float dp, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setAllCaps(false);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(14);
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(color);
-        b.setBackground(g);
+    /** botón redondo con el dibujo de colgar o contestar; se hace un poco más pequeño al pulsarlo */
+    private ImageButton round(int img, String desc, float dp, View.OnClickListener l) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(img);
+        b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        b.setBackgroundColor(Color.TRANSPARENT);
+        b.setPadding(0, 0, 0, 0);
+        b.setContentDescription(desc);
         b.setOnClickListener(l);
+        b.setOnTouchListener((v, e) -> {
+            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) v.animate().scaleX(.9f).scaleY(.9f).setDuration(90).start();
+            else if (e.getAction() == android.view.MotionEvent.ACTION_UP || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+            return false;
+        });
         return b;
     }
 
