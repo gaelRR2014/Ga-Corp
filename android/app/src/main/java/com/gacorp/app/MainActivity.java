@@ -1,0 +1,276 @@
+package com.gacorp.app;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.NotificationManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import com.google.firebase.messaging.FirebaseMessaging;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Abre el sistema (Graphical OS, OpenG o Futurepad) a pantalla completa. */
+public class MainActivity extends Activity {
+    private static WeakReference<MainActivity> current = new WeakReference<>(null);
+    private static final int REQ_FILE = 11, REQ_PERM = 12, REQ_NOTIF = 13;
+
+    private WebView web;
+    private ValueCallback<Uri[]> fileCb;
+    private PermissionRequest pendingPerm;
+
+    /** Firebase da una dirección nueva: se la pasamos a la web para que la registre con tu cuenta Ga. */
+    public static void sendTokenToWeb(String token) {
+        MainActivity a = current.get();
+        if (a != null) a.runOnUiThread(() -> a.js("window.gaNativeToken&&gaNativeToken(" + q(token) + ")"));
+    }
+
+    private static String q(String s) {
+        if (s == null) return "null";
+        return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'";
+    }
+
+    private void js(String code) {
+        if (web != null) web.evaluateJavascript(code, null);
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @Override
+    protected void onCreate(Bundle s) {
+        super.onCreate(s);
+        current = new WeakReference<>(this);
+        Ga.channels(this);
+
+        /* pantalla completa de verdad: también por detrás de la cámara (notch) y de las barras */
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        setContentView(web);
+        /* con el teclado abierto, la web se encoge para que no tape lo que escribes */
+        if (Build.VERSION.SDK_INT >= 30) {
+            web.setOnApplyWindowInsetsListener((v, in) -> {
+                int ime = in.getInsets(WindowInsets.Type.ime()).bottom;
+                v.setPadding(0, 0, 0, ime);
+                return in;
+            });
+        }
+        fullScreen();
+
+        WebSettings ws = web.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setDatabaseEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        ws.setAllowFileAccess(false);
+        ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        /* que se vea igual que en la web: sin el tamaño de letra del móvil y sin zoom */
+        ws.setTextZoom(100);
+        ws.setUseWideViewPort(true);
+        ws.setLoadWithOverviewMode(true);
+        ws.setSupportZoom(false);
+        ws.setBuiltInZoomControls(false);
+        ws.setDisplayZoomControls(false);
+        ws.setUserAgentString(ws.getUserAgentString() + " GaAndroid/1 GaOS/" + BuildConfig.OS_KEY);
+
+        web.addJavascriptInterface(new Bridge(), "GaAndroid");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if ("ga-corporation.vercel.app".equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest req) {
+                runOnUiThread(() -> askMedia(req));
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                try {
+                    Intent i = p.createIntent();
+                    if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(i, REQ_FILE);
+                } catch (Exception e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        web.setDownloadListener((url, ua, cd, mime, len) -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+        });
+
+        String app = getIntent().getStringExtra(Ga.EXTRA_APP);
+        String url = BuildConfig.START_URL + (app != null && !app.isEmpty() ? "?app=" + Uri.encode(app) : "");
+        if (s != null) web.restoreState(s); else web.loadUrl(url);
+        cancelFrom(getIntent());
+
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+        }
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
+            if (t.isSuccessful() && t.getResult() != null) {
+                Ga.prefs(this).edit().putString("fcm", t.getResult()).apply();
+                sendTokenToWeb(t.getResult());
+            }
+        });
+    }
+
+    private void cancelFrom(Intent i) {
+        int id = i == null ? 0 : i.getIntExtra("ga_cancel", 0);
+        if (id != 0) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.cancel(id);
+        }
+    }
+
+    /** tocar un aviso con la app ya abierta: abre esa app dentro del sistema */
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        cancelFrom(i);
+        String app = i.getStringExtra(Ga.EXTRA_APP);
+        if (app != null && !app.isEmpty()) js("window.gaNativeOpen&&gaNativeOpen(" + q(app) + ")");
+    }
+
+    private void askMedia(PermissionRequest req) {
+        List<String> need = new ArrayList<>();
+        for (String r : req.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.CAMERA);
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (need.isEmpty()) { req.grant(req.getResources()); return; }
+        pendingPerm = req;
+        requestPermissions(need.toArray(new String[0]), REQ_PERM);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == REQ_PERM && pendingPerm != null) {
+            List<String> ok = new ArrayList<>();
+            for (String r : pendingPerm.getResources()) {
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) ok.add(r);
+                else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ok.add(r);
+            }
+            if (ok.isEmpty()) pendingPerm.deny(); else pendingPerm.grant(ok.toArray(new String[0]));
+            pendingPerm = null;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == REQ_FILE && fileCb != null) {
+            fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            fileCb = null;
+        }
+    }
+
+    private void fullScreen() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean f) {
+        super.onWindowFocusChanged(f);
+        if (f) fullScreen();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Ga.visible = true;
+        if (web != null) web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        Ga.visible = false;
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (web != null) web.saveState(out);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else moveTaskToBack(true);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (current.get() == this) current = new WeakReference<>(null);
+        if (web != null) web.destroy();
+        super.onDestroy();
+    }
+
+    /** Lo que la web puede pedirle a la app: window.GaAndroid */
+    private class Bridge {
+        @JavascriptInterface public String fcmToken() { return Ga.prefs(MainActivity.this).getString("fcm", ""); }
+        @JavascriptInterface public String os() { return BuildConfig.OS_KEY; }
+        @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        @JavascriptInterface public void openNotifSettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    startActivity(i);
+                } catch (Exception ignored) {}
+            });
+        }
+    }
+}
