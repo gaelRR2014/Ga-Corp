@@ -21,7 +21,8 @@ Formato:
   - Las webs se conectan con la app con `window.GaAndroid` (token de avisos y abrir apps desde un aviso).
 - **Sincronización**: Graphical OS y Futurepad guardan también el PIN de bloqueo y más ajustes. Los tres sistemas traen lo último de la cuenta al volver a la app o a la pestaña.
 - **Arreglo OpenG**: `ogIsDirty` no se veía desde `pullGaAccountState` y fallaba al traer lo guardado al iniciar sesión.
-- En `main` están los cambios de las webs. Las apps nuevas siguen en la rama `android` hasta que Gael las pruebe: las APKs de `descargas/` en `main` siguen siendo las antiguas.
+- Gael probó las apps nuevas y funcionan. Ya están en `main` y en `/descargas` (GraphicalOS.apk, OpenG.apk y Futurepad.apk).
+- Quien abra la app antigua (la de PWABuilder) ve un aviso para descargar la nueva y desinstalar la antigua (`herramientas/comun/oldapk_snip.js`).
 
 ## 2026-12-15 (noche) · Cuenta de casa
 - **Llamadas**: la función `ga-turn` ya da servidores TURN de **ExpressTURN** (gratis). Usa los secretos `TURN_USER`, `TURN_PASS` y `TURN_URLS` (`free.expressturn.com:3478`), que Gael ya ha puesto en Supabase. Comprobado: funciona.
