@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-16 (noche, 4) · Cuenta de casa
+- **Pantalla de mantenimiento nueva** con el diseño de Gael (logo de Ga Corporation, "FUERA DE SERVICIO", engranaje y barra). Sale encima de OpenG, Graphical OS y Futurepad en su misma dirección (no cambia la URL).
+  - En pantallas estrechas se pone en vertical.
+  - Comprueba cada 20 s, así que sale y se quita sola sin recargar. Si alguien la quita a mano, vuelve a salir, y el teclado no llega al sistema de debajo.
+  - Código en `herramientas/comun/maint_snip.js` (copiado en `graphicalos.html` y `openg.html`; Futurepad reconstruido).
+- **Monitor (artefacto de Claude "Monitor Ga Corporation")**: interruptor de mantenimiento que enciende o apaga los tres sistemas (usa el conector de Supabase).
+- Subido.
+
 ## 2026-12-16 (noche, 3) · Cuenta de casa
 - Gaelix: **Automod**. Un robot revisa antes de publicar o enviar:
   - Fotos, vídeos y foto de perfil: en el dispositivo, con NSFWJS (TensorFlow.js de jsdelivr + modelo en `glx-modelo/`). Porno o hentai: aviso grave. Poca ropa o poses provocativas: aviso leve. Si el robot no puede revisar, no deja subir.
