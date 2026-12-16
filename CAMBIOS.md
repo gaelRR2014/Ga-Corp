@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-16 (noche, 5) · Cuenta de casa
+- Monitor: logo propio en la pestaña (`monitor-icon-192.png`), en `monitor.html` y en el artefacto de Claude.
+- Mantenimiento: la cuenta **GaelRR2014** también puede entrar con el mantenimiento encendido (ve el aviso naranja). Nueva tabla `ga_maint_allow` y `ga_maint_status` cambiada (SQL ya en Supabase).
+- Subido.
+
 ## 2026-12-16 (noche, 4) · Cuenta de casa
 - **Pantalla de mantenimiento nueva** con el diseño de Gael (logo de Ga Corporation, "FUERA DE SERVICIO", engranaje y barra). Sale encima de OpenG, Graphical OS y Futurepad en su misma dirección (no cambia la URL).
   - En pantallas estrechas se pone en vertical.
