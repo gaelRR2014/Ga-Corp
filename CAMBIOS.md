@@ -16,6 +16,12 @@ Formato:
 - Mantenimiento: la cuenta **GaelRR2014** también puede entrar con el mantenimiento encendido (ve el aviso naranja). Nueva tabla `ga_maint_allow` y `ga_maint_status` cambiada (SQL ya en Supabase).
 - Subido.
 
+## 2026-12-16 (noche, 8) · Cuenta de casa
+- App nueva **Noticias** (`noticias.html` + `noticias-logo.png`), en la Ga Store de los tres sistemas (no viene instalada).
+  - Todos leen las noticias de su sistema. Escriben los dueños y los Admin total (`news_writer`).
+  - Cada noticia lleva título, texto, una foto opcional y para qué sistemas es. Al publicar, llega una notificación a todos.
+  - SQL: tabla `ga_news`, `news_list`, `news_can_write`, `news_post` y `news_delete` (migración `noticias`).
+
 ## 2026-12-16 (noche, 7) · Cuenta de casa
 - Pagos: todo lo que se paga en las apps va a la tarjeta de Gael **453846032** (`sys_config.pay_card`, función `ga_pay_card()` y cobro con `ga_charge`). Esto incluye GaBot, Gaelix, Zona Cero, Escritorio remoto y Paleocraft (`paleo_pay_card`). Si paga Gael con su propia tarjeta, no se mueve dinero.
 - GaBot: **5 € al mes** (`gabot_access.paid_until`). Si se acaba el mes, se corta hasta que vuelva a pagar. A quien ya lo tenía se le ha dado un mes. Los dueños no pagan.

@@ -1,6 +1,6 @@
 /* ===== sin conexión: aviso arriba y apps que necesitan internet ===== */
 (function(){
-  const NET=new Set(['browser','weather','gbank','chat','gabot','zaplink','gastore','store','gtransfer','llamadas','gamail','codeup','futurerush','aimusic','gaelix','camara','remotedesktop','worktm','monitor','zonacero']);
+  const NET=new Set(['browser','weather','gbank','chat','gabot','zaplink','gastore','store','gtransfer','llamadas','gamail','codeup','futurerush','aimusic','gaelix','camara','remotedesktop','worktm','monitor','zonacero','noticias']);
   window.gaNeedsNet=id=>navigator.onLine===false&&NET.has(id);
   const st=document.createElement('style');st.textContent=
    '#gaoff{position:fixed;left:50%;top:10px;transform:translate(-50%,-60px);z-index:2147483000;display:flex;align-items:center;gap:8px;padding:7px 15px;border-radius:20px;background:rgba(30,32,44,.78);color:#fff;font:600 13px system-ui,sans-serif;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .45s cubic-bezier(.2,1.2,.35,1);pointer-events:none}'+

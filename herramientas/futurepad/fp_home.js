@@ -351,7 +351,7 @@ function release(e){
 }
 addEventListener('pointerup',release);addEventListener('pointercancel',release);
 /* ----- biblioteca de apps ----- */
-const CATS=[['Sistema',['set','files','photos','cal','clock','weather','notes','calc','browser','store']],['Comunicación',['chat','llamadas','gamail','gaelix']],['Juegos',['georush','paleocraft','zonacero','futurerush']],['Productividad',['writeg','pdfvisual','qrgen','gtransfer','zaplink','gabot','codeup','worktm','remotedesktop']],['Ocio y hogar',['aimusic','camara','gbank']]];
+const CATS=[['Sistema',['set','files','photos','cal','clock','weather','notes','calc','browser','store']],['Comunicación',['chat','llamadas','gamail','gaelix','noticias']],['Juegos',['georush','paleocraft','zonacero','futurerush']],['Productividad',['writeg','pdfvisual','qrgen','gtransfer','zaplink','gabot','codeup','worktm','remotedesktop']],['Ocio y hogar',['aimusic','camara','gbank']]];
 function catList(){
   const V=vis(),used=new Set(),out=[];
   const rec=(cfg.recent||[]).filter(i=>V.includes(i)).slice(0,4);if(rec.length)out.push(['Recientes',rec]);

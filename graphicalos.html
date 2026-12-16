@@ -571,6 +571,7 @@ const APPS=[
  {id:'futurerush',n:'Future Rush',w:1,dl:1,img:IMG.fr},
  {id:'zonacero',n:'Zona Cero',w:1,dl:1,img:IMG.zc},
  {id:'gaelix',n:'Gaelix',w:1,dl:1,img:'gaelix-logo.png'},
+ {id:'noticias',n:'Noticias',w:1,dl:1,img:'noticias-logo.png'},
  {id:'camara',n:'Cámara',w:1,dl:1,img:'camara-logo.png'},
  {id:'aimusic',n:'AI Music',w:1,dl:1,img:IMG.am},
  {id:'worktm',n:'Work TM',w:1,dl:1,img:IMG.wt}
@@ -704,6 +705,7 @@ const STORE=[
  {id:'futurerush',t:'game',g:'Carreras',d:'Carreras arcade futuristas con multijugador online y récords mundiales.'},
  {id:'camara',t:'app',g:'Hogar',d:'Convierte un móvil o tablet en cámara de seguridad y mírala en directo desde otro dispositivo: casas, sonido, hablar, fotos y vídeos.'},
  {id:'gaelix',t:'app',g:'Social',d:'La red social de Ga Corporation: fotos, vídeos, amigos, mensajes y directos. 15,00 € de G Bank, un solo pago.'},
+ {id:'noticias',t:'app',g:'Noticias',d:'Las novedades de OpenG, Graphical OS y Futurepad, escritas por Ga Corporation. Te avisa cuando hay una nueva.'},
  {id:'zonacero',t:'game',g:'Shooter',d:'Shooter táctico en 3D: 10 biomas, 1000 misiones, 100 armas y 150 bases.'},
  {id:'worktm',t:'app',g:'Trabajo',d:'Elige un oficio y haz misiones diarias para ganar dinero de G Bank (hasta 2 € cada una).'},
  {id:'aimusic',t:'app',g:'Música',d:'Crea canciones con IA gratis: describe el estilo y suena.'},
@@ -746,15 +748,15 @@ function webApp(id,b){
   if(id==='gabot'&&!b.dataset.ok)return gabotGate(b);
   b.innerHTML='<iframe sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-pointer-lock allow-downloads allow-popups allow-popups-to-escape-sandbox" allow="autoplay; microphone; camera; fullscreen; gamepad; clipboard-write; screen-wake-lock" allowfullscreen></iframe>';
   const fr=b.firstChild;
-  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'){
-    const names=id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='camara'?['camara.html']:['gamail.html'];
+  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'||id==='noticias'){
+    const names=id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='noticias'?['noticias.html']:id==='camara'?['camara.html']:['gamail.html'];
     const msg=t=>{fr.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#0b0e14;color:#e8edf5;font:15px system-ui">'+t+'</body>'};
-    msg(id==='zonacero'?'Cargando Zona Cero…':id==='gaelix'?'Cargando Gaelix…':id==='camara'?'Cargando Cámara…':'Cargando GaMail…');
+    msg(id==='zonacero'?'Cargando Zona Cero…':id==='gaelix'?'Cargando Gaelix…':id==='noticias'?'Cargando Noticias…':id==='camara'?'Cargando Cámara…':'Cargando GaMail…');
     (async()=>{/* solo dice 'no se encuentra' si la web responde que no existe; si falla la conexión un momento, lo abre igual */let found=null,miss=0;for(const n of names){let st=0;for(let k=0;k<2&&!st;k++){try{st=(await fetch(n,{method:'HEAD',cache:'no-store'})).status}catch(e){await new Promise(r=>setTimeout(r,600))}}if(st>=200&&st<400){found=n;break}if(st===404)miss++}if(!found&&miss<names.length&&id!=='gamail')found=names[0];
       if(!document.body.contains(fr))return;
       if(found){fr.removeAttribute('srcdoc');fr.src=found;return}
       if(id==='gamail'&&SRC.gamail){fr.srcdoc=b64(SRC.gamail);return}
-      msg('No se encuentra '+(id==='gaelix'?'gaelix.html':id==='camara'?'camara.html':'Zona_Cero.html')+'. Súbelo a la misma carpeta donde está Graphical OS.')})();
+      msg('No se encuentra '+(id==='noticias'?'noticias.html':id==='gaelix'?'gaelix.html':id==='camara'?'camara.html':'Zona_Cero.html')+'. Súbelo a la misma carpeta donde está Graphical OS.')})();
     return;
   }
   if(id==='paleocraft'&&cfg.uid){
@@ -2438,7 +2440,7 @@ window.gaPushOpenPending=function(){const a=window._gaPushApp;if(!a)return;if(!L
 <script>
 /* ===== sin conexión: aviso arriba y apps que necesitan internet ===== */
 (function(){
-  const NET=new Set(['browser','weather','gbank','chat','gabot','zaplink','gastore','store','gtransfer','llamadas','gamail','codeup','futurerush','aimusic','gaelix','camara','remotedesktop','worktm','monitor','zonacero']);
+  const NET=new Set(['browser','weather','gbank','chat','gabot','zaplink','gastore','store','gtransfer','llamadas','gamail','codeup','futurerush','aimusic','gaelix','camara','remotedesktop','worktm','monitor','zonacero','noticias']);
   window.gaNeedsNet=id=>navigator.onLine===false&&NET.has(id);
   const st=document.createElement('style');st.textContent=
    '#gaoff{position:fixed;left:50%;top:10px;transform:translate(-50%,-60px);z-index:2147483000;display:flex;align-items:center;gap:8px;padding:7px 15px;border-radius:20px;background:rgba(30,32,44,.78);color:#fff;font:600 13px system-ui,sans-serif;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .45s cubic-bezier(.2,1.2,.35,1);pointer-events:none}'+
