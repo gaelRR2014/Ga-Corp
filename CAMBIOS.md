@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-16 · Cuenta del insti
+- App nueva **Administrar** en Graphical OS y Futurepad (no en OpenG): las mismas opciones que la Terminal, en visual, con inicio de sesión de admin.
+  - Se genera con `python3 herramientas/comun/admin_build.py` (saca la lógica de la terminal de `openg.html`). Después, construir Futurepad.
+- Colores suaves.
+
 ## 2026-12-16 (noche, 5) · Cuenta de casa
 - Monitor: logo propio en la pestaña (`monitor-icon-192.png`), en `monitor.html` y en el artefacto de Claude.
 - Mantenimiento: la cuenta **GaelRR2014** también puede entrar con el mantenimiento encendido (ve el aviso naranja). Nueva tabla `ga_maint_allow` y `ga_maint_status` cambiada (SQL ya en Supabase).
