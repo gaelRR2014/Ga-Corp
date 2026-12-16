@@ -678,7 +678,7 @@ const B={
 };
 /* Ga Store */
 /* accesos directos a webs: se abren en una pestaña nueva */
-const WEBS=[{id:'web_outlook',name:'Outlook',url:'https://outlook.live.com/mail/',dom:'outlook.live.com',desc:'Correo de Microsoft.'},{id:'web_word',name:'Word',url:'https://word.cloud.microsoft/',dom:'word.cloud.microsoft',desc:'Documentos de Microsoft Word en la web.'},{id:'web_excel',name:'Excel',url:'https://excel.cloud.microsoft/',dom:'excel.cloud.microsoft',desc:'Hojas de cálculo de Microsoft Excel en la web.'},{id:'web_youtube',name:'YouTube',url:'https://www.youtube.com/',dom:'youtube.com',desc:'Vídeos.'},{id:'web_ytmusic',name:'YouTube Music',url:'https://music.youtube.com/',dom:'music.youtube.com',desc:'Música.'},{id:'web_discord',name:'Discord',url:'https://discord.com/app',dom:'discord.com',desc:'Chats y servidores de Discord.'}];
+const WEBS=[{id:'web_outlook',name:'Outlook',url:'https://outlook.live.com/mail/',dom:'outlook.live.com',desc:'Correo de Microsoft.'},{id:'web_word',name:'Word',url:'https://word.cloud.microsoft/',dom:'word.cloud.microsoft',desc:'Documentos de Microsoft Word en la web.'},{id:'web_excel',name:'Excel',url:'https://excel.cloud.microsoft/',dom:'excel.cloud.microsoft',desc:'Hojas de cálculo de Microsoft Excel en la web.'},{id:'web_youtube',name:'YouTube',url:'https://www.youtube.com/',dom:'youtube.com',desc:'Vídeos.'},{id:'web_ytmusic',name:'YouTube Music',url:'https://music.youtube.com/',dom:'music.youtube.com',desc:'Música.'},{id:'web_discord',name:'Discord',url:'https://discord.com/app',dom:'discord.com',desc:'Chats y servidores de Discord.'},{id:'web_gmail',name:'Gmail',url:'https://mail.google.com/',dom:'mail.google.com',desc:'Correo de Google.'},{id:'web_google',name:'Google',url:'https://www.google.com/',dom:'google.com',desc:'El buscador de Google.'}];
 const webImg=u=>{let d='';try{d=new URL(u).hostname}catch(e){}return 'https://www.google.com/s2/favicons?domain='+encodeURIComponent(d)+'&sz=128'};
 function addWebApp(w){const ed=(cfg.webEdits||{})[w.id];if(ed)w=Object.assign({},w,ed);const ex=APPS.find(a=>a.id===w.id);if(ex){ex.n=w.name;ex.url=w.url;ex.img=webImg(w.url);return}APPS.push({id:w.id,n:w.name,dl:1,img:webImg(w.url),url:w.url,web:1})}
 WEBS.forEach(addWebApp);(cfg.webs||[]).forEach(addWebApp);
@@ -687,12 +687,14 @@ const STORE=[
  {id:'chat',t:'app',g:'Comunicación',d:'Habla con tus amigos usando tu Cuenta Ga Corporation.'},
  {id:'gabot',t:'app',g:'Productividad',d:'Asistente conversacional. De pago: 3,00 € de G Bank.'},
  {id:'zaplink',t:'app',g:'Herramientas',d:'Acortador de URL con historial.'},
- {id:'web_outlook',t:'web',g:'Web',d:'Correo de Microsoft.'},
- {id:'web_word',t:'web',g:'Web',d:'Documentos de Microsoft Word en la web.'},
- {id:'web_excel',t:'web',g:'Web',d:'Hojas de cálculo de Microsoft Excel en la web.'},
- {id:'web_youtube',t:'web',g:'Web',d:'Vídeos.'},
- {id:'web_ytmusic',t:'web',g:'Web',d:'Música.'},
- {id:'web_discord',t:'web',g:'Web',d:'Chats y servidores de Discord.'},
+ {id:'web_gmail',t:'web',g:'Web',dev:'Google',d:'Correo de Google.'},
+ {id:'web_google',t:'web',g:'Web',dev:'Google',d:'El buscador de Google.'},
+ {id:'web_outlook',t:'web',g:'Web',dev:'Microsoft',d:'Correo de Microsoft.'},
+ {id:'web_word',t:'web',g:'Web',dev:'Microsoft',d:'Documentos de Microsoft Word en la web.'},
+ {id:'web_excel',t:'web',g:'Web',dev:'Microsoft',d:'Hojas de cálculo de Microsoft Excel en la web.'},
+ {id:'web_youtube',t:'web',g:'Web',dev:'Google',d:'Vídeos.'},
+ {id:'web_ytmusic',t:'web',g:'Web',dev:'Google',d:'Música.'},
+ {id:'web_discord',t:'web',g:'Web',dev:'Discord',d:'Chats y servidores de Discord.'},
 
  {id:'qrgen',t:'app',g:'Herramientas',d:'Crea un código QR de un enlace, un texto o un archivo.'},
  {id:'gtransfer',t:'app',g:'Herramientas',d:'Pasa fotos y archivos (hasta 50 MB) entre Graphical OS y OpenG.'},
@@ -701,7 +703,7 @@ const STORE=[
  {id:'codeup',t:'app',g:'Educación',d:'Aprende HTML paso a paso: academia, retos y amigos online.'},
  {id:'futurerush',t:'game',g:'Carreras',d:'Carreras arcade futuristas con multijugador online y récords mundiales.'},
  {id:'camara',t:'app',g:'Hogar',d:'Convierte un móvil o tablet en cámara de seguridad y mírala en directo desde otro dispositivo: casas, sonido, hablar, fotos y vídeos.'},
- {id:'gaelix',t:'app',g:'Social',d:'La red social de Ga Corporation: fotos, vídeos, amigos, mensajes y directos. Entras con tu cuenta Ga y Discord.'},
+ {id:'gaelix',t:'app',g:'Social',d:'La red social de Ga Corporation: fotos, vídeos, amigos, mensajes y directos. Entras con tu cuenta Ga. Un robot revisa lo que se sube.'},
  {id:'zonacero',t:'game',g:'Shooter',d:'Shooter táctico en 3D: 10 biomas, 1000 misiones, 100 armas y 150 bases.'},
  {id:'worktm',t:'app',g:'Trabajo',d:'Elige un oficio y haz misiones diarias para ganar dinero de G Bank (hasta 2 € cada una).'},
  {id:'aimusic',t:'app',g:'Música',d:'Crea canciones con IA gratis: describe el estilo y suena.'},
@@ -717,7 +719,7 @@ B.store=function(b){
       STORE.filter(x=>x.t===tab).concat(tab==='web'?(cfg.webs||[]).map(w=>({id:w.id,t:'web',g:'Tu web',d:w.url,c:1})):[]).map(x=>{
         const a=APPS.find(y=>y.id===x.id),on=I.includes(x.id);
         const ic=a.img?'<div class="ic im"><img src="'+a.img+'"'+(a.web?' style="background:#fff;padding:16%;box-sizing:border-box"':'')+'></div>':'<div class="ic" style="background:linear-gradient(145deg,'+a.c[0]+','+a.c[1]+')">'+svg(a.e)+'</div>';
-        return '<div class="st-it glass">'+ic+'<div class="st-tx"><b>'+a.n+'</b><small>'+x.g+(x.dev?' · '+x.dev:'')+'</small><p>'+x.d+'</p></div><button class="st-b'+(on?' in':'')+'" data-id="'+x.id+'">'+(on?'Quitar':'Instalar')+'</button></div>';
+        return '<div class="st-it glass">'+ic+'<div class="st-tx"><b>'+a.n+'</b><small>'+x.g+(x.c?'':' · '+(x.dev||'Ga Corporation'))+'</small><p>'+x.d+'</p></div><button class="st-b'+(on?' in':'')+'" data-id="'+x.id+'">'+(on?'Quitar':'Instalar')+'</button></div>';
       }).join('');
     b.querySelectorAll('.st-tabs button').forEach(x=>x.onclick=()=>{tab=x.dataset.t;draw()});
     const wa=b.querySelector('#wa');if(wa)wa.onclick=()=>{

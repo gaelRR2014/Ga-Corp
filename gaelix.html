@@ -512,6 +512,15 @@ function automodHit(r){
   return true;
 }
 
+function reviewSheet(){
+  const sh = sheet('En revisión', '<div class="am-ic" style="background:linear-gradient(135deg,#ffb020,#ff7a1a)">' + BOTI + '</div>'
+    + '<p class="am-t"><b>Verificando por la Administración de Ga Corporation.</b></p>'
+    + '<p class="am-t">Cuando se verifique se publicará y se te avisará al subirlo.</p>'
+    + '<p class="muted" style="font-size:12px;text-align:center;line-height:1.45;margin:0 0 12px">El robot no estaba seguro de si tu publicación cumple las normas, así que la mira una persona. Te llegará un aviso al sistema' + ' y, si tienes, a tu correo @gacorp.com.</p>'
+    + '<button class="btn btn-g" id="rvOk">Entendido</button>');
+  sh.querySelector('#rvOk').onclick = () => sh.close();
+}
+
 /* detector de fotos y vídeos (NSFWJS, va en el propio dispositivo) */
 const MOD = { model:null, p:null };
 function loadScript(src){ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar el robot.')); document.head.appendChild(s); }); }
@@ -540,6 +549,8 @@ function modVerdict(s){
   if(s.sexy > 0.85) return { level:'leve', reason:'contenido inadecuado (poca ropa o poses provocativas)' };
   return null;
 }
+/* el robot no está seguro: lo revisa la Administración por Discord */
+function modDoubt(s){ return s.porno > 0.25 || s.hentai > 0.3 || s.porno + s.hentai > 0.35 || s.sexy > 0.55; }
 function modImage(src){
   return new Promise((ok, ko) => { const im = new Image(); im.onload = async () => { try{ ok(await modScore(modCanvas(im, im.naturalWidth, im.naturalHeight))); }catch(e){ ko(e); } }; im.onerror = () => ko(new Error('No se pudo leer la foto.')); im.src = src; });
 }
@@ -562,8 +573,8 @@ async function modCheck(file, kind, src){
   const u = src || URL.createObjectURL(file);
   const s = kind === 'video' ? await modVideo(u) : await modImage(u);
   const v = modVerdict(s);
-  if(!v) return null;
   const sc = {}; for(const k in s) sc[k] = Math.round(s[k] * 1000) / 1000;
+  if(!v) return modDoubt(s) ? { doubt:true, scores:sc } : null;
   return await call('glx_automod_report', { p_kind:kind, p_level:v.level, p_reason:v.reason, p_scores:sc });
 }
 
@@ -790,7 +801,7 @@ function editProfile(u){
     const f = fi.files[0]; if(!f) return;
     let av; try{ av = await resizeImage(f, 320); }catch(x){ toast('No se pudo leer la foto'); return; }
     toast('Revisando la foto…');
-    try{ const hit = await modCheck(null, 'avatar', av); if(hit && hit.automod){ sh.close(); automodHit(hit); return; } }
+    try{ const hit = await modCheck(null, 'avatar', av); if(hit && hit.automod){ sh.close(); automodHit(hit); return; } if(hit && hit.doubt){ toast('El robot no está seguro de esta foto. Elige otra.', 3500); return; } }
     catch(x){ toast('El robot no ha podido revisar la foto. Prueba otra vez.'); return; }
     newAv = av; sh.querySelector('#epA').src = newAv;
   };
@@ -827,6 +838,7 @@ function openUpload(){
     const b = sh.querySelector('#upS'), e = sh.querySelector('#upE'), bar = sh.querySelector('#upBar'), fill = bar.querySelector('i');
     b.disabled = true; b.textContent = 'Revisando…'; e.textContent = '';
     const cap = sh.querySelector('#upC').value;
+    let doubt = null;
     const isVid = (file.type || '').startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv|3gp)$/i.test(file.name);
     try{
       const tc = cap.trim() ? await call('glx_automod_text', { p_kind:'texto', p_text:cap }) : null;
@@ -835,6 +847,7 @@ function openUpload(){
       try{ hit = await modCheck(file, isVid ? 'video' : 'foto'); }
       catch(x){ e.textContent = 'El robot no ha podido revisar ' + (isVid ? 'el vídeo' : 'la foto') + '. ' + (x.message || '') + ' Prueba otra vez.'; b.disabled = false; b.textContent = 'Publicar'; return; }
       if(hit && hit.automod){ sh.close(); automodHit(hit); return; }
+      doubt = hit && hit.doubt ? hit.scores : null;
     }catch(x){ e.textContent = errText(x.message); b.disabled = false; b.textContent = 'Publicar'; return; }
     b.textContent = 'Publicando…'; bar.classList.remove('hidden');
     try{
@@ -851,8 +864,11 @@ function openUpload(){
         x.onerror = () => ko(new Error('Sin conexión. Revisa tu internet.'));
         x.send(file);
       });
-      const pr = await call('glx_post_create', { p_path:t.path, p_mime:type, p_caption:cap });
+      const pr = doubt
+        ? await call('glx_review_request', { p_path:t.path, p_mime:type, p_caption:cap, p_scores:doubt })
+        : await call('glx_post_create', { p_path:t.path, p_mime:type, p_caption:cap });
       if(pr && pr.automod){ sh.close(); automodHit(pr); return; }
+      if(pr && pr.review){ fill.style.width = '100%'; sh.close(); reviewSheet(); return; }
       fill.style.width = '100%';
       setTimeout(() => { sh.close(); toast('Publicado'); go('profile'); }, 250);
     }catch(x){ e.textContent = errText(x.message); b.disabled = false; b.textContent = 'Publicar'; }

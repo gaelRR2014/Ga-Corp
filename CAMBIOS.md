@@ -19,6 +19,14 @@ Formato:
 - **Monitor (artefacto de Claude "Monitor Ga Corporation")**: interruptor de mantenimiento que enciende o apaga los tres sistemas (usa el conector de Supabase).
 - Subido.
 
+## 2026-12-16 (noche, 4) · Cuenta de casa
+- Ga Store (los tres sistemas): donde ponía "OpenG" como creador ahora pone "Ga Corporation". Las webs ponen Google, Microsoft o Discord. Webs nuevas: Gmail y Google.
+- Gaelix: si el robot duda (porno > 0,25, hentai > 0,3 o sexy > 0,55, sin llegar a bloquear), la publicación se sube oculta (`review = 'pendiente'`) y se manda al canal de Discord `dudas-avisos-gaelix` (1582846907762352311) con los botones "Bloquear contenido" y "Publicar". Al bloquear, se elige "Falta leve" o "Falta grave". Cualquiera del canal puede decidir.
+  - SQL: `glx_reviews`, `glx_review_request`, `glx_review_decide`, `glx_review_msg`, `glx_notify` (notificación + GaMail si tiene).
+  - Función `discord-interactions` v4: botones `glx:pub|blk|back|leve|grave:ID`.
+  - A la persona le sale "Verificando por la Administración de Ga Corporation…".
+- Subido.
+
 ## 2026-12-16 (noche, 3) · Cuenta de casa
 - Gaelix: **Automod**. Un robot revisa antes de publicar o enviar:
   - Fotos, vídeos y foto de perfil: en el dispositivo, con NSFWJS (TensorFlow.js de jsdelivr + modelo en `glx-modelo/`). Porno o hentai: aviso grave. Poca ropa o poses provocativas: aviso leve. Si el robot no puede revisar, no deja subir.
