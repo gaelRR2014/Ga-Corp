@@ -13,6 +13,16 @@ Formato:
 
 ---
 
+## 2026-12-16 · Cuenta de casa
+- **Apps de Android nuevas** (carpeta `android/`, rama `android`): Graphical OS, OpenG y Futurepad con canales de aviso propios (Llamadas con pantalla de llamada, Chat, GaMail, Gaelix, G Transfer, Otras), cada uno con su tono.
+  - Paquetes `com.gacorp.graphicalos`, `com.gacorp.openg` y `com.gacorp.futurepad` (proyecto de Firebase `ga-corporation-2026`).
+  - Las construye GitHub (`.github/workflows/android.yml`) y deja las APKs en `descargas/`. Firma con la llave cifrada `android/ga.keystore.enc` y el secreto `ANDROID_KEYSTORE_PASS` (lo puso Gael en GitHub).
+  - Supabase: tabla `ga_push_fcm`, funciones `ga_push_subscribe_fcm` y `ga_push_unsubscribe_fcm`, aviso de fin de llamada (`llamadas_fin`). La función `ga-push` también manda por Firebase con el secreto `FCM_SERVICE_ACCOUNT` (lo puso Gael).
+  - Las webs se conectan con la app con `window.GaAndroid` (token de avisos y abrir apps desde un aviso).
+- **Sincronización**: Graphical OS y Futurepad guardan también el PIN de bloqueo y más ajustes. Los tres sistemas traen lo último de la cuenta al volver a la app o a la pestaña.
+- **Arreglo OpenG**: `ogIsDirty` no se veía desde `pullGaAccountState` y fallaba al traer lo guardado al iniciar sesión.
+- En `main` están los cambios de las webs. Las apps nuevas siguen en la rama `android` hasta que Gael las pruebe: las APKs de `descargas/` en `main` siguen siendo las antiguas.
+
 ## 2026-12-15 (noche) · Cuenta de casa
 - **Llamadas**: la función `ga-turn` ya da servidores TURN de **ExpressTURN** (gratis). Usa los secretos `TURN_USER`, `TURN_PASS` y `TURN_URLS` (`free.expressturn.com:3478`), que Gael ya ha puesto en Supabase. Comprobado: funciona.
 - Ya no hace falta metered.ca ni Cloudflare (la función los sigue aceptando si algún día se ponen).
