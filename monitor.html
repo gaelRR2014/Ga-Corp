@@ -172,6 +172,9 @@ h2 .sp{flex:1}
     <div class="kpi glass"><div class="l">Dinero que entra</div><div class="v" id="k4">–</div><div class="s" id="k4s"></div></div>
   </div>
 
+  <h2>Aprobaciones de Admin total <span class="sp"></span><span class="pill" id="apP">Cargando…</span></h2>
+  <div class="glass mtc" id="apC"><div class="sub">Cuando un Admin total quiere hacer algo peligroso (borrar una cuenta Ga, borrar una tarjeta con dinero o borrar todo), tiene que esperar a que lo apruebes aquí.</div><div id="apL" style="margin-top:10px"></div></div>
+
   <h2>Mantenimiento <span class="sp"></span><span class="pill" id="mtp">Cargando…</span></h2>
   <div class="glass mtc" id="mtc">
     <div class="mtrow"><div><b>Pantalla de mantenimiento</b><div class="sub">Los demás ven un aviso y no pueden entrar. Tú sí puedes.</div></div>
@@ -275,7 +278,7 @@ addEventListener('scroll',hideTip,{passive:true});
 /* ---------- login ---------- */
 let token=SS.get('mon_tok'),D=null,sel=null,useMode='secs',appP='secs_7',timer=null;
 const ERR={BAD_CODE:'El código de admin no es correcto.',BAD_GA_LOGIN:'Usuario o contraseña de Ga incorrectos.',BAD_ADMIN_USER:'Ese usuario no es admin.',
-  BLOCKED:'Demasiados intentos. Espera 15 minutos.',SOLO_ADMIN_PRINCIPAL:'Solo el admin principal puede ver el monitor.',NO_AUTH:'La sesión ha caducado. Entra otra vez.',ADMIN_NOT_CONFIGURED:'El admin no está configurado.'};
+  BLOCKED:'Demasiados intentos. Espera 15 minutos.',SOLO_ADMIN_PRINCIPAL:'Solo admin_gael y GaelRR2014 pueden ver el monitor.',NO_AUTH:'La sesión ha caducado. Entra otra vez.',ADMIN_NOT_CONFIGURED:'El admin no está configurado.'};
 function errMsg(e){const m=(e&&e.message)||'';for(const k in ERR)if(m.indexOf(k)>=0)return ERR[k];if(/Failed to fetch|NetworkError/i.test(m))return 'Sin conexión. Prueba otra vez.';if(/admin_monitor/.test(m))return 'Falta ejecutar el SQL del monitor en Supabase.';return m||'Algo ha fallado.'}
 $('#lf').onsubmit=async ev=>{
   ev.preventDefault();const b=$('#lb');b.disabled=true;b.textContent='Entrando…';$('#le').textContent='';
@@ -288,9 +291,10 @@ $('#lf').onsubmit=async ev=>{
 };
 $('#out').onclick=async()=>{try{await rpc('admin_logout',{p_token:token})}catch(e){}token=null;SS.set('mon_tok',null);clearInterval(timer);$('#app').style.display='none';$('#login').style.display=''};
 async function start(){
-  await load(true);mtLoad();
+  await load(true);mtLoad();apLoad();
   $('#login').style.display='none';$('#app').style.display='block';
   clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
+  clearInterval(apTimer);apTimer=setInterval(()=>{if(document.visibilityState==='visible'&&token)apLoad()},5000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token&&D)load()});
 async function load(first){
@@ -302,6 +306,22 @@ async function load(first){
   }
 }
 
+
+/* ---------- aprobaciones de Admin total ---------- */
+let apTimer=null;
+const AP_ST={pendiente:'Esperando',aprobado:'Aprobado',rechazado:'Rechazado',caducado:'Caducado'};
+async function apLoad(){
+  let l;try{l=await rpc('admin_total_list',{p_token:token})}catch(e){$('#apP').textContent=/admin_total/.test(e.message||'')?'Falta el SQL':'Error';return}
+  const pen=l.filter(x=>x.status==='pendiente');
+  $('#apP').textContent=pen.length?pen.length+' esperando':'Nada pendiente';$('#apP').className='pill'+(pen.length?' on':'');
+  $('#apL').innerHTML=l.length?l.map(x=>'<div class="mtrow" style="border-top:1px solid rgba(255,255,255,.08);padding:10px 0"><div><b>'+esc(x.admin)+'</b> quiere: '+esc(x.que)
+    +'<div class="sub">'+esc(x.cuando)+' · '+(AP_ST[x.status]||esc(x.status))+(x.por?' por '+esc(x.por):'')+'</div></div>'
+    +(x.status==='pendiente'?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-ap="'+x.id+'" data-ok="0">Rechazar</button><button class="btn pri" data-ap="'+x.id+'" data-ok="1">Aceptar</button></div>':'')+'</div>').join(''):'<div class="sub" style="padding:6px 0">No hay peticiones.</div>';
+  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{
+    const ok=b.dataset.ok==='1';if(ok&&!confirm('¿Aceptar? Se hará en cuanto lo apruebes.'))return;
+    b.disabled=true;try{await rpc('admin_total_decide',{p_token:token,p_id:+b.dataset.ap,p_ok:ok})}catch(e){alert(errMsg(e))}apLoad();
+  });
+}
 
 /* ---------- mantenimiento ---------- */
 function mtPaint(m){

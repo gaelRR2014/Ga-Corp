@@ -424,6 +424,8 @@ button{font-family:inherit;}
 .up-row{display:flex;gap:10px;}
 .up-row .btn-primary{flex:1;}
 .up-ghost{background:var(--glass-bg)!important;color:var(--text)!important;border:1px solid var(--glass-border)!important;}
+.up-rg-mail{display:flex;align-items:center;gap:8px;}
+.up-rg-mail span{font-size:13.5px;font-weight:700;white-space:nowrap;}
 .up-hint{font-size:12px;color:var(--text-dim);text-align:center;line-height:1.5;}
 .up-gaprofile{align-items:center;}
 .up-ga-av{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;color:#fff;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);}
@@ -936,6 +938,7 @@ body.tb-mac #power-menu{bottom:72px;}
     <div class="up-title" id="up-title">Bienvenido a OpenG</div>
     <div class="up-choice" id="up-choice">
       <button class="up-opt" id="up-opt-ga" type="button"><span class="up-opt-ic">G</span><span><b>Iniciar sesión con Cuenta Ga Corporation</b><small>Recupera tu perfil, tu escritorio y tus apps</small></span></button>
+      <button class="up-opt" id="up-opt-reg" type="button"><span class="up-opt-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></span><span><b>Crear cuenta Ga Corporation</b><small>Tu cuenta y tu correo @gacorp.com a la vez</small></span></button>
       <button class="up-opt" id="up-opt-local" type="button"><span class="up-opt-ic alt">👤</span><span><b>Continuar sin cuenta</b><small>Crea un perfil solo con tu nombre</small></span></button>
     </div>
     <div class="up-gaform" id="up-gaform" style="display:none;">
@@ -943,7 +946,17 @@ body.tb-mac #power-menu{bottom:72px;}
       <input id="up-ga-pass" type="password" placeholder="Contraseña" autocomplete="current-password">
       <div class="err" id="up-ga-err"></div>
       <div class="up-row"><button class="btn-primary up-ghost" id="up-ga-back" type="button">Volver</button><button class="btn-primary" id="up-ga-btn" type="button">Iniciar sesión</button></div>
-      <div class="up-hint">¿No tienes cuenta? Continúa sin cuenta y créala después en Ajustes &gt; Usuario (con Discord).</div>
+      <div class="up-hint">¿No tienes cuenta? Vuelve y pulsa "Crear cuenta Ga Corporation".</div>
+    </div>
+    <div class="up-gaform" id="up-regform" style="display:none;">
+      <input id="up-rg-name" placeholder="Nombre (opcional)" maxlength="40">
+      <input id="up-rg-user" placeholder="Nombre de usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20">
+      <input id="up-rg-pass" type="password" placeholder="Contraseña" autocomplete="new-password">
+      <input id="up-rg-pass2" type="password" placeholder="Repite la contraseña" autocomplete="new-password">
+      <div class="up-rg-mail"><input id="up-rg-mail" placeholder="nombre del correo" autocapitalize="none" spellcheck="false" maxlength="30"><span>@gacorp.com</span></div>
+      <div class="err" id="up-rg-err"></div>
+      <div class="up-row"><button class="btn-primary up-ghost" id="up-rg-back" type="button">Volver</button><button class="btn-primary" id="up-rg-btn" type="button">Crear cuenta</button></div>
+      <div class="up-hint">Podrás entrar con tu usuario o con tu correo. Si prefieres crearla con Gmail, Outlook o Discord, continúa sin cuenta y créala en Ajustes &gt; Usuario.</div>
     </div>
     <div class="up-gaprofile" id="up-gaprofile" style="display:none;">
       <div class="up-ga-av" id="up-ga-av"></div>
@@ -1911,11 +1924,35 @@ document.getElementById('up-photo-input').addEventListener('change', async (e) =
 /* ---- primer inicio: con Cuenta Ga Corporation o sin cuenta ---- */
 (function(){
   const $u = id => document.getElementById(id);
-  const views = { choice:'up-choice', ga:'up-gaform', prof:'up-gaprofile', local:'up-newform' };
-  const titles = { choice:'Bienvenido a OpenG', ga:'Cuenta Ga Corporation', prof:'¿Eres tú?', local:'Configura tu perfil' };
+  const views = { choice:'up-choice', ga:'up-gaform', reg:'up-regform', prof:'up-gaprofile', local:'up-newform' };
+  const titles = { choice:'Bienvenido a OpenG', ga:'Cuenta Ga Corporation', reg:'Crear cuenta Ga Corporation', prof:'¿Eres tú?', local:'Configura tu perfil' };
   function show(v){ Object.entries(views).forEach(([k, id]) => $u(id).style.display = k === v ? 'flex' : 'none'); $u('up-title').textContent = titles[v]; }
   let found = null;
   $u('up-opt-ga').onclick = () => { show('ga'); $u('up-ga-err').textContent = ''; setTimeout(() => $u('up-ga-user').focus(), 50); };
+  /* crear cuenta Ga Corporation (con su correo @gacorp.com) desde la primera pantalla */
+  $u('up-opt-reg').onclick = () => { show('reg'); $u('up-rg-err').textContent = ''; setTimeout(() => $u('up-rg-user').focus(), 50); };
+  $u('up-rg-back').onclick = () => show('choice');
+  $u('up-rg-user').addEventListener('input', () => { if(!$u('up-rg-mail').dataset.touched) $u('up-rg-mail').value = $u('up-rg-user').value.toLowerCase().replace(/[^a-z0-9._-]/g, ''); });
+  $u('up-rg-mail').addEventListener('input', () => { const m = $u('up-rg-mail'); m.dataset.touched = 1; m.value = m.value.toLowerCase().replace(/@.*$/, '').replace(/[^a-z0-9._-]/g, ''); });
+  $u('up-rg-btn').onclick = async () => {
+    const err = $u('up-rg-err'), btn = $u('up-rg-btn');
+    const name = $u('up-rg-name').value.trim(), user = $u('up-rg-user').value.trim(), pass = $u('up-rg-pass').value, mail = $u('up-rg-mail').value;
+    err.textContent = '';
+    if(!user || !pass){ err.textContent = 'Escribe el usuario y la contraseña.'; return; }
+    if(!/^[A-Za-z0-9_]{3,20}$/.test(user)){ err.textContent = gaErrText('INVALID_USERNAME'); return; }
+    if(pass.length < 4){ err.textContent = gaErrText('PASSWORD_TOO_SHORT'); return; }
+    if(pass !== $u('up-rg-pass2').value){ err.textContent = 'Las contraseñas no coinciden.'; return; }
+    if(mail.length < 3){ err.textContent = 'Elige el nombre de tu correo (mínimo 3 letras o números).'; return; }
+    if(!_supabaseClient){ err.textContent = 'Sin conexión con el servidor'; return; }
+    btn.disabled = true; btn.textContent = 'Creando…';
+    const { data: id, error } = await _supabaseClient.rpc('ga_register_mail', { p_user: user, p_pass: pass, p_name: name || null, p_mail: mail });
+    if(error){ btn.disabled = false; btn.textContent = 'Crear cuenta'; err.textContent = gaErrText(error.message); return; }
+    try{ gaSvcLogin(user, pass); }catch(e){}
+    btn.disabled = false; btn.textContent = 'Crear cuenta';
+    found = { id, username: user.toLowerCase(), name: name || user, photo: null };
+    $u('up-rg-pass').value = $u('up-rg-pass2').value = '';
+    $u('up-gp-go').onclick();
+  };
   $u('up-opt-local').onclick = () => { show('local'); setTimeout(() => $u('up-name-input').focus(), 50); };
   $u('up-ga-back').onclick = $u('up-local-back').onclick = $u('up-gp-back').onclick = () => { found = null; $u('up-ga-pass').value = ''; show('choice'); };
   async function gaLogin(){
@@ -4402,7 +4439,7 @@ function initTerminal(win){
   let token = ss.get(TK), os = ss.get('ga_admin_os'), area = ss.get('ga_admin_area'), app = ss.get('ga_admin_app'), role = ss.get('ga_admin_role') || 'full';
   let myApps = []; try{ myApps = JSON.parse(ss.get('ga_admin_apps') || '[]') || []; }catch(e){}
   const isPc = () => role === 'paleocraft', isApps = () => role === 'apps', isOwner = () => role === 'full';
-  const ROLEN = { full:'Admin principal', admin:'Admin Admin', apps:'Admin apps', paleocraft:'Admin de Paleocraft' };
+  const ROLEN = { full:'Admin principal', total:'Admin total', admin:'Admin total', apps:'Admin apps', paleocraft:'Admin de Paleocraft' };
   const OSN = { openg:'OpenG', gos:'Graphical OS' };
   const APPN = { chat:'Chat', gbank:'G Bank', gabot:'GaBot', notas:'Notas', paleocraft:'Paleocraft', zonacero:'Zona Cero', llamadas:'Llamadas', gamail:'GaMail', gaelix:'Gaelix' };
   const myAppKeys = () => isApps() ? Object.keys(APPN).filter(k => myApps.includes(k)) : Object.keys(APPN);
@@ -4418,7 +4455,7 @@ function initTerminal(win){
     INSUFFICIENT_FUNDS:'Esa tarjeta no tiene saldo suficiente.', NO_SERVICE_ACCOUNT:'No existe la cuenta de servicio 900000001.', ES_LA_CUENTA_DE_SERVICIO:'Esa es la cuenta de servicio: no se toca.',
     BAD_AMOUNT:'Cantidad no válida.', SIN_APPS:'Esa cuenta no tiene apps guardadas en este sistema.', MISMA_CUENTA:'Una cuenta no puede ser amiga de sí misma.',
     CLAVE_CORTA:'La contraseña nueva tiene que tener al menos 4 caracteres.', NO_SE_PUDO_CAMBIAR:'No se pudo cambiar: el formato de contraseña no es compatible.',
-    CODIGO_MIN_8:'El código tiene que tener al menos 8 caracteres.', ELIGE_APPS:'Elige al menos una app.', SIN_PERMISO:'No tienes permiso para esa app.', SOLO_ADMIN_PRINCIPAL:'Eso solo lo puede hacer el admin principal.', ES_EL_ADMIN_PRINCIPAL:'Esa cuenta es el admin principal.', NO_ES_ADMIN:'Esa cuenta no es admin.', 'admin_staff_':'Falta ejecutar admins_compartidos.sql en Supabase.', 'admin_dedupe_profiles':'Falta ejecutar usuario_unico_y_sesiones.sql en Supabase.', 'admin_glx_':'Falta ejecutar gaelix.sql en Supabase.', GLX_NO_USER:'Ese usuario no tiene cuenta de Gaelix.', GLX_NO_POST:'No existe esa publicación.', GLX_BAD_LEVEL:'El tipo tiene que ser leve o grave.',
+    CODIGO_MIN_8:'El código tiene que tener al menos 8 caracteres.', ELIGE_APPS:'Elige al menos una app.', SIN_PERMISO:'No tienes permiso para esa app.', SOLO_ADMIN_PRINCIPAL:'Eso solo lo pueden hacer admin_gael y GaelRR2014.', ES_EL_ADMIN_PRINCIPAL:'Esa cuenta es dueña (admin_gael o GaelRR2014). No se le puede cambiar el admin.', NO_ES_ADMIN:'Esa cuenta no es admin.', 'admin_staff_':'Falta ejecutar admins_compartidos.sql en Supabase.', 'admin_dedupe_profiles':'Falta ejecutar usuario_unico_y_sesiones.sql en Supabase.', 'admin_glx_':'Falta ejecutar gaelix.sql en Supabase.', GLX_NO_USER:'Ese usuario no tiene cuenta de Gaelix.', GLX_NO_POST:'No existe esa publicación.', GLX_BAD_LEVEL:'El tipo tiene que ser leve o grave.',
     CODIGO_CORTO:'El código nuevo tiene que tener al menos 10 caracteres.', 'admin_pc_':'Falta ejecutar paleocraft_online.sql en Supabase.', 'admin_gp_':'Falta ejecutar terminal_llamadas_gamail.sql en Supabase.', 'admin_gm_':'Falta ejecutar terminal_llamadas_gamail.sql en Supabase.', 'admin_change_code':'Falta ejecutar admin_cambiar_codigo.sql en Supabase.',
     MOTIVO_CORTO:'Escribe un motivo de verdad (mínimo 15 letras).', LIMITE_NOTAS:'Límite de 5 revisiones de notas al día alcanzado.',
     'admin_purge':'Falta ejecutar terminal_v2_gtransfer.sql en Supabase.', NO_BALANCE_COLUMN:'La tabla accounts no tiene columna balance.',
@@ -4426,13 +4463,31 @@ function initTerminal(win){
     'admin_chat_messages':'Falta ejecutar chat_sin_cuenta.sql en Supabase.', 'admin_chat_conversations':'Falta ejecutar chat_sin_cuenta.sql en Supabase.',
     'admin_set_webhook':'Falta ejecutar worktm_y_avisos.sql en Supabase.', 'admin_test_webhook':'Falta ejecutar worktm_y_avisos.sql en Supabase.',
     'admin_zc_':'Falta ejecutar zona_cero.sql en Supabase.', BAD_WEAPON:'El arma tiene que ser un número del 2 al 100.',
+    NECESITA_APROBACION:'Esto lo tienen que aprobar admin_gael o GaelRR2014 en el monitor.', RECHAZADO_DUENO:'Los dueños lo han rechazado. No se ha hecho nada.', SIN_RESPUESTA_DUENO:'Nadie lo ha aprobado a tiempo. No se ha hecho nada.',
     PENDIENTE_APROB:'Este cambio está EN ESPERA. No se ha hecho todavía: apruébalo en Discord o escribe: confirmar', SIN_CODIGO_CONFIRMAR:'Todavía no hay código para confirmar.', NO_EXISTE:'No existe ese número.',
     'admin_mod_':'Falta ejecutar moderacion_admins.sql en Supabase.',
     'Could not find the function':'Falta ejecutar el último archivo SQL en Supabase.' };
   const emsg = e => { const m = (e && e.message) || String(e); for(const k in ERR) if(m.includes(k)) return ERR[k].endsWith(': ') ? ERR[k] + m.replace(/^.*BAD_GA_LOGIN:\s*/, '') : ERR[k]; return 'Error: ' + m; };
   const MOD_POWER = ['admin_reset_all', 'admin_delete_all_users', 'admin_staff_set', 'admin_staff_remove', 'admin_pc_admin_set', 'admin_pc_admin_remove', 'admin_change_code'];
+  const TOTAL_GATE = ['admin_delete_ga', 'admin_delete_card', 'admin_reset_all', 'admin_delete_all_users'];
   async function call(fn, p){
     if(!_supabaseClient) throw new Error('Sin conexión con Supabase');
+    if(role === 'total' && TOTAL_GATE.includes(fn)){
+      const q = await _supabaseClient.rpc('admin_total_request', { p_token: token, p_fn: fn, p_args: p || {} });
+      if(q.error) throw q.error;
+      if(q.data && q.data.need){
+        dim('Esto lo tienen que aprobar admin_gael o GaelRR2014 en el monitor (petición #' + q.data.id + '). Esperando… (escribe nada más, se hará solo)');
+        let st = 'pendiente';
+        for(let i = 0; i < 400 && st === 'pendiente'; i++){
+          await new Promise(r => setTimeout(r, 3000));
+          const r2 = await _supabaseClient.rpc('admin_total_status', { p_token: token, p_id: q.data.id });
+          if(r2.error) throw r2.error;
+          st = r2.data || 'pendiente';
+        }
+        if(st !== 'aprobado') throw new Error(st === 'rechazado' ? 'RECHAZADO_DUENO' : 'SIN_RESPUESTA_DUENO');
+        dim('Aprobado. Haciéndolo…');
+      }
+    }
     const { data, error } = await _supabaseClient.rpc(fn, Object.assign({ p_token: token }, p || {}));
     if(error){ if(/NO_AUTH/.test(error.message) && fn !== 'admin_login' && fn !== 'admin_pc_login') setToken(null); throw error; }
     if(MOD_POWER.includes(fn)){
@@ -4443,7 +4498,7 @@ function initTerminal(win){
   }
   function setToken(t, r, ap){ token = t; ss.set(TK, t); role = t ? (r || role || 'full') : 'full'; ss.set('ga_admin_role', t ? role : null); myApps = t ? (ap || myApps || []) : []; ss.set('ga_admin_apps', t ? JSON.stringify(myApps) : null); if(!t){ setNav(null, null, null); } paintPrompt(); }
   function setNav(o, a, p){ os = o; area = a; app = p; ss.set('ga_admin_os', o); ss.set('ga_admin_area', a); ss.set('ga_admin_app', p); paintPrompt(); }
-  const where = () => !token ? 'invitado@ga:~$' : isPc() ? 'admin-paleocraft:~#' : (isApps() ? 'admin-apps@' : role === 'admin' ? 'admin2@' : 'admin@') + (os || 'ga') + (area === 'sistema' ? '/sistema' : app ? '/' + app : '') + ':~#';
+  const where = () => !token ? 'invitado@ga:~$' : isPc() ? 'admin-paleocraft:~#' : (isApps() ? 'admin-apps@' : (role === 'admin' || role === 'total') ? 'admin-total@' : 'admin@') + (os || 'ga') + (area === 'sistema' ? '/sistema' : app ? '/' + app : '') + ':~#';
 
   /* ---------- menús ---------- */
   const fmtNum = n => { n = String(n || ''); return n.length === 9 ? n.slice(0, 3) + ' ' + n.slice(3, 6) + ' ' + n.slice(6) : n; };
@@ -4522,7 +4577,7 @@ function initTerminal(win){
       ['limpiar-usuarios', 'Dejar un solo usuario por cuenta Ga (borra los repetidos)', [], 'openg'],
       ['borrar-usuario', 'Eliminar un usuario (perfil) de OpenG', [['p', 'id del usuario']], 'openg'],
       ['admins', 'Ver los admins y qué puede hacer cada uno', [], null, null, 'own'],
-      ['dar-admin', 'Dar admin: Admin Admin (todo) o Admin apps (solo las apps que elijas)', [[U, 'cuenta Ga']], null, null, 'own'],
+      ['dar-admin', 'Dar admin: Admin total (todo) o Admin apps (solo las apps que elijas)', [[U, 'cuenta Ga']], null, null, 'own'],
       ['borrar-admin', 'Quitar el admin a una cuenta', [['A', 'admin a quitar']], null, null, 'own'],
       ['cambiar-codigo-admin', 'Cambiar tu código de admin', [], null, null, 'own'],
       ['admin-paleocraft', 'Crear, cambiar o quitar admins solo de Paleocraft', [], null, null, 'own'],
@@ -4614,7 +4669,7 @@ function initTerminal(win){
   function showMenu(){
     if(!token){ dim('Escribe: login'); return; }
     if(isPc()){ head('Admin de Paleocraft'); table(menu(), [['Comando', m => m[0] + (m[2].length ? ' ' + m[2].map(a => '<' + a[1] + '>').join(' ') : '')], ['Qué hace', m => m[1]]]); dim('Solo puedes usar estos comandos de Paleocraft.'); return; }
-    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG o Graphical OS'); if(isOwner()){ dim('Admins: admin admin > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: confirmar · alertas · aprobar N · rechazar N · baneos · desbanear N'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
+    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG o Graphical OS'); if(isOwner()){ dim('Admins: admin total > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: confirmar · alertas · aprobar N · rechazar N · baneos · desbanear N'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
     if(!area){ head(OSN[os] + ': ¿qué quieres controlar?'); dim('Aplicaciones (Chat, G Bank, GaBot, Notas, Paleocraft, Zona Cero) o Sistema (cuentas, usuarios, apps, contraseñas)'); return; }
     if(area === 'apps' && !app){ head(OSN[os] + ' · Aplicaciones'); dim(isApps() ? 'Elige una de tus apps: ' + myAppKeys().map(k => APPN[k]).join(', ') : 'Elige una app.'); return; }
     head(OSN[os] + ' · ' + (area === 'sistema' ? 'Sistema' : APPN[app]));
@@ -4806,8 +4861,8 @@ function initTerminal(win){
         await call('admin_pc_admin_set', { p_user: u, p_code: c1 }); ok(u + ' ya es admin de Paleocraft. Entra en esta terminal con login, su usuario Ga, su contraseña y ese código.'); return; }
       case 'sistema:admins': return listAdmins();
       case 'sistema:dar-admin': {
-        const t = String(await prompt('tipo de admin:', false, ['Admin Admin', 'Admin apps', 'cancelar'])).trim().toLowerCase();
-        if(t === 'admin admin') return giveAdmin(v[0], 'admin');
+        const t = String(await prompt('tipo de admin:', false, ['Admin total', 'Admin apps', 'cancelar'])).trim().toLowerCase();
+        if(t === 'admin total' || t === 'admin admin') return giveAdmin(v[0], 'total');
         if(t === 'admin apps') return giveAdmin(v[0], 'apps');
         dim('Cancelado.'); return; }
       case 'sistema:borrar-admin': return removeAdmin(v[0]);
@@ -4864,9 +4919,9 @@ function initTerminal(win){
     ok(r);
   }
   async function listAdmins(){
-    const d = await call('admin_staff_list'), KN = { admin:'Admin Admin', apps:'Admin apps', paleocraft:'Admin de Paleocraft' };
-    table([{ user:d.main, kind:'principal', apps:[] }].concat(d.staff || []), [['Usuario', r => r.user], ['Tipo', r => r.kind === 'principal' ? 'Admin principal' : KN[r.kind] || r.kind], ['Puede administrar', r => r.kind === 'principal' ? 'Todo' : r.kind === 'admin' ? 'Todo menos dar o quitar admins, cambiar tu código y reiniciar todo' : (r.apps || []).map(k => APPN[k] || k).join(', ')]]);
-    dim('Dar: admin admin > usuario · admin apps > usuario > chat, gbank · Quitar: borrar admin > usuario');
+    const d = await call('admin_staff_list'), KN = { total:'Admin total', admin:'Admin total', apps:'Admin apps', paleocraft:'Admin de Paleocraft' };
+    table([{ user:d.main, kind:'principal', apps:[] }].concat(d.staff || []), [['Usuario', r => r.user], ['Tipo', r => r.kind === 'principal' || r.user === 'gaelrr2014' ? 'Dueño' : KN[r.kind] || r.kind], ['Puede administrar', r => r.kind === 'principal' || r.user === 'gaelrr2014' ? 'Todo, y dar o quitar admins' : (r.kind === 'admin' || r.kind === 'total') ? 'Todo menos dar o quitar admins. Lo peligroso lo aprueban los dueños en el monitor' : (r.apps || []).map(k => APPN[k] || k).join(', ')]]);
+    dim('Dar: admin total > usuario · admin apps > usuario > chat, gbank · Quitar: borrar admin > usuario');
   }
   async function giveAdmin(u, kind, appsTxt){
     u = String(u || '').trim(); if(!u){ bad('Falta el usuario.'); return; }
@@ -4886,11 +4941,11 @@ function initTerminal(win){
       }
       if(!list.length){ bad(ERR.ELIGE_APPS); return; }
     }
-    dim(kind === 'admin' ? u + ' será Admin Admin: podrá usar toda la terminal menos dar o quitar admins, cambiar tu código y reiniciar todo.' : u + ' será Admin apps de: ' + list.map(k => APPN[k]).join(', ') + '.');
+    dim(kind === 'total' ? u + ' será Admin total: podrá usar toda la terminal menos dar o quitar admins. Lo peligroso (borrar cuentas Ga, tarjetas con dinero o todo) tendréis que aprobarlo admin_gael o GaelRR2014 en el monitor.' : u + ' será Admin apps de: ' + list.map(k => APPN[k]).join(', ') + '.');
     const c1 = String(await prompt('código de admin para ' + u + ' (mínimo 8):', true, ['cancelar'])).trim(); if(!c1 || c1 === 'cancelar'){ dim('Cancelado.'); return; }
     const c2 = String(await prompt('repite el código:', true, ['cancelar'])).trim(); if(c1 !== c2){ bad('No coinciden.'); return; }
     await call('admin_staff_set', { p_user: u, p_kind: kind, p_apps: list, p_code: c1 }); delete cache.A;
-    ok(u + ' ya es ' + (kind === 'admin' ? 'Admin Admin' : 'Admin apps (' + list.map(k => APPN[k]).join(', ') + ')') + '. Entra en esta terminal con login, su usuario Ga, su contraseña y ese código.');
+    ok(u + ' ya es ' + (kind === 'total' ? 'Admin total' : 'Admin apps (' + list.map(k => APPN[k]).join(', ') + ')') + '. Entra en esta terminal con login, su usuario Ga, su contraseña y ese código.');
   }
   async function removeAdmin(u){
     u = String(u || '').trim(); if(!u){ bad('Falta el usuario.'); return; }
@@ -4936,11 +4991,11 @@ function initTerminal(win){
       if(cmd === 'inicio'){ setNav(null, null, null); showMenu(); return; }
       if(cmd === 'atrás' || cmd === 'atras' || cmd === '..'){ back(); return; }
       let mm;
-      if((mm = line.match(/^admin\s+admin\s*>\s*(\S+)\s*$/i)) || (mm = line.match(/^admin\s+apps\s*>\s*([^>\s]+)\s*(?:>\s*(.+))?$/i)) || (mm = line.match(/^borrar\s+admin\s*>\s*(\S+)\s*$/i)) || /^admins$/i.test(line)){
+      if((mm = line.match(/^admin\s+(?:admin|total)\s*>\s*(\S+)\s*$/i)) || (mm = line.match(/^admin\s+apps\s*>\s*([^>\s]+)\s*(?:>\s*(.+))?$/i)) || (mm = line.match(/^borrar\s+admin\s*>\s*(\S+)\s*$/i)) || /^admins$/i.test(line)){
         if(!isOwner()){ bad(ERR.SOLO_ADMIN_PRINCIPAL); return; }
         if(/^admins$/i.test(line)) return await listAdmins();
         if(/^borrar/i.test(line)) return await removeAdmin(mm[1]);
-        if(/^admin\s+admin/i.test(line)) return await giveAdmin(mm[1], 'admin');
+        if(/^admin\s+(admin|total)/i.test(line)) return await giveAdmin(mm[1], 'total');
         return await giveAdmin(mm[1], 'apps', mm[2]);
       }
       if(/^(alertas|baneos)$/i.test(line) || /^(aprobar|rechazar|desbanear)\s+#?\d+$/i.test(line)){
@@ -4948,7 +5003,7 @@ function initTerminal(win){
         return await modCmd(cmd, parseInt(String(a[0] || '').replace('#', ''), 10));
       }
       if(/^(aprobar|rechazar|desbanear)$/i.test(line)){ bad('Escríbelo con el número. Ejemplo: ' + cmd + ' 12'); return; }
-      if(/^(admin\s+(admin|apps)|borrar\s+admin)\b/i.test(line)){ bad('Escríbelo así: admin admin > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario'); return; }
+      if(/^(admin\s+(admin|total|apps)|borrar\s+admin)\b/i.test(line)){ bad('Escríbelo así: admin total > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario'); return; }
       if(!os){
         const v = /^(1|openg)$/.test(cmd) ? 'openg' : /^(2|gos|graphical)$/.test(cmd) ? 'gos' : null;
         if(!v){ bad('Elige OpenG o Graphical OS.'); return; }

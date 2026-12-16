@@ -16,6 +16,15 @@ Formato:
 - Mantenimiento: la cuenta **GaelRR2014** también puede entrar con el mantenimiento encendido (ve el aviso naranja). Nueva tabla `ga_maint_allow` y `ga_maint_status` cambiada (SQL ya en Supabase).
 - Subido.
 
+## 2026-12-16 (noche, 6) · Cuenta de casa
+- OpenG: en la primera pantalla hay una opción nueva, "Crear cuenta Ga Corporation" (cuenta + correo @gacorp.com con `ga_register_mail`; después entra igual que al iniciar sesión).
+- Admins:
+  - **Dueños**: `admin_gael` (admin principal) y `gaelrr2014` (función `admin_owners()`). Los dos entran con el rol `full`, son los únicos que pueden dar o quitar admin, ven el monitor y aprueban.
+  - "Admin Admin" ahora se llama **Admin total** (tipo `total` en `admin_staff`): puede hacer todo menos dar o quitar admins y las alertas de seguridad. Terminal: `admin total > usuario`.
+  - **Admin apps** sigue igual: `admin apps > usuario > chat, gbank`.
+  - Lo peligroso de un Admin total (borrar una cuenta Ga, borrar una tarjeta con dinero, reiniciar todo, borrar todos los usuarios) se pide con `admin_total_request`. Los dueños lo aceptan o rechazan en el monitor (sección "Aprobaciones de Admin total", `admin_total_list` y `admin_total_decide`) y les llega una notificación. Al aprobarlo, la terminal del Admin total lo hace sola. En el servidor lo vigila `admin_total_gate`.
+- Subido.
+
 ## 2026-12-16 (noche, 4) · Cuenta de casa
 - **Pantalla de mantenimiento nueva** con el diseño de Gael (logo de Ga Corporation, "FUERA DE SERVICIO", engranaje y barra). Sale encima de OpenG, Graphical OS y Futurepad en su misma dirección (no cambia la URL).
   - En pantallas estrechas se pone en vertical.
