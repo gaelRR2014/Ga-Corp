@@ -57,6 +57,7 @@ function paintBattery(){
 window.gaDndOn=()=>!!cfg.dnd;
 function syncDnd(){try{window.GaAndroid&&GaAndroid.setDnd&&GaAndroid.setDnd(!!cfg.dnd)}catch(e){}}
 function paintToggles(){
+  try{window.gaSimOffline&&gaSimOffline(cfg.wifi===false||!!cfg.air)}catch(e){}
   syncDnd();
   document.querySelectorAll('[data-tg]').forEach(b=>{const k=b.dataset.tg;b.classList.toggle('on',k==='dark'?cfg.theme==='dark':!!cfg[k])});
   const w=$('#sbw');if(w)w.innerHTML=cfg.air?FI.air:(cfg.wifi?FI.wifi:'');
@@ -67,7 +68,7 @@ async function setRot(on){
 addEventListener('click',e=>{
   const b=e.target.closest('[data-tg]');if(!b||(typeof editing!=='undefined'&&editing)||(b.closest('#cc')&&$('#cc').classList.contains('ed')))return;e.stopPropagation();
   const k=b.dataset.tg;if(k==='dark')cfg.theme=cfg.theme==='dark'?'light':'dark';else cfg[k]=!cfg[k];
-  if(k==='air'&&cfg.air){cfg.wifi=false;cfg.bt=false}
+  if(k==='air'&&cfg.air){cfg.wifi=false;cfg.bt=false};try{window.gaSimOffline&&gaSimOffline(cfg.wifi===false||!!cfg.air)}catch(e){}
   if(k==='rot')setRot(cfg.rot);
   if(k==='dnd'){syncDnd();notify('No molestar',cfg.dnd?'Activado: los avisos llegan sin sonido':'Desactivado')}
   apply();save();
@@ -230,6 +231,8 @@ $('#sbr').onclick=()=>cc(!$('#cc').classList.contains('open'));
 let tpS=null;
 addEventListener('pointerdown',e=>{tpS=e.clientY<38?{x:e.clientX,y:e.clientY}:null},true);
 addEventListener('pointerup',e=>{if(tpS&&e.clientY-tpS.y>36){if(tpS.x<innerWidth/2)ncp(true);else cc(true)}tpS=null},true);
+/* se abre en cuanto el dedo baja un poco, sin esperar a soltar */
+addEventListener('pointermove',e=>{if(tpS&&e.clientY-tpS.y>22){const l=tpS.x<innerWidth/2;tpS=null;if(l)ncp(true);else cc(true)}},true);
 /* deslizar hacia arriba sobre el panel lo cierra (no mientras se edita) */
 ['#cc','#ncp'].forEach(q=>{let y0=null;$(q).addEventListener('pointerdown',e=>{if(!e.target.closest('.c-sl')&&!ccEd())y0=e.clientY});$(q).addEventListener('pointerup',e=>{if(y0!=null&&y0-e.clientY>50&&!ccEd()){cc(false);ncp(false)}y0=null})});
 $('#ncclr').onclick=()=>{NT.length=0;renderNT();$('#bn').classList.remove('on')};

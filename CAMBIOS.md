@@ -11,6 +11,19 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-17 (tarde) · Cuenta de casa
+- Admin: la sesión de la Terminal (OpenG) y de la app **Administrar** (GOS/FP) se guarda en el dispositivo (`localStorage`, `ga_admin_exp`) y dura **2 horas**, aunque recargues o cierres. En Supabase, `admin_login` y `admin_pc_login` ahora dan 2 h. OJO: Administrar lo he cambiado directamente en `SRC.administrar` (no está `admin_build.py` en el repositorio).
+- Centro de control (GOS y FP): abre en cuanto el dedo baja un poco (sin esperar a soltar). La animación es más rápida (0,24 s y casillas sin desenfoque).
+- Chat: **apodos**. En la ficha del amigo hay un campo "Apodo" (`chat_set_nick`, tabla `ga_nicknames`). En las listas sale el apodo y debajo el @usuario. En Llamadas, si no tienes a esa persona en Contactos, sale su apodo (historial, bloqueados, marcar número y llamada entrante: `gp_nick_of`, `gp_nicks`).
+- Bloqueo (GOS y FP): las teclas del PIN se marcan al instante al tocarlas y al deslizar el dedo por encima (cuenta la tecla al entrar en ella).
+- Wi-Fi del centro de control (los tres sistemas): al quitarlo, el sistema se queda **sin conexión de verdad** (`gaSimOffline` en `offline_snip.js`). `navigator.onLine` da false, se bloquean las peticiones a fuera, sale el aviso y las apps que necesitan internet no se abren.
+- Bugs:
+  - Chat en OpenG maximizado: al escribir, toda la pantalla subía, la lista de la izquierda quedaba en negro y no se podía subir en los mensajes. Arreglado con `min-height:0` y `focus({preventScroll:true})`.
+  - Visor de fotos del Chat: botón de cerrar y Esc.
+  - Work TM: con la sesión de G Bank leía mal la tarjeta (`{accountId:...}`), así que las misiones salían "Fallada" y no cobraban. Arreglado. Borrados los intentos malos para que se puedan repetir hoy.
+- SQL: `apodos` y `admin_2h` (ya en Supabase).
+- Subido.
+
 ## 2026-12-17 · Cuenta de casa
 - Juego nuevo **Tumba de Sekhmet** (`sekhmet.html` + `sekhmet-logo.png`, plataformas y acertijos en una pirámide). Está en la Ga Store de los tres sistemas, en Juegos (no viene instalado).
 - Revisado lo de la cuenta del insti (app Administrar, subida por Gael desde GitHub): no ha borrado nada. Falta en el repositorio `herramientas/comun/admin_build.py`.

@@ -1,3 +1,21 @@
+/* ===== quitar el Wi-Fi en el centro de control = sin conexión de verdad ===== */
+(function(){
+  const pd=Object.getOwnPropertyDescriptor(Navigator.prototype,'onLine');
+  const real=()=>{try{return pd&&pd.get?pd.get.call(navigator):true}catch(e){return true}};
+  let sim=false;try{sim=localStorage.getItem('ga_sim_off')==='1'}catch(e){}
+  try{Object.defineProperty(Navigator.prototype,'onLine',{configurable:true,enumerable:true,get(){return real()&&!sim}})}catch(e){try{Object.defineProperty(navigator,'onLine',{configurable:true,get(){return real()&&!sim}})}catch(x){}}
+  const block=u=>{try{const x=new URL(u,location.href);return x.origin!==location.origin}catch(e){return true}};
+  const of=window.fetch&&window.fetch.bind(window);
+  if(of)window.fetch=function(u,o){if(sim){const url=typeof u==='string'?u:(u&&u.url)||'';if(block(url))return Promise.reject(new TypeError('Failed to fetch'))}return of(u,o)};
+  const OWS=window.WebSocket;
+  if(OWS){const W=function(u,p){if(sim)throw new DOMException('Sin conexión','NetworkError');return p===undefined?new OWS(u):new OWS(u,p)};W.prototype=OWS.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(k=>W[k]=OWS[k]);window.WebSocket=W}
+  const oo=XMLHttpRequest.prototype.open,os=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open=function(m,u){this._gaU=u;return oo.apply(this,arguments)};
+  XMLHttpRequest.prototype.send=function(){if(sim&&block(this._gaU||'')){const x=this;setTimeout(()=>{try{x.dispatchEvent(new Event('error'))}catch(e){}},0);return}return os.apply(this,arguments)};
+  window.gaSimOff=()=>sim;
+  window.gaSimOffline=function(off){off=!!off;if(off===sim)return;sim=off;try{off?localStorage.setItem('ga_sim_off','1'):localStorage.removeItem('ga_sim_off')}catch(e){}
+    try{dispatchEvent(new Event(off?'offline':'online'))}catch(e){}};
+})();
 /* ===== sin conexión: aviso arriba y apps que necesitan internet ===== */
 (function(){
   const NET=new Set(['browser','weather','gbank','chat','gabot','zaplink','gastore','store','gtransfer','llamadas','gamail','codeup','futurerush','aimusic','gaelix','camara','remotedesktop','worktm','monitor','zonacero','noticias']);
@@ -22,7 +40,7 @@
   addEventListener('offline',upd);setTimeout(upd,1500);
   window.gaNoNet=name=>{
     const d=document.createElement('div');d.id='gaoffd';
-    d.innerHTML='<div><i>'+IC+'</i><b>Sin conexión</b><p>'+String(name||'Esta app').replace(/[<>&]/g,'')+' necesita internet.</p><small>Sin internet puedes usar Geo Rush, Paleocraft, Notas, Calculadora, Reloj, Calendario, la galería, los archivos y los ajustes.</small><button>Vale</button></div>';
+    d.innerHTML='<div><i>'+IC+'</i><b>Sin conexión</b><p>'+String(name||'Esta app').replace(/[<>&]/g,'')+' necesita internet.</p><small>Si es por el Wi-Fi, vuelve a activarlo en el centro de control. Sin internet puedes usar Geo Rush, Paleocraft, Notas, Calculadora, Reloj, Calendario, la galería, los archivos y los ajustes.</small><button>Vale</button></div>';
     d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove()};document.body.appendChild(d);
   };
 })();

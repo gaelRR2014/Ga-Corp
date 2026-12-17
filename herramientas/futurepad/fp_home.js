@@ -487,6 +487,7 @@ function updClk(){
 window.gaDndOn=()=>!!cfg.dnd;
 function syncDnd(){try{window.GaAndroid&&GaAndroid.setDnd&&GaAndroid.setDnd(!!cfg.dnd)}catch(e){}}
 function paintToggles(){
+  try{window.gaSimOffline&&gaSimOffline(cfg.wifi===false||!!cfg.air)}catch(e){}
   syncDnd();
   document.querySelectorAll('[data-tg]').forEach(b=>{const k=b.dataset.tg;b.classList.toggle('on',k==='dark'?cfg.theme==='dark':!!cfg[k])});
   const w=$('#sbw');if(w)w.innerHTML=cfg.air?FI.air:(cfg.wifi?FI.wifi:'');
@@ -497,7 +498,7 @@ async function setRot(on){
 addEventListener('click',e=>{
   const b=e.target.closest('[data-tg]');if(!b||editing||(b.closest('#cc')&&$('#cc').classList.contains('ed')))return;e.stopPropagation();
   const k=b.dataset.tg;if(k==='dark')cfg.theme=cfg.theme==='dark'?'light':'dark';else cfg[k]=!cfg[k];
-  if(k==='air'&&cfg.air){cfg.wifi=false;cfg.bt=false}
+  if(k==='air'&&cfg.air){cfg.wifi=false;cfg.bt=false};try{window.gaSimOffline&&gaSimOffline(cfg.wifi===false||!!cfg.air)}catch(e){}
   if(k==='rot')setRot(cfg.rot);
   if(k==='dnd'){syncDnd();notify('No molestar',cfg.dnd?'Activado: los avisos llegan sin sonido':'Desactivado')}
   apply();save();
