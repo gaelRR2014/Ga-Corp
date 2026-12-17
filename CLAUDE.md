@@ -29,7 +29,7 @@ Este repositorio es de **Gael**. Aquí trabajan **dos cuentas de Claude**: la de
 | `graphicalos.html` | **Graphical OS**, el sistema para móvil. Web: `/gos` |
 | `futurepad.html` | **Futurepad**, el sistema para tablet. Web: `/futurepad` y `/fp`. **Se construye solo, no lo edites a mano** (mira más abajo) |
 | `monitor.html` | Monitor del admin: uso, dinero e interruptor de **mantenimiento** |
-| `gaelix.html`, `gamail.html`, `camara.html`, `noticias.html`, `CodeUP.html`, `Zona_Cero.html` | Webs y apps sueltas |
+| `gaelix.html`, `gamail.html`, `camara.html`, `noticias.html`, `sekhmet.html`, `CodeUP.html`, `Zona_Cero.html` | Webs y apps sueltas |
 | `sw.js` | Service worker: notificaciones push y **modo sin conexión** |
 | `vercel.json` | Rutas de la web |
 | `descargas/` | APKs de OpenG y Graphical OS |

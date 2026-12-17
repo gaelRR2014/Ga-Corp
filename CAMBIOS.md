@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-17 · Cuenta de casa
+- Juego nuevo **Tumba de Sekhmet** (`sekhmet.html` + `sekhmet-logo.png`, plataformas y acertijos en una pirámide). Está en la Ga Store de los tres sistemas, en Juegos (no viene instalado).
+- Revisado lo de la cuenta del insti (app Administrar, subida por Gael desde GitHub): no ha borrado nada. Falta en el repositorio `herramientas/comun/admin_build.py`.
+- Subido.
+
 ## 2026-12-16 · Cuenta del insti
 - App nueva **Administrar** en Graphical OS y Futurepad (no en OpenG): las mismas opciones que la Terminal, en visual, con inicio de sesión de admin.
   - Se genera con `python3 herramientas/comun/admin_build.py` (saca la lógica de la terminal de `openg.html`). Después, construir Futurepad.
