@@ -410,4 +410,15 @@ setTimeout(ping,4000);setInterval(ping,30000);
 document.addEventListener('visibilitychange',function(){document.visibilityState==='visible'?ping():leave()});
 addEventListener('pagehide',leave);
 })();</script>
-</body></html>
+<script>/* descargas dentro de la app de Android: las guarda la propia app */
+if(window.GaAndroid)document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[download]'); if(!a) return; e.preventDefault(); e.stopPropagation();
+  var A=window.GaAndroid, name=a.getAttribute('download')||'archivo';
+  if(!A.saveStart){alert('Actualiza la app para poder descargar archivos.');return}
+  fetch(a.href).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(async function(b){
+    if(!A.saveStart(name,b.type||'application/octet-stream'))throw 0;
+    for(var i=0;i<b.size;i+=196608){var u=await new Promise(function(ok){var f=new FileReader();f.onload=function(){ok(f.result)};f.readAsDataURL(b.slice(i,i+196608))});
+      if(!A.saveChunk(u.slice(u.indexOf(',')+1)))throw 0}
+    if(!A.saveEnd())throw 0; alert('Guardado en Descargas: '+name)
+  }).catch(function(){alert('No se ha podido descargar.')})
+},true);</script></body></html>

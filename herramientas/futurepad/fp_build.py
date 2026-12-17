@@ -114,8 +114,8 @@ i = s.index("SRC.paleocraft='")
 s = s[:i] + "SRC.writeg='" + og_b64('WRITEG_HTML_B64') + "';\nSRC.pdfvisual='" + og_b64('PDFVISUAL_HTML_B64') + "';\n" + s[i:]
 i = s.index('/* apps web (iframes) y puente con Supabase */')
 s = s[:i] + open(HERE+'fp_apps.js').read() + '\n' + open(HERE+'fp_walls.js').read() + '\n' + s[i:]
-R("a.w?webApp(id,w.querySelector('.ab')):B[id](w.querySelector('.ab'));w.className=a.w?'show web':'show';cur=id;",
-  "a.w?webApp(id,w.querySelector('.ab')):B[id](w.querySelector('.ab'));w.className=a.w?'show web':'show';cur=id;fpRecent(id);cc(false);ncp(false);save();")
+R("a.url?urlApp(a,w):a.w?webApp(id,w.querySelector('.ab')):B[id](w.querySelector('.ab'));w.className=a.w||a.url?'show web':'show';cur=id;",
+  "a.url?urlApp(a,w):a.w?webApp(id,w.querySelector('.ab')):B[id](w.querySelector('.ab'));w.className=a.w||a.url?'show web':'show';cur=id;fpRecent(id);cc(false);ncp(false);save();")
 
 # ---------- pantalla de inicio nueva ----------
 cut('/* pantalla de inicio: páginas, dock, cajón de apps, quitar y mover apps */', "$('#dwb').onclick=openDrawer;", open(HERE+'fp_home.js').read())

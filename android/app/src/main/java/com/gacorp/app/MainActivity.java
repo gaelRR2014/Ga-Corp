@@ -109,6 +109,8 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
+                /* las webs que se abren en una ventana se quedan dentro */
+                if (!r.isForMainFrame() && ("https".equals(u.getScheme()) || "http".equals(u.getScheme()))) return false;
                 if ("ga-corporation.vercel.app".equals(u.getHost())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
                 return true;
@@ -283,6 +285,45 @@ public class MainActivity extends Activity {
 
     /** Lo que la web puede pedirle a la app: window.GaAndroid */
     private class Bridge {
+        /* webs de la Ga Store que no se dejan abrir dentro: ventana del navegador dentro de la app (Custom Tab) */
+        @JavascriptInterface public boolean openWeb(String url) {
+            final Uri u;
+            try { u = Uri.parse(url); } catch (Exception e) { return false; }
+            if (u == null || !("https".equals(u.getScheme()) || "http".equals(u.getScheme()))) return false;
+            runOnUiThread(() -> {
+                try { new androidx.browser.customtabs.CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(MainActivity.this, u); }
+                catch (Exception e) { try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {} }
+            });
+            return true;
+        }
+        /* descargas: la web manda el archivo a trozos y se guarda en Descargas */
+        private java.io.OutputStream out;
+        private Uri item;
+
+        @JavascriptInterface public synchronized boolean saveStart(String name, String mime) {
+            try {
+                String n = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                item = null;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, n);
+                    v.put(android.provider.MediaStore.Downloads.MIME_TYPE, mime);
+                    item = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    out = getContentResolver().openOutputStream(item);
+                } else {
+                    java.io.File f = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), n);
+                    out = new java.io.FileOutputStream(f);
+                }
+                return out != null;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public synchronized boolean saveChunk(String b64) {
+            try { out.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)); return true; }
+            catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public synchronized boolean saveEnd() {
+            try { out.close(); out = null; return true; } catch (Exception e) { return false; }
+        }
         @JavascriptInterface public String fcmToken() { return Ga.prefs(MainActivity.this).getString("fcm", ""); }
         @JavascriptInterface public String os() { return BuildConfig.OS_KEY; }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }

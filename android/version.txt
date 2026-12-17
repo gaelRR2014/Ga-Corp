@@ -1,1 +1,1 @@
-1.10 · No molestar: avisos y llamadas sin sonido
+1.11 · Las descargas de GTransfer y GaMail funcionan; las webs se abren en ventana

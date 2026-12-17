@@ -11,6 +11,21 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-17 (tarde 3) · Cuenta de casa
+- Subido lo de la cuenta del insti (venía en un zip porque no pudo subirlo): descargas de GTransfer y GaMail en la APK y webs de la Ga Store en ventana.
+- Mejorado lo de las webs (GOS, FP, OpenG):
+  - Las que no dejan abrirse dentro (Gmail, YouTube, Discord, Outlook, Word, Excel... lista `GA_NOFRAME`) ya no salen en blanco. En la APK se abren en una **Custom Tab** (ventana del navegador dentro de la app, `GaAndroid.openWeb`, dependencia `androidx.browser`). En la web sale un panel con el botón "Abrir".
+  - Google se abre dentro con `?igu=1`.
+  - Solo se aceptan direcciones `http(s)` y se escapan las comillas (las webs se pueden editar).
+  - En FP el "Abrir fuera" va encima de la web (en FP la cabecera está oculta).
+- APK 1.11: la construye GitHub al subir `android/**`.
+- Pendiente (seguridad): el puente `GaAndroid` también llega a los iframes de otras webs (Android lo pone en todos los marcos). Mejor pasar a `addWebMessageListener` con origen permitido.
+- Subido.
+
+## 2026-12-17 · Cuenta del insti
+- APK: la app guarda las descargas (`saveStart/saveChunk/saveEnd` en MainActivity); GTransfer y GaMail las usan. Hay que actualizar la APK (1.11).
+- Webs de la Ga Store: se abren en ventana (GOS, FP, OpenG), con "Abrir fuera" por si la web no se deja.
+
 ## 2026-12-17 (tarde 2) · Cuenta de casa
 - Llamadas en **segundo plano** (los tres sistemas):
   - GOS/FP: Llamadas va en su propia capa `#appll` (el CSS de `#app` ahora es `:is(#app,#appll)`). Si cierras la app durante una llamada, el iframe sigue vivo y arriba sale un aviso verde "En llamada · nombre · tiempo" para volver. Sin llamada se cierra como siempre.
