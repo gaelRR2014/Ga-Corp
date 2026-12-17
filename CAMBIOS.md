@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-17 (tarde 2) · Cuenta de casa
+- Llamadas en **segundo plano** (los tres sistemas):
+  - GOS/FP: Llamadas va en su propia capa `#appll` (el CSS de `#app` ahora es `:is(#app,#appll)`). Si cierras la app durante una llamada, el iframe sigue vivo y arriba sale un aviso verde "En llamada · nombre · tiempo" para volver. Sin llamada se cierra como siempre.
+  - OpenG: al minimizar, la ventana de Llamadas se oculta con `visibility` (no `display:none`) y sale el mismo aviso verde.
+  - La app Llamadas expone `window.gaCallInfo()`.
+- Llamadas: duran **como máximo 2 horas**. Aviso 5 minutos antes y luego se cuelga sola.
+- Subido.
+
 ## 2026-12-17 (tarde) · Cuenta de casa
 - Admin: la sesión de la Terminal (OpenG) y de la app **Administrar** (GOS/FP) se guarda en el dispositivo (`localStorage`, `ga_admin_exp`) y dura **2 horas**, aunque recargues o cierres. En Supabase, `admin_login` y `admin_pc_login` ahora dan 2 h. OJO: Administrar lo he cambiado directamente en `SRC.administrar` (no está `admin_build.py` en el repositorio).
 - Centro de control (GOS y FP): abre en cuanto el dedo baja un poco (sin esperar a soltar). La animación es más rápida (0,24 s y casillas sin desenfoque).

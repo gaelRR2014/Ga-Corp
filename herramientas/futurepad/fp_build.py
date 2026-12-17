@@ -59,7 +59,7 @@ s = re.sub(r'<img class="boot-logo" alt="Graphical OS" src="data:image/webp;base
 R('letter-spacing:.5px">Graphical OS</div>', 'letter-spacing:.5px">Futurepad</div>')
 
 # ---------- CSS ----------
-css = open(HERE+'fp.css').read().replace('#home.in~#hb{display:none}', '#hb{display:none}#app.show~#hb{display:block}')
+css = open(HERE+'fp.css').read().replace('#home.in~#hb{display:none}', '#hb{display:none}#app.show~#hb{display:block}#appll.show~#hb{display:block}')
 i = s.index('</style></head>')
 s = s[:i] + css + ':root{--fpwall:url(' + WALL + ')}\n' + s[i:]
 
