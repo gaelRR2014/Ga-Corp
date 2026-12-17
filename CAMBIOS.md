@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-17 (tarde 4) · Cuenta de casa
+- Juego nuevo **Dead Zone** (de **IGames**): `deadzone.html` (12 MB, con los modelos 3D dentro) + `deadzone-logo.png`. **Solo en OpenG**: Ga Store > Juegos, con `dev:'IGames'`, y ventana con iframe (`renderDeadZoneOG`). No usa Supabase ni manda nada fuera (solo fuentes de Google).
+- Paleocraft: la versión nueva que mandó Gael era la que ya tenía OpenG, pero sin las protecciones (CDN de reserva y aviso en vez de pantalla negra). He puesto la copia de OpenG (nueva + protecciones) también en Graphical OS y Futurepad. En GOS, la sesión del juego (`paleocraft.session`) ya no se copia a la cuenta Ga (como en OpenG).
+- Subido.
+
 ## 2026-12-17 (tarde 3) · Cuenta de casa
 - Subido lo de la cuenta del insti (venía en un zip porque no pudo subirlo): descargas de GTransfer y GaMail en la APK y webs de la Ga Store en ventana.
 - Mejorado lo de las webs (GOS, FP, OpenG):
