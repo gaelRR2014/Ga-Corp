@@ -125,11 +125,19 @@ textarea{width:100%;height:60vh;border-radius:24px;border:0;padding:18px;backgro
 #pt{font-size:18px;color:#fff}#pd{display:flex;gap:14px}#pd i{width:14px;height:14px;border-radius:50%;border:2px solid #fff}#pd i.f{background:#fff}
 #pk{display:grid;grid-template-columns:repeat(3,72px);gap:14px}#pk button{height:72px;border-radius:50%;font-size:26px;color:#fff;background:rgba(255,255,255,.16)}
 #pc{color:rgba(255,255,255,.7)}
-#fidw{display:none;flex-direction:column;align-items:center;gap:8px;cursor:pointer}#fidw.on{display:flex}
-#fidw .fidr{width:96px;height:96px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.7);transition:border-color .2s,transform .2s}
-#fidw.ok .fidr{border-color:#34c759;transform:scale(1.06)}#fidw.bad .fidr{border-color:#ff453a}
-#fidw video,#fido video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-#fidm{font-size:13px;color:rgba(255,255,255,.85);text-align:center;max-width:260px}
+#fidv{position:absolute;left:0;top:0;width:4px;height:4px;opacity:.01;pointer-events:none}
+#fido video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.fidg{display:none;width:54px;height:54px;color:#fff;cursor:pointer;flex:none}.fidg.on{display:block}
+#fidL{margin:-58px 0 22px}
+.fidsvg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.fidsvg .fc,.fidsvg .ff{transform-origin:32px 32px;transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .2s}
+.fidsvg .fk{stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .38s .12s ease-out,opacity .1s .1s}
+.fidg.scan .fc{animation:fidC 1s ease-in-out infinite}.fidg.scan .ff{animation:fidF 1s ease-in-out infinite}
+@keyframes fidC{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.84) rotate(90deg)}}
+@keyframes fidF{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}
+.fidg.ok .ff{opacity:0;transform:scale(.6)}.fidg.ok .fc{transform:scale(.92)}.fidg.ok .fk{stroke-dashoffset:0;opacity:1}
+.fidg.bad{animation:fidS .45s ease}@keyframes fidS{15%,55%{transform:translateX(-9px)}35%,75%{transform:translateX(9px)}}
+#fidm{font-size:13px;color:rgba(255,255,255,.85);text-align:center;max-width:260px;min-height:0}#fidm:empty{display:none}
 #fido{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);color:#fff;text-align:center;padding:24px}
 #fido .fidr{position:relative;width:230px;height:230px;border-radius:50%;overflow:hidden}
 #fido svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -697,8 +705,8 @@ html.light #bgpk.wpo .bx{background:rgba(245,247,255,.8)!important}
   <div id="home"><div id="pages"><div id="strip"></div></div><div id="dots"></div><div id="dock" class="glass rf"></div></div>
   <div id="app"></div><div id="appll"></div><button id="llpill" hidden></button>
   <button id="done" class="glass">Hecho</button><button id="addw" class="glass">Añadir widget</button>
-  <div id="lock"><div id="lt"></div><div id="ld"></div><div class="pill glass">Desliza hacia arriba para desbloquear</div></div>
-  <div id="pinp"><div id="fidw"><div class="fidr"><video id="fidv" playsinline muted></video></div><div id="fidm"></div></div><div id="pt"></div><div id="pd"></div><div id="pk"></div><button id="pc">Cancelar</button></div>
+  <div id="lock"><div id="fidL" class="fidg"></div><video id="fidv" playsinline muted></video><div id="lt"></div><div id="ld"></div><div class="pill glass">Desliza hacia arriba para desbloquear</div></div>
+  <div id="pinp"><div id="fidP" class="fidg"></div><div id="fidm"></div><div id="pt"></div><div id="pd"></div><div id="pk"></div><button id="pc">Cancelar</button></div>
   <div id="bn" class="glass"></div>
   <div id="scrim"></div>
   <div id="cc"></div>
@@ -1892,8 +1900,8 @@ function askPin(title,cb){
   k.onpointerdown=e=>{e.preventDefault();last=null;try{k.setPointerCapture(e.pointerId)}catch(_){}hit(e)};
   k.onpointermove=e=>{if(e.pointerType!=='mouse'||e.buttons)hit(e)};
   k.onpointerup=k.onpointercancel=()=>{last=null;clearTimeout(offT);offT=setTimeout(()=>mark(null),110)};
-  $('#pc').onclick=()=>{p.classList.remove('on');fidScan.cur=null;fidStop()};dots();
-  const fw=$('#fidw');if(fw)fw.classList.remove('on');
+  $('#pc').onclick=()=>{p.classList.remove('on');fidUI.unlocking=false};dots();
+  fidUI.unlocking=false;const fw=$('#fidP');if(fw)fw.classList.remove('on');
 }
 /* Face ID con la cámara: face-api reconoce tu cara en el propio aparato (la cara no sale del móvil).
    Se guarda solo una "huella" de números de tu cara en este aparato. Si no te reconoce, usas el PIN. */
@@ -1912,6 +1920,7 @@ function fidLoad(){
         await faceapi.nets.tinyFaceDetector.loadFromUri(m);
         await faceapi.nets.faceLandmark68TinyNet.loadFromUri(m);
         await faceapi.nets.faceRecognitionNet.loadFromUri(m);
+        try{const c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').fillRect(0,0,160,160);await faceapi.detectSingleFace(c,new faceapi.TinyFaceDetectorOptions({inputSize:160,scoreThreshold:.5}));await faceapi.computeFaceDescriptor(c)}catch(e){}   // prepara la tarjeta gráfica para que luego vaya rápido
         return faceapi;
       }catch(e){}
     }
@@ -1920,12 +1929,12 @@ function fidLoad(){
   return fidP}
 async function fidCam(v){
   fidStop();
-  fidStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:480},height:{ideal:480}},audio:false});
+  fidStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:320},frameRate:{ideal:30}},audio:false});
   v.srcObject=fidStream;v.muted=true;v.playsInline=true;await v.play().catch(()=>{});
   await new Promise(r=>{if(v.readyState>=2)r();else v.onloadeddata=()=>r()})}
 function fidStop(){if(fidStream){fidStream.getTracks().forEach(t=>t.stop());fidStream=null}}
 async function fidDesc(v){
-  const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.55})).withFaceLandmarks(true).withFaceDescriptor();
+  const r=await faceapi.detectSingleFace(v,new faceapi.TinyFaceDetectorOptions({inputSize:160,scoreThreshold:.5})).withFaceLandmarks(true).withFaceDescriptor();
   return r&&r.descriptor?Array.from(r.descriptor):null}
 const fidDist=(a,b)=>{let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d}return Math.sqrt(s)};
 const FID_MAX=.45;                                    // cuanto más bajo, más estricto
@@ -1950,27 +1959,47 @@ function fidSetup(done){
       await new Promise(r=>setTimeout(r,350))}
     if(stop)return;fidSet({d:got,t:Date.now()});t.textContent='Face ID activado';setTimeout(()=>end(true),700);
   })()}
-/* desbloquear: mira la cámara mientras está el teclado del PIN */
-function fidScan(onOk){
-  const pp=$('#pinp'),w=$('#fidw'),v=$('#fidv'),s=$('#fidm');if(!w)return;
-  const me=fidGet();if(!me){w.classList.remove('on');return}
-  w.classList.add('on');w.classList.remove('ok','bad');s.textContent='Mirando tu cara...';
-  const tok={};fidScan.cur=tok;let hits=0;const t0=Date.now();
-  const alive=()=>fidScan.cur===tok&&pp.classList.contains('on');
-  const fail=msg=>{fidStop();if(fidScan.cur!==tok)return;w.classList.add('bad');s.textContent=msg||'No te he reconocido. Toca aquí para repetir o usa el PIN.'};
-  w.onclick=()=>{if(w.classList.contains('bad'))fidScan(onOk)};
+/* desbloquear, como en el iPhone: en cuanto sale la pantalla de bloqueo busca tu cara (la cámara no se ve, solo el icono).
+   Si te reconoce sale un check y al deslizar entras sin PIN. Si no, el icono tiembla y se usa el PIN. */
+const FIDG='<svg viewBox="0 0 64 64" class="fidsvg"><g class="fc"><path d="M4 18V11a7 7 0 0 1 7-7h7"/><path d="M46 4h7a7 7 0 0 1 7 7v7"/><path d="M60 46v7a7 7 0 0 1-7 7h-7"/><path d="M18 60h-7a7 7 0 0 1-7-7v-7"/></g><g class="ff"><path d="M22 23v6"/><path d="M42 23v6"/><path d="M32 23v13h-3"/><path d="M23 43c5 5 13 5 18 0"/></g><path class="fk" pathLength="1" d="M19 33l9 9 17-19"/></svg>';
+let fidOK=false;const FID_PILL='Desliza hacia arriba para desbloquear';
+const fidPill=t=>{const p=document.querySelector('#lock .pill');if(p)p.textContent=t||FID_PILL};
+function fidUI(st,msg){
+  const on=!!(fidGet()&&cfg.pin);
+  ['#fidL','#fidP'].forEach(q=>{const g=$(q);if(!g)return;if(!g.innerHTML)g.innerHTML=FIDG;g.classList.toggle('on',on&&(q==='#fidL'||$('#pinp').classList.contains('on')&&fidUI.unlocking));g.classList.remove('scan','ok','bad');if(st)g.classList.add(st)});
+  const m=$('#fidm');if(m)m.textContent=msg||''}
+function fidHalt(){fidRun.tok=null;fidRun.busy=false;fidStop()}
+function fidRun(){
+  const me=fidGet();if(!me||!cfg.pin||fidRun.busy||fidOK||L.classList.contains('gone')||document.hidden)return;
+  const tok=fidRun.tok={};fidRun.busy=true;const v=$('#fidv');let hits=0,t0=0;
+  const alive=()=>fidRun.tok===tok&&!L.classList.contains('gone')&&!document.hidden;
+  const done=()=>{fidStop();if(fidRun.tok===tok){fidRun.busy=false;fidRun.tok=null}};
+  const ok=()=>{done();fidOK=true;fidUI('ok');fidPill('Desliza hacia arriba para abrir');try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
+    if($('#pinp').classList.contains('on')&&fidUI.unlocking)setTimeout(()=>{if(fidOK&&!L.classList.contains('gone')){$('#pinp').classList.remove('on');doUnlock()}},380)};
+  const fail=msg=>{done();fidUI('bad',msg||'No te he reconocido. Toca el icono para repetir.');fidPill('Desliza hacia arriba para usar el PIN');try{navigator.vibrate&&navigator.vibrate([30,60,30])}catch(_){}
+    setTimeout(()=>{const g=$('#fidL');if(g)g.classList.remove('bad');const h=$('#fidP');if(h)h.classList.remove('bad')},500)};
+  fidUI('scan');
   (async()=>{
-    try{await fidCam(v)}catch(e){fail('No se puede usar la cámara. Usa el PIN.');return}
-    try{await fidLoad()}catch(e){fail('Face ID sin cargar (falta internet). Usa el PIN.');return}
+    try{await fidLoad()}catch(e){if(alive())fail('Face ID necesita internet la primera vez.');else done();return}
+    if(!alive())return done();
+    try{await fidCam(v)}catch(e){if(alive())fail('No se puede usar la cámara. Usa el PIN.');else done();return}
+    t0=Date.now();
     while(alive()){
-      if(Date.now()-t0>9000){fail();return}
+      if(Date.now()-t0>8000)return fail();
       const d=await fidDesc(v).catch(()=>null);if(!alive())break;
-      if(d){const best=Math.min(...me.d.map(x=>fidDist(d,x)));if(best<FID_MAX){if(++hits>=2){fidStop();w.classList.add('ok');s.textContent='Hola';setTimeout(()=>{if(fidScan.cur===tok)onOk()},250);return}}else hits=0}
-      await new Promise(r=>setTimeout(r,120))}
-    fidStop();
+      if(d){const b=Math.min(...me.d.map(x=>fidDist(d,x)));if(b<.38||(b<FID_MAX&&++hits>=2))return ok();if(b>=FID_MAX)hits=0}
+      await new Promise(r=>setTimeout(r,20))}
+    done();
   })()}
-function doUnlock(){fidScan.cur=null;fidStop();L.classList.add('gone');$('#home').classList.add('in');greeted=1;setTimeout(()=>window.gaPushOpenPending&&gaPushOpenPending(),450)}
-function tryUnlock(){if(!cfg.pin)return doUnlock();askPin('Introduce tu PIN',p=>{if(p===cfg.pin){doUnlock();return true}$('#pt').textContent='PIN incorrecto';return false});if(fidGet())fidScan(()=>{$('#pinp').classList.remove('on');doUnlock()})}
+/* se pone en marcha sola al salir la pantalla de bloqueo o al volver a la app (cuando ya existe L) */
+setTimeout(()=>{
+new MutationObserver(()=>{if(L.classList.contains('gone')){fidHalt();return}if(!fidRun.tok){fidOK=false;fidUI.unlocking=false;fidPill();fidUI('');setTimeout(fidRun,200)}}).observe(L,{attributes:true,attributeFilter:['class']});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){fidHalt();if(!fidOK)fidUI('')}else if(!L.classList.contains('gone'))setTimeout(fidRun,150)});
+setTimeout(()=>{fidUI('');if(fidGet()&&cfg.pin){fidLoad().catch(()=>{});setTimeout(fidRun,300)}},900);
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#fidL,#fidP');if(g){e.stopPropagation();if(!fidRun.busy&&!fidOK)fidRun()}},true);
+},0);
+function doUnlock(){fidHalt();fidUI.unlocking=false;L.classList.add('gone');$('#home').classList.add('in');greeted=1;setTimeout(()=>window.gaPushOpenPending&&gaPushOpenPending(),450)}
+function tryUnlock(){if(!cfg.pin||(fidOK&&fidGet()))return doUnlock();askPin('Introduce tu PIN',p=>{if(p===cfg.pin){doUnlock();return true}$('#pt').textContent='PIN incorrecto';return false});if(fidGet()){fidUI.unlocking=true;fidUI(fidRun.busy?'scan':'');fidRun()}}
 /* apps nuevas */
 const PH=[];
 B.photos=function(b){

@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-17 (noche 2) · Cuenta de casa
+- Face ID más rápido y como en el iPhone (GOS y FP):
+  - La cámara ya no se ve en el bloqueo. Sale un icono de Face ID animado (`#fidL` en el bloqueo, `#fidP` en el teclado del PIN).
+  - Empieza a buscar la cara en cuanto sale la pantalla de bloqueo (lo vigila un `MutationObserver` sobre `#lock` y `visibilitychange`). Si te reconoce: check y "Desliza hacia arriba para abrir", y entras sin PIN (`fidOK`). Si falla a los 8 s: el icono tiembla, sale el PIN y tocando el icono se repite. Si te reconoce con el teclado abierto, entra solo.
+  - Más rápido: los modelos se cargan y se "calientan" al arrancar (una pasada en un canvas), cámara de 320 px, detector con `inputSize` 160, sin pausas entre intentos. Con distancia < 0.38 basta una vez; si no, 2 veces < 0.45.
+  - El código que usa `L` va dentro de `setTimeout(...,0)` porque `L` se crea más abajo en el script.
+- Subido.
+
 ## 2026-12-17 (noche) · Cuenta de casa
 - **Face ID con la cámara** en Graphical OS y Futurepad (Gael eligió hacerlo con la cámara, sabiendo que es menos seguro que el desbloqueo del móvil: una foto podría engañarlo).
   - Ajustes > Face ID (hace falta tener PIN). Pide el PIN, hace 5 fotos de la cara y guarda solo los números de la cara en el aparato (`gos_faceid` / `fp_faceid`, no se sincroniza).
