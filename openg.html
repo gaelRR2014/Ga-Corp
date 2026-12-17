@@ -4478,7 +4478,7 @@ function initTerminal(win){
   const isPc = () => role === 'paleocraft', isApps = () => role === 'apps', isOwner = () => role === 'full';
   const ROLEN = { full:'Admin principal', total:'Admin total', admin:'Admin total', apps:'Admin apps', paleocraft:'Admin de Paleocraft' };
   const OSN = { openg:'OpenG', gos:'Graphical OS' };
-  const APPN = { chat:'Chat', gbank:'G Bank', gabot:'GaBot', notas:'Notas', paleocraft:'Paleocraft', zonacero:'Zona Cero', llamadas:'Llamadas', gamail:'GaMail', gaelix:'Gaelix' };
+  const APPN = { chat:'Chat', gbank:'G Bank', gabot:'GaBot', notas:'Notas', paleocraft:'Paleocraft', zonacero:'Zona Cero', llamadas:'Llamadas', gamail:'GaMail', gaelix:'Gaelix', deadzone:'Dead Zone' };
   const myAppKeys = () => isApps() ? Object.keys(APPN).filter(k => myApps.includes(k)) : Object.keys(APPN);
   let ask = null, hist = [], hi = 0, busy = false;
   const esc = s => escapeHtml(String(s == null ? '' : s));
@@ -4577,6 +4577,11 @@ function initTerminal(win){
       ['borrar-mundo-online', 'Eliminar un mundo online', [['W', 'código del mundo']], null, 1],
       ['mundos', 'Mundos guardados en una cuenta Ga', [[U, 'cuenta Ga']], null, 1],
       ['borrar-mundo', 'Eliminar un mundo guardado (o todos)', [[U, 'cuenta Ga'], ['w', 'id del mundo o todos']], null, 1] ],
+    deadzone: [
+      ['mundos-online', 'Ver la lista de mundos online de Dead Zone', []],
+      ['agregar-amigos', 'Hacer amigas a dos cuentas en Dead Zone', [[U, 'cuenta Ga'], [U, 'otra cuenta']]],
+      ['quitar-amigos', 'Quitar la amistad entre dos cuentas en Dead Zone', [[U, 'cuenta Ga'], [U, 'otra cuenta']]],
+      ['borrar-mundo-online', 'Eliminar un mundo online por su código', [['w', 'código del mundo']]] ],
     zonacero: [
       ['jugadores', 'Ver los jugadores de Zona Cero', []],
       ['añadir-dinero', 'Añadir dinero del juego a un jugador', [['Z', 'jugador'], ['n', 'cantidad']]],
@@ -4844,6 +4849,14 @@ function initTerminal(win){
       case 'gamail:eliminar-mensaje': if(!await confirmIt('Eliminar el mensaje ' + v[1] + ' del correo de ' + v[0])){ dim('Cancelado.'); return; }
         await call('admin_gm_delete_msg', { p_user: v[0], p_id: Number(v[1]) }); ok('Mensaje ' + v[1] + ' eliminado.'); return;
       case 'gamail:registro-correos': { const l = await call('admin_gm_log'); table(l, [['Fecha', r => new Date(r.at).toLocaleString('es-ES')], ['Cuenta', r => r.account], ['Motivo', r => r.reason]]); return; }
+      /* DEAD ZONE */
+      case 'deadzone:mundos-online': { const l = await call('admin_dz_worlds') || [];
+        table(l, [['Código', w => w.code], ['Nombre', w => w.name], ['Creador', w => w.host], ['Estado', w => w.live ? 'Abierto ahora' : 'Cerrado'], ['Último cambio', w => w.updated ? new Date(w.updated).toLocaleString('es-ES') : '']]);
+        dim(l.length + ' mundos online de Dead Zone'); return; }
+      case 'deadzone:agregar-amigos': if(v[0].toLowerCase() === v[1].toLowerCase()){ bad('Elige dos cuentas distintas.'); return; } await call('admin_dz_add_friends', { p_a: v[0], p_b: v[1] }); ok(v[0] + ' y ' + v[1] + ' ahora son amigos en Dead Zone (los dos a la vez).'); return;
+      case 'deadzone:quitar-amigos': await call('admin_dz_remove_friends', { p_a: v[0], p_b: v[1] }); ok(v[0] + ' y ' + v[1] + ' ya no son amigos en Dead Zone.'); return;
+      case 'deadzone:borrar-mundo-online': if(!/^\d{6}$/.test(v[0])){ bad('El código del mundo tiene 6 números.'); return; } if(!await confirmIt('Eliminar el mundo online ' + v[0] + ' de Dead Zone')){ dim('Cancelado.'); return; }
+        await call('admin_dz_delete_world', { p_code: v[0] }); ok('Mundo online ' + v[0] + ' de Dead Zone eliminado.'); return;
       /* PALEOCRAFT */
       case 'paleocraft:cuentas': {
         const l = await call('admin_pc_accounts');
@@ -5531,7 +5544,7 @@ function initSekhmetOG(win){
 
 /* Dead Zone: juego de zombis de IGames (archivo deadzone.html en la misma carpeta) */
 function renderDeadZoneOG(){
-  return `<iframe id="deadzone-og-frame" style="width:100%;height:100%;border:0;background:#07090b;" sandbox="allow-scripts allow-same-origin allow-modals allow-pointer-lock" allow="autoplay; fullscreen"></iframe>`;
+  return `<iframe id="deadzone-og-frame" style="width:100%;height:100%;border:0;background:#07090b;" sandbox="allow-scripts allow-same-origin allow-modals allow-pointer-lock allow-forms" allow="autoplay; fullscreen"></iframe>`;
 }
 function initDeadZoneOG(win){
   const f = win.querySelector('#deadzone-og-frame');

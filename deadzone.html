@@ -45,6 +45,18 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #low{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,#000 140%);opacity:.55}
 .screen{position:fixed;inset:0;display:flex;padding:24px max(16px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 30%,#1a1410cc,#050607f2 70%);overflow:auto;touch-action:auto}
 .screen[hidden]{display:none}
+/* online */
+.onl{display:grid;gap:8px;border:1px solid var(--line);padding:10px 12px;background:#0d1114aa}
+.onl p,.op{margin:0;font:400 13px/1.45 var(--mono);color:var(--muted)}
+.onl p b{color:var(--fg)} .fcode{color:var(--accent)!important;letter-spacing:.12em}
+.orow{display:flex;flex-wrap:wrap;gap:8px} .orow .sbtn{flex:1 1 auto}
+.omsg{min-height:14px;font:500 12px/1.3 var(--mono);color:var(--go);letter-spacing:.04em}
+.omsg.bad{color:var(--life)} .omsg:empty{display:none}
+.oh{margin:0;font:400 48px/.9 var(--display);letter-spacing:.04em}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:6px;vertical-align:middle}
+.dot.on{background:var(--go);box-shadow:0 0 6px var(--go)}
+#ntags{position:fixed;inset:0;pointer-events:none;z-index:2}
+.ntag{position:absolute;display:none;transform:translate(-50%,-100%);font:500 12px/1 var(--mono);color:#fff;background:#000a;border:1px solid var(--line);padding:4px 7px;white-space:nowrap;letter-spacing:.06em}
 .card{width:min(560px,100%);display:grid;gap:16px;margin:auto}
 .kicker{font:500 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--accent)}
 h1{margin:0;font:400 clamp(56px,13vw,112px)/.88 var(--display);letter-spacing:.04em;text-wrap:balance}
@@ -143,6 +155,8 @@ body.touch .taphint{display:block}
       <div class="kicker">Tus mundos</div>
       <div class="wl" id="worldsStart"></div>
       <form class="nw" id="formStart"><input id="inNameS" type="text" maxlength="24" autocomplete="off" placeholder="Nombre del mundo" aria-label="Nombre del mundo nuevo"><button class="btn" type="submit">Nuevo mundo</button></form>
+      <div class="kicker">Online con amigos</div>
+      <div class="onl" id="onl"></div>
     </div>
   </div>
 </section>
@@ -174,6 +188,11 @@ body.touch .taphint{display:block}
     <form class="nw" id="formPause"><input id="inNameP" type="text" maxlength="24" autocomplete="off" placeholder="Nombre del mundo" aria-label="Nombre del mundo nuevo"><button class="btn" type="submit">Nuevo mundo</button></form>
   </div>
 </section>
+
+<section class="screen" id="scrOnline" hidden>
+  <div class="card" id="onCard"></div>
+</section>
+<div id="ntags"></div>
 
 <section class="screen" id="scrEnd" hidden>
   <div class="card">
@@ -425,7 +444,7 @@ const ZT=[{hp:160,sp:[1.7,2.7],s:[.93,1.08],dmg:[8,14],tint:[1,1,1],kb:1,stun:.3
  {hp:560,sp:[2.0,2.5],s:[1.28,1.4],dmg:[22,30],tint:[1.15,.6,.52],kb:.25,stun:.1}];
 function pickType(boost){const r=Math.random()+(boost||0);return r>.93?3:r>.81?2:r>.6?1:0}
 function spawnZ(x,z,type,boost){const ty=type===undefined?pickType(boost):type,c=ZT[ty];Z.push({x,z,y:0,ry:rnd(0,TAU),type:ty,hp:c.hp,state:'idle',sw:rnd(.7,1.2),sp:rnd(c.sp[0],c.sp[1]),s:rnd(c.s[0],c.s[1]),ph:rnd(0,TAU),wt:0,wa:0,wm:false,lose:0,atk:rnd(0,1),lunge:0,hurt:0,stun:0,kx:0,kz:0,deadT:0,fall:0,remove:false,gr:rnd(0,3),dmg:c.dmg,tint:c.tint,kb:c.kb,stunT:c.stun})}
-function noiseAt(x,z,r){for(const e of Z){if(e.state==='dead')continue;const d=Math.hypot(e.x-x,e.z-z);if(d<r&&e.state==='idle'){e.state='chase';e.lose=0}}}
+function noiseAt(x,z,r){if(MP.on&&!MP.host){mpSend('nz',{x,z,r});return}for(const e of Z){if(e.state==='dead')continue;const d=Math.hypot(e.x-x,e.z-z);if(d<r&&e.state==='idle'){e.state='chase';e.lose=0}}}
 function burst(x,y,z,n,col,sp,life){for(let i=0;i<n;i++){if(PART.length>140)PART.shift();PART.push({x,y,z,vx:rnd(-1,1)*sp,vy:rnd(.2,1.4)*sp,vz:rnd(-1,1)*sp,l:rnd(.4,1)*life,c:col,s:rnd(.05,.12)})}}
 const BLOOD=lin('#7a0d12');
 
@@ -447,8 +466,8 @@ function attack(){
     const fx=Math.sin(cam.yaw),fz=Math.cos(cam.yaw);
     setTimeout(()=>{if(P.dead)return;let any=false;for(const e of Z){if(e.state==='dead')continue;const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz);if(d>W.rng+.4||d<.01)continue;if(Math.acos(clamp((dx*fx+dz*fz)/d,-1,1))>1.15)continue;hurtZ(e,rnd(W.dmg[0],W.dmg[1]),dx/d,dz/d,5.5);any=true}if(any)SFX.hit()},170)}
 }
-function hurtZ(e,dmg,dx,dz,kb){e.hp-=dmg;e.hurt=.22;if(e.state==='idle'){e.state='chase'}e.lose=0;burst(e.x,1.3,e.z,8,BLOOD,3,.7);
-  if(e.hp<=0){e.state='dead';e.deadT=0;P.kills++;SFX.hit()}else{e.stun=e.stunT;e.kx=dx*kb*e.kb;e.kz=dz*kb*e.kb;if(P.weapon===1)SFX.hit()}}
+function hurtZ(e,dmg,dx,dz,kb,by){if(MP.on&&!MP.host){e.hurt=.22;burst(e.x,1.3,e.z,8,BLOOD,3,.7);mpSend('zh',{id:e.mid,d:dmg,dx,dz,kb,by:SESS?SESS.user:''});return}e.hp-=dmg;e.hurt=.22;if(e.state==='idle'){e.state='chase'}e.lose=0;burst(e.x,1.3,e.z,8,BLOOD,3,.7);
+  if(e.hp<=0){e.state='dead';e.deadT=0;if(by)mpSend('zk',{to:by});else P.kills++;SFX.hit()}else{e.stun=e.stunT;e.kx=dx*kb*e.kb;e.kz=dz*kb*e.kb;if(P.weapon===1)SFX.hit()}}
 function hurtP(n){if(P.dead||P.hurtT>0)return;P.hp-=n;P.hurtT=.45;SFX.hurt();$('vig').style.opacity=1;setTimeout(()=>$('vig').style.opacity=0,120);
   if(P.hp<=0){P.hp=0;P.dead=true;SFX.die();setTimeout(()=>endGame(false),900)}}
 function toast(t,col){const e=$('toast');e.textContent=t;e.style.color=col||'#e9e7e0';e.className='toast on';clearTimeout(toast.h);toast.h=setTimeout(()=>e.className='toast',1800)}
@@ -483,28 +502,29 @@ function updatePlayer(dt){
 
 /* ---------- Zombis ---------- */
 function updateZ(dt){
+  if(MP.on&&!MP.host){mpGuestZ(dt);return}
   const flowT=flowTarget;
   for(const e of Z){
     e.ph+=dt;
     if(e.state==='dead'){e.deadT+=dt;e.fall=Math.min(1,e.deadT/.6);if(e.deadT>14)e.remove=true;continue}
     e.hurt=Math.max(0,e.hurt-dt);e.lunge=Math.max(0,e.lunge-dt);
-    const dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz);
+    const T=MP.on?mpTarget(e):P;const dx=T.x-e.x,dz=T.z-e.z,d=Math.hypot(dx,dz);
     if(d>140)continue;
     if(e.stun>0){e.stun-=dt;slide(e,e.kx*dt,e.kz*dt,.4);e.kx*=.9;e.kz*=.9;continue}
-    const seen=d<(P.sprint?36:24)&&los(e.x,e.z,P.x,P.z);
+    const seen=d<(T.sprint?36:24)&&los(e.x,e.z,T.x,T.z);
     if(e.state==='idle'){
       if(d<9||seen){e.state='chase';e.lose=0;if(d<30&&groanT<=0){SFX.groan(clamp(1-d/34,.05,.5)*.5);groanT=.8}}
       else{e.wt-=dt;if(e.wt<=0){e.wa=rnd(0,TAU);e.wm=Math.random()<.55;e.wt=rnd(2,6)}if(e.wm){const s=e.sw;slide(e,Math.sin(e.wa)*s*dt,Math.cos(e.wa)*s*dt,.4);e.ry=lerpAng(e.ry,e.wa,dt*3)}}
     }else{
       if(seen||d<9)e.lose=0;else e.lose+=dt;
       if(e.lose>9){e.state='idle';continue}
-      let tx=P.x,tz=P.z;
-      if(d>2.5&&!(d<16&&los(e.x,e.z,P.x,P.z))){const t=flowT(e);if(t){tx=t[0];tz=t[1]}}
+      let tx=T.x,tz=T.z;
+      if(T===P&&d>2.5&&!(d<16&&los(e.x,e.z,P.x,P.z))){const t=flowT(e);if(t){tx=t[0];tz=t[1]}}
       const ax=tx-e.x,az=tz-e.z,ad=Math.hypot(ax,az)||1;
       const spd=e.sp*(P.sprint&&d>3?1:1);
       if(d>1.05*Math.max(1,e.s*.9)){slide(e,ax/ad*spd*dt,az/ad*spd*dt,.4)}
       e.ry=lerpAng(e.ry,Math.atan2(dx,dz),dt*6);
-      e.atk-=dt;if(d<1.25*Math.max(1,e.s*.9)&&e.atk<=0&&!P.dead){e.atk=e.type===3?1.5:1.15;e.lunge=.4;hurtP(rnd(e.dmg[0],e.dmg[1]));if(e.hp>0)burst(P.x,1.3,P.z,5,BLOOD,2,.5)}
+      e.atk-=dt;if(d<1.25*Math.max(1,e.s*.9)&&e.atk<=0&&!T.dead){e.atk=e.type===3?1.5:1.15;e.lunge=.4;const dm=rnd(e.dmg[0],e.dmg[1]);if(T===P)hurtP(dm);else mpSend('zd',{to:T.u,d:Math.round(dm)});if(e.hp>0)burst(T.x,1.3,T.z,5,BLOOD,2,.5)}
     }
   }
   // separación
@@ -609,7 +629,7 @@ function render(){
   gl.uniform3f(U.uFP,P.x+Math.cos(cam.yaw)*-.3,P.y+1.45,P.z+Math.sin(cam.yaw)*.3);gl.uniform3f(U.uFD,fdx/fl,fdy/fl,fdz/fl);gl.uniform1f(U.uFlash,1+P.flash*8);
   const id=I4();
   for(const p of model.city.prims)drawMesh(p.mesh,id,1,p.color,null,p.tex,false);
-  drawProps();drawLoot();drawZ();drawPlayer();drawFX();
+  drawProps();drawLoot();drawZ();drawPlayer();mpDraw();drawFX();
   // transparentes
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);drawBeams();gl.depthMask(true);gl.disable(gl.BLEND);
 }
@@ -772,13 +792,13 @@ function showIntro(done){state='story';$('scrStart').hidden=true;$('scrPause').h
   const draw=()=>{const s=STORY.intro[i];$('stK').textContent=s.k;$('stT').textContent=s.t;$('stP').textContent=s.p;$('stNext').textContent=i<STORY.intro.length-1?'Continuar':'Empezar'};
   const fin=()=>{$('scrStory').hidden=true;done()};
   $('stNext').onclick=()=>{i++;if(i>=STORY.intro.length)fin();else draw()};$('stSkip').onclick=fin;draw();$('stNext').focus()}
-function startWorld(w,snap){WS=w;newGame(w.seed,snap);if(!snap&&!w.intro){w.intro=true;dbSave();showIntro(startPlay)}else startPlay()}
-function doSave(quick){if(!P||P.dead||!WS)return false;const s=snapshot();
+function startWorld(w,snap){if(w.guest&&!joining){toMenu();joinWorld(w.mp);return}const same=MP.on&&MP.host&&w.mp&&w.mp===MP.code;if(MP.on&&!same)mpLeave();WS=w;newGame(w.seed,snap);if(w.guest)Z=[];if(w.mp&&!w.guest&&!same)mpHost(w);if(!snap&&!w.intro){w.intro=true;dbSave();showIntro(startPlay)}else startPlay()}
+function doSave(quick){if(!P||P.dead||!WS||WS.guest)return false;const s=snapshot();
   if(quick)DB.quick={world:{id:WS.id,name:WS.name,seed:WS.seed},snap:s};else{WS.save=s;if(!DB.worlds.includes(WS))DB.worlds.push(WS)}
   return dbSave()}
 function quickLoad(){const q=DB.quick;if(!q)return false;let w=DB.worlds.find(x=>x.id===q.world.id);if(!w){w={id:q.world.id,name:q.world.name,seed:q.world.seed,created:Date.now(),save:null};DB.worlds.push(w);dbSave()}startWorld(w,q.snap);return true}
 function say(t,bad){const m=$('pauseMsg');if(state==='pause'){m.style.color=bad?'var(--life)':'var(--go)';m.textContent=t}else toast(t,bad?'#e0394a':'#62d37c')}
-function saveAction(quick){const ok=doSave(quick);say(ok?(quick?'Guardado rápido hecho':'Partida guardada en «'+WS.name+'»'):'No se pudo guardar en este navegador',!ok);if(state==='pause'){renderWorlds($('worldsPause'));$('btnQLoad').disabled=!DB.quick}}
+function saveAction(quick){if(WS&&WS.guest){say('En el mundo de un amigo no se guarda la partida',true);return}const ok=doSave(quick);say(ok?(quick?'Guardado rápido hecho':'Partida guardada en «'+WS.name+'»'):'No se pudo guardar en este navegador',!ok);if(state==='pause'){renderWorlds($('worldsPause'));$('btnQLoad').disabled=!DB.quick}}
 function sbtn(txt,cls,fn){const b=document.createElement('button');b.type='button';b.className='sbtn '+(cls||'');b.textContent=txt;b.addEventListener('click',fn);return b}
 function renderWorlds(box){
   box.innerHTML='';
@@ -786,19 +806,19 @@ function renderWorlds(box){
   for(const w of DB.worlds.slice().reverse()){
     const row=document.createElement('div');row.className='wr'+(WS&&WS.id===w.id&&state==='pause'?' cur':'');
     const wi=document.createElement('div');wi.className='wi';const nm=document.createElement('b');nm.textContent=w.name;const sp=document.createElement('span');
-    const s=w.save;sp.textContent='Semilla '+w.seed.toString(36).toUpperCase().slice(-5)+' · '+(s?fmtD(s.t)+' · '+(s.P.cs?'Cap. '+s.P.cs+' · ':'')+s.P.fuel+'/5 bidones · '+fmtT(s.T0):'Sin guardar');
+    const s=w.save;sp.textContent=(w.mp?'Online · código '+w.mp+' · ':'')+'Semilla '+w.seed.toString(36).toUpperCase().slice(-5)+' · '+(s?fmtD(s.t)+' · '+(s.P.cs?'Cap. '+s.P.cs+' · ':'')+s.P.fuel+'/5 bidones · '+fmtT(s.T0):'Sin guardar');
     wi.appendChild(nm);wi.appendChild(sp);const wb=document.createElement('div');wb.className='wb';
     wb.appendChild(sbtn(s?'Cargar':'Jugar','go',()=>startWorld(w,s)));
-    let armed=0;const del=sbtn('Borrar','',()=>{if(!armed){armed=setTimeout(()=>{armed=0;del.textContent='Borrar'},3000);del.textContent='¿Seguro?';return}clearTimeout(armed);DB.worlds=DB.worlds.filter(x=>x!==w);dbSave();renderWorlds(box)});
+    let armed=0;const del=sbtn('Borrar','',()=>{if(!armed){armed=setTimeout(()=>{armed=0;del.textContent='Borrar'},3000);del.textContent='¿Seguro?';return}clearTimeout(armed);if(w.mp&&SESS)rpc('dz_delete_world',{p_token:SESS.token,p_code:w.mp}).catch(()=>{});DB.worlds=DB.worlds.filter(x=>x!==w);dbSave();renderWorlds(box)});
     wb.appendChild(del);row.appendChild(wi);row.appendChild(wb);box.appendChild(row)}
 }
 
 /* ---------- Flujo de pantallas ---------- */
 function startPlay(){initAudio();for(const k in keys)keys[k]=false;input.fire=false;$('scrStart').hidden=true;$('scrPause').hidden=true;$('scrEnd').hidden=true;$('hud').hidden=false;state='play';last=performance.now();
   if(!isTouch&&!lockFail){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{lockFail=true})}catch(_){lockFail=true}}}
-function pause(){if(state!=='play')return;state='pause';input.fire=false;$('pauseWorld').textContent='Mundo · '+(WS?WS.name:'')+' · Cap. '+chap();$('pauseMsg').textContent=memOnly?'Este navegador no permite guardar de forma permanente':'';
+function pause(){if(state!=='play')return;state='pause';input.fire=false;$('pauseWorld').textContent='Mundo · '+(WS?WS.name:'')+' · Cap. '+chap()+(MP.on?' · Online '+MP.code:'');$('pauseMsg').textContent=memOnly?'Este navegador no permite guardar de forma permanente':'';
   renderWorlds($('worldsPause'));$('btnQLoad').disabled=!DB.quick;$('scrPause').hidden=false;if(document.pointerLockElement)document.exitPointerLock()}
-function toMenu(){if(document.pointerLockElement)document.exitPointerLock();state='menu';$('hud').hidden=true;$('scrPause').hidden=true;$('scrEnd').hidden=true;$('scrStory').hidden=true;$('scrStart').hidden=false;WS=null;renderWorlds($('worldsStart'))}
+function toMenu(){mpLeave();if(document.pointerLockElement)document.exitPointerLock();state='menu';$('hud').hidden=true;$('scrPause').hidden=true;$('scrEnd').hidden=true;$('scrStory').hidden=true;$('scrStart').hidden=false;WS=null;renderWorlds($('worldsStart'))}
 $('btnResume').addEventListener('click',startPlay);
 $('btnSave').addEventListener('click',()=>saveAction(false));
 $('btnQSave').addEventListener('click',()=>saveAction(true));
@@ -806,7 +826,7 @@ $('btnQLoad').addEventListener('click',()=>{if(!quickLoad())say('No hay guardado
 $('btnMenu').addEventListener('click',toMenu);$('btnMenu2').addEventListener('click',toMenu);
 $('btnAgain').addEventListener('click',()=>startWorld(WS,null));
 $('btnLoadLast').addEventListener('click',()=>{if(WS&&WS.save)startWorld(WS,WS.save);else quickLoad()});
-for(const [f,i] of [['formStart','inNameS'],['formPause','inNameP']])$(f).addEventListener('submit',e=>{e.preventDefault();const w=newWorld($(i).value);$(i).value='';startWorld(w,null)});
+for(const [f,i] of [['formStart','inNameS'],['formPause','inNameP']])$(f).addEventListener('submit',e=>{e.preventDefault();const code=f==='formStart'&&$('inCodeS')?$('inCodeS').value:'';if(createWorldFrom($(i).value,code)){$(i).value='';if($('inCodeS'))$('inCodeS').value=''}});
 
 /* ---------- Bucle ---------- */
 let last=0,fpsAcc=0,fpsN=0;
@@ -821,6 +841,7 @@ function frame(now){
   requestAnimationFrame(frame);
   if(!model.city)return;
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  if(MP.on)mpTick(dt);
   if(state==='play'){tick(dt);
     updateHud();drawMap();
     // resolución adaptativa
@@ -846,6 +867,221 @@ async function boot(){
   }catch(err){console.error(err);$('loadMsg').textContent='Error al cargar los modelos ('+(err&&err.message?err.message:err)+'). Recarga la página.';}
   requestAnimationFrame(frame);
 }
+/* ---------- Online de Ga Corporation: cuenta, amigos, mundos con código y jugar juntos ----------
+   El anfitrión mueve a todos los zombis y los envía; los demás los ven, les pegan a través de él
+   y él les quita vida cuando un zombi les alcanza. Gratis para todos. */
+const MPC={url:'https://aaclovaunhpikwfnvcvv.supabase.co',key:'sb_publishable_g4sz6-h1bvSV5fGiGIkhXw_Flfp_XHF'};
+let sbC=null,sbLoading=null;
+function sbLoad(){
+  if(sbC)return Promise.resolve(sbC);if(sbLoading)return sbLoading;
+  sbLoading=new Promise((ok,ko)=>{const urls=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js'];let i=0;
+    const go=()=>{if(window.supabase){try{sbC=window.supabase.createClient(MPC.url,MPC.key,{auth:{persistSession:false}});ok(sbC)}catch(e){sbLoading=null;ko(e)}return}
+      if(i>=urls.length){sbLoading=null;ko(new Error('No se ha podido conectar. Revisa internet.'));return}
+      const s=document.createElement('script');s.src=urls[i++];s.onload=go;s.onerror=go;document.head.appendChild(s)};go()});
+  return sbLoading}
+function rpc(fn,args){return sbLoad().then(c=>c.rpc(fn,args||{})).then(r=>{if(r.error){const m=r.error.message||'Error de conexión.';if(/sesi[oó]n caducada/i.test(m))mpLogoutLocal();throw new Error(m)}return r.data})}
+const SKEY='deadzone.session';let SESS=null;
+try{SESS=JSON.parse(localStorage.getItem(SKEY)||'null');if(SESS&&!SESS.token)SESS=null}catch(e){SESS=null}
+function sessSave(){try{if(SESS)localStorage.setItem(SKEY,JSON.stringify(SESS));else localStorage.removeItem(SKEY)}catch(e){}}
+function mpLogoutLocal(){SESS=null;sessSave();renderOnl()}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MP={on:false,host:false,code:'',ch:null,pl:{},posT:0,zT:0,pingT:0,mid:0,last:{}};
+const r2=v=>Math.round(v*100)/100;
+
+/* panel del menú */
+function onlMsg(t,bad){const e=$('onlMsg');if(e){e.textContent=t||'';e.className='omsg'+(bad?' bad':'')}}
+function renderOnl(){
+  const box=$('onl');if(!box)return;
+  if(!SESS){
+    box.innerHTML='<p>Entra con tu cuenta de Ga Corporation para jugar con tus amigos. Es gratis.</p>'+
+      '<div class="nw"><input id="onUser" placeholder="Usuario" autocomplete="username" autocapitalize="off" spellcheck="false"><input id="onPass" type="password" placeholder="Contraseña" autocomplete="current-password"></div>'+
+      '<button class="sbtn go" type="button" data-o="login">Entrar</button><div class="omsg" id="onlMsg"></div>';
+  }else{
+    box.innerHTML='<p><b>'+esc(SESS.user)+'</b> · Tu código de amigo: <b class="fcode">'+esc(SESS.code)+'</b></p>'+
+      '<div class="orow"><button class="sbtn go" type="button" data-o="friends">Amigos</button><button class="sbtn go" type="button" data-o="join">Unirse a un mundo</button><button class="sbtn" type="button" data-o="out">Salir</button></div>'+
+      '<p>Para abrir un mundo a tus amigos, ponle un código de 6 números al crearlo.</p>'+
+      '<div class="nw"><input id="inCodeS" inputmode="numeric" maxlength="6" placeholder="Código del mundo (opcional)" autocomplete="off"><button class="sbtn" type="button" data-o="rand">Al azar</button></div>'+
+      '<div class="omsg" id="onlMsg"></div>';
+    const ci=$('inCodeS');ci.addEventListener('input',()=>{ci.value=ci.value.replace(/\D/g,'').slice(0,6)});
+  }
+}
+function doLogin(){
+  const u=($('onUser').value||'').trim(),p=$('onPass').value||'';
+  if(!u||!p){onlMsg('Escribe tu usuario y tu contraseña.',1);return}
+  onlMsg('Entrando...');
+  rpc('dz_login',{p_user:u,p_pass:p}).then(r=>{SESS={token:r.token,user:r.user,code:r.friend_code};sessSave();renderOnl();
+    onlMsg(r.created?'Cuenta de Dead Zone creada. Tu código de amigo es '+r.friend_code+'.':'Hola, '+r.user+'.')}).catch(e=>onlMsg(e.message,1))}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-o]');if(!b)return;const o=b.getAttribute('data-o');
+  if(o==='login')doLogin();
+  else if(o==='out'){const t=SESS&&SESS.token;mpLogoutLocal();if(t)rpc('dz_logout',{p_token:t}).catch(()=>{})}
+  else if(o==='rand'){$('inCodeS').value=String(100000+Math.floor(Math.random()*900000))}
+  else if(o==='friends')openFriends();
+  else if(o==='join')openJoin();
+  else if(o==='close')closeOnline();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='onPass')doLogin()});
+
+/* ventana de amigos y de unirse */
+function scrOn(html){const s=$('scrOnline');$('onCard').innerHTML=html;s.hidden=false}
+function closeOnline(){$('scrOnline').hidden=true;clearInterval(closeOnline.t)}
+function openFriends(){
+  if(!SESS)return;
+  scrOn('<div class="kicker">Online · Amigos</div><h2 class="oh">Amigos</h2><p class="op">Tu código de amigo: <b class="fcode">'+esc(SESS.code)+'</b>. Pásaselo a tus amigos para que te añadan.</p>'+
+    '<div class="nw"><input id="frCode" maxlength="6" placeholder="Código de amigo" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="sbtn go" type="button" id="frAdd">Añadir</button></div>'+
+    '<div class="omsg" id="frMsg"></div><div class="wl" id="frList"><div class="empty">Cargando...</div></div><button class="btn ghost" type="button" data-o="close">Cerrar</button>');
+  const msg=(t,bad)=>{const e=$('frMsg');e.textContent=t||'';e.className='omsg'+(bad?' bad':'')};
+  const add=()=>{const c=($('frCode').value||'').trim();if(!c){msg('Escribe el código de amigo.',1);return}msg('Añadiendo...');
+    rpc('dz_add_friend',{p_token:SESS.token,p_code:c}).then(n=>{$('frCode').value='';msg(n+' ya es tu amigo.');load()}).catch(e=>msg(e.message,1))};
+  $('frAdd').onclick=add;$('frCode').onkeydown=e=>{if(e.key==='Enter')add()};
+  const load=()=>rpc('dz_friends_list',{p_token:SESS.token}).then(l=>{
+    const box=$('frList');if(!box)return;box.innerHTML='';l=l||[];
+    if(!l.length){box.innerHTML='<div class="empty">Aún no tienes amigos. Añade a alguien con su código.</div>';return}
+    for(const f of l){const row=document.createElement('div');row.className='wr';
+      row.innerHTML='<div class="wi"><b>'+esc(f.name)+'</b><span><i class="dot'+(f.online?' on':'')+'"></i>'+(f.online?(f.world?'En línea · jugando en el mundo '+esc(f.world):'En línea'):'Desconectado')+' · '+esc(f.code)+'</span></div><div class="wb"></div>';
+      const wb=row.querySelector('.wb');
+      if(f.world&&state==='menu')wb.appendChild(sbtn('Unirse','go',()=>{closeOnline();joinWorld(f.world)}));
+      let armed=0;const del=sbtn('Quitar','',()=>{if(!armed){armed=setTimeout(()=>{armed=0;del.textContent='Quitar'},3000);del.textContent='¿Seguro?';return}clearTimeout(armed);
+        rpc('dz_remove_friend',{p_token:SESS.token,p_name:f.name}).then(()=>{msg(f.name+' ya no es tu amigo.');load()}).catch(e=>msg(e.message,1))});
+      wb.appendChild(del);box.appendChild(row)}
+  }).catch(e=>msg(e.message,1));
+  load();clearInterval(closeOnline.t);closeOnline.t=setInterval(()=>{if(!$('scrOnline').hidden)load()},15000)}
+function openJoin(){
+  if(!SESS)return;
+  scrOn('<div class="kicker">Online · Unirse</div><h2 class="oh">Unirse a un mundo</h2><p class="op">Entra en el mundo de un amigo que esté jugando ahora, o escribe el código del mundo.</p>'+
+    '<div class="nw"><input id="jCode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"><button class="sbtn go" type="button" id="jGo">Unirse</button></div>'+
+    '<div class="omsg" id="jMsg"></div><div class="wl" id="jList"><div class="empty">Buscando...</div></div><button class="btn ghost" type="button" data-o="close">Cerrar</button>');
+  const jc=$('jCode');jc.addEventListener('input',()=>{jc.value=jc.value.replace(/\D/g,'').slice(0,6)});
+  const go=()=>joinWorld(jc.value.trim(),t=>{const e=$('jMsg');if(e){e.textContent=t;e.className='omsg bad'}});
+  $('jGo').onclick=go;jc.onkeydown=e=>{if(e.key==='Enter')go()};
+  rpc('dz_friend_worlds',{p_token:SESS.token}).then(l=>{const box=$('jList');if(!box)return;box.innerHTML='';l=l||[];
+    if(!l.length){box.innerHTML='<div class="empty">Ningún amigo tiene un mundo abierto ahora.</div>';return}
+    for(const w of l){const row=document.createElement('div');row.className='wr';row.innerHTML='<div class="wi"><b>'+esc(w.name)+'</b><span>De '+esc(w.host)+' · Código '+esc(w.code)+'</span></div><div class="wb"></div>';
+      row.querySelector('.wb').appendChild(sbtn('Unirse','go',()=>{closeOnline();joinWorld(w.code)}));box.appendChild(row)}
+  }).catch(e=>{const box=$('jList');if(box)box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'})}
+
+/* crear, abrir y unirse */
+function createWorldFrom(name,code){
+  code=(code||'').trim();
+  if(code){
+    if(!/^\d{6}$/.test(code)){onlMsg('El código del mundo tiene que ser de 6 números.',1);return false}
+    if(!SESS){onlMsg('Entra con tu cuenta para abrir el mundo a tus amigos.',1);return false}
+  }
+  const w=newWorld(name);if(code){w.mp=code;dbSave()}
+  startWorld(w,null);return true}
+function mpHost(w){
+  if(!SESS){toast('Entra con tu cuenta para abrir este mundo a tus amigos');return}
+  rpc('dz_create_world',{p_token:SESS.token,p_code:w.mp,p_name:w.name,p_seed:w.seed}).then(()=>{
+    if(WS!==w)return;MP.on=true;MP.host=true;MP.code=w.mp;mpConnect(w.mp);toast('Mundo online · código '+w.mp,'#62d37c')
+  }).catch(e=>toast(e.message,'#e0394a'))}
+let joining=false;
+function joinWorld(code,sayErr){
+  const say=sayErr||((t)=>{if(state==='menu')onlMsg(t,1);else toast(t,'#e0394a')});
+  if(!SESS){say('Primero entra con tu cuenta.');return}
+  if(!/^\d{6}$/.test(code||'')){say('El código del mundo tiene 6 números.');return}
+  rpc('dz_join_world',{p_token:SESS.token,p_code:code}).then(w=>{
+    closeOnline();if(MP.on)mpLeave();
+    joining=true;startWorld({id:'mp_'+code,name:w.name+' de '+w.host,seed:+w.seed,created:Date.now(),save:null,intro:true,guest:true,mp:code},null);joining=false;
+    MP.on=true;MP.host=false;MP.code=code;MP.hostName=w.host;mpConnect(code);toast('Te has unido al mundo de '+w.host,'#62d37c')
+  }).catch(e=>say(e.message))}
+function mpSend(ev,p){if(MP.ch)try{MP.ch.send({type:'broadcast',event:ev,payload:p})}catch(e){}}
+function mpConnect(code){
+  sbLoad().then(c=>{
+    if(!MP.on||MP.code!==code)return;
+    const ch=c.channel('deadzone-'+code,{config:{broadcast:{self:false}}});
+    const me=p=>SESS&&p&&p.to===SESS.user;
+    ch.on('broadcast',{event:'p'},m=>mpPos(m.payload))
+      .on('broadcast',{event:'z'},m=>{if(!MP.host)mpZ(m.payload)})
+      .on('broadcast',{event:'zh'},m=>{if(MP.host)mpZHit(m.payload)})
+      .on('broadcast',{event:'zd'},m=>{const p=m.payload;if(!MP.host&&me(p)&&state==='play')hurtP(clamp(+p.d||0,0,60))})
+      .on('broadcast',{event:'zk'},m=>{if(me(m.payload))P.kills++})
+      .on('broadcast',{event:'nz'},m=>{const p=m.payload||{};if(MP.host)noiseAt(+p.x||0,+p.z||0,clamp(+p.r||0,0,80))})
+      .on('broadcast',{event:'hi'},m=>{const p=m.payload||{};if(p.u)toast(p.u+' ha entrado en el mundo','#62d37c')})
+      .on('broadcast',{event:'bye'},m=>{const p=m.payload||{};if(p.u&&MP.pl[p.u]){toast(p.u+' ha salido del mundo');mpDrop(p.u)}})
+      .on('broadcast',{event:'closed'},()=>{if(!MP.host&&MP.on){toast('El anfitrión ha cerrado el mundo','#e0394a');setTimeout(()=>{if(MP.on&&!MP.host)toMenu()},2500)}})
+      .subscribe(s=>{if(s==='SUBSCRIBED'&&SESS)mpSend('hi',{u:SESS.user})});
+    MP.ch=ch;
+  }).catch(()=>toast('No se ha podido conectar al online','#e0394a'))}
+function mpLeave(){
+  if(!MP.on)return;const ch=MP.ch;
+  mpSend('bye',{u:SESS?SESS.user:''});
+  if(MP.host){mpSend('closed',{});if(SESS)rpc('dz_close_world',{p_token:SESS.token,p_code:MP.code}).catch(()=>{})}
+  MP.ch=null;if(ch&&sbC)setTimeout(()=>{try{sbC.removeChannel(ch)}catch(e){}},400);
+  for(const n in MP.pl)mpDrop(n);
+  MP.on=false;MP.host=false;MP.code=''}
+addEventListener('pagehide',()=>{if(MP.on)mpLeave()});
+
+/* otros jugadores */
+const JACK=['#8c3b2e','#2e5f8c','#3f7a3a','#7a3f7a','#8c7a2e','#2e7a76','#5a4a8c','#8c4f2e'];
+function mpPos(p){
+  if(!p||!p.u||(SESS&&p.u===SESS.user))return;
+  let o=MP.pl[p.u];
+  if(!o){let h=0;for(const ch of String(p.u))h=(h*31+ch.charCodeAt(0))|0;
+    const tag=document.createElement('div');tag.className='ntag';tag.textContent=p.u;$('ntags').appendChild(tag);
+    o=MP.pl[p.u]={u:p.u,x:+p.x||0,z:+p.z||0,ry:+p.ry||0,walkT:0,amp:0,atkT:0,tag,pal:{jeans:COL.jeans,jacket:lin(JACK[(h>>>0)%JACK.length]),skin:COL.skin,cap:COL.cap,pack:COL.pack}}}
+  if(p.a&&!o.la)o.atkT=1;o.la=!!p.a;
+  o.tx=+p.x||0;o.tz=+p.z||0;o.try=+p.ry||0;o.w=p.w|0;o.f=!!p.f;o.sprint=!!p.s;o.sp=+p.sp||0;o.dead=!!p.d;o.seen=performance.now()}
+function mpDrop(n){const o=MP.pl[n];if(!o)return;try{o.tag.remove()}catch(e){}delete MP.pl[n]}
+function mpTarget(e){
+  let best=P.dead?null:P,bd=P.dead?1e9:Math.hypot(P.x-e.x,P.z-e.z);
+  for(const n in MP.pl){const o=MP.pl[n];if(o.dead)continue;const d=Math.hypot(o.x-e.x,o.z-e.z);if(d<bd){bd=d;best=o}}
+  return best||P}
+function mpDraw(){
+  if(!MP.on)return;const sv=[P.weapon,P.atkT,P.recoil,P.flash];
+  for(const n in MP.pl){const o=MP.pl[n];P.weapon=o.w;P.atkT=o.atkT;P.recoil=0;P.flash=o.f?.05:0;const gy=groundY(o.x,o.z);
+    if(o.dead)drawBody(MM(tr(o.x,gy+.2,o.z),ry(o.ry),rx(-1.45)),0,0,o.pal);
+    else drawBody(MM(tr(o.x,gy,o.z),ry(o.ry)),Math.sin(o.walkT)*o.amp,o.amp,o.pal)}
+  P.weapon=sv[0];P.atkT=sv[1];P.recoil=sv[2];P.flash=sv[3]}
+function mpTags(){
+  const show=MP.on&&state==='play';
+  for(const n in MP.pl){const o=MP.pl[n],m=VP,x=o.x,y=groundY(o.x,o.z)+2.25,z=o.z;
+    const cw=m[3]*x+m[7]*y+m[11]*z+m[15];
+    if(!show||cw<.2||Math.hypot(o.x-P.x,o.z-P.z)>90){o.tag.style.display='none';continue}
+    const cx=(m[0]*x+m[4]*y+m[8]*z+m[12])/cw,cy=(m[1]*x+m[5]*y+m[9]*z+m[13])/cw;
+    if(Math.abs(cx)>1.2||Math.abs(cy)>1.2){o.tag.style.display='none';continue}
+    o.tag.style.display='block';o.tag.style.left=((cx*.5+.5)*innerWidth)+'px';o.tag.style.top=((1-(cy*.5+.5))*innerHeight)+'px'}}
+
+/* zombis compartidos */
+function mpSendZ(){
+  const pl=Object.values(MP.pl);if(!pl.length)return;const l=[];
+  for(const e of Z){if(l.length>=80)break;if(e.remove)continue;
+    let near=false;for(const o of pl)if(Math.hypot(o.x-e.x,o.z-e.z)<120){near=true;break}if(!near)continue;
+    if(e.mid===undefined)e.mid=++MP.mid;
+    const st=e.state==='dead'?3:e.state==='chase'?2:e.wm?1:0;
+    l.push([e.mid,r2(e.x),r2(e.z),r2(e.ry),st,e.type|0,r2(e.s),e.hurt>0?1:0,r2(e.sp),e.lunge>0?1:0])}
+  mpSend('z',{l})}
+function mpZ(p){
+  if(!p||!Array.isArray(p.l))return;const keep={},byId={};
+  for(const e of Z)if(e.mid!==undefined)byId[e.mid]=e;
+  for(const a of p.l){const id=a[0];keep[id]=1;let e=byId[id];
+    if(!e){spawnZ(+a[1],+a[2],a[5]|0);e=Z[Z.length-1];e.mid=id;e.x=+a[1];e.z=+a[2];e.ry=+a[3]}
+    e.tx=+a[1];e.tz=+a[2];e.tr=+a[3];e.s=+a[6]||e.s;e.sp=+a[8]||e.sp;
+    const st=a[4];if(st===3){if(e.state!=='dead'){e.state='dead';e.deadT=0}}else{e.state=st===2?'chase':'idle';e.wm=st===1;e.hp=1}
+    if(a[7])e.hurt=Math.max(e.hurt,.15);if(a[9])e.lunge=.3}
+  Z=Z.filter(e=>e.mid===undefined?false:keep[e.mid]||(e.state==='dead'&&e.deadT<3))}
+function mpGuestZ(dt){
+  const k=Math.min(1,dt*10);
+  for(const e of Z){e.ph+=dt;e.hurt=Math.max(0,e.hurt-dt);e.lunge=Math.max(0,e.lunge-dt);
+    if(e.tx!==undefined){e.x+=(e.tx-e.x)*k;e.z+=(e.tz-e.z)*k;e.ry=lerpAng(e.ry,e.tr,k)}
+    if(e.state==='dead'){e.deadT+=dt;e.fall=Math.min(1,e.deadT/.6)}}}
+function mpZHit(p){
+  if(!p)return;const e=Z.find(z=>z.mid===p.id&&z.state!=='dead');if(!e)return;
+  hurtZ(e,clamp(+p.d||0,0,200),clamp(+p.dx||0,-1,1),clamp(+p.dz||0,-1,1),clamp(+p.kb||0,0,8),String(p.by||''))}
+
+/* bucle del online */
+function mpTick(dt){
+  if(!MP.on||!SESS)return;const now=performance.now();
+  MP.posT-=dt;if(MP.posT<=0&&state!=='menu'){MP.posT=.1;mpSend('p',{u:SESS.user,x:r2(P.x),z:r2(P.z),ry:r2(P.ry),w:P.weapon|0,a:P.atkT>0?1:0,f:P.flash>0?1:0,s:P.sprint?1:0,sp:r2(P.speed||0),d:P.dead?1:0})}
+  if(MP.host){MP.zT-=dt;if(MP.zT<=0){MP.zT=.15;mpSendZ()}}
+  const k=Math.min(1,dt*10);
+  for(const n in MP.pl){const o=MP.pl[n];if(now-o.seen>12000){mpDrop(n);continue}
+    o.x+=(o.tx-o.x)*k;o.z+=(o.tz-o.z)*k;o.ry=lerpAng(o.ry,o.try,k);
+    o.amp=lerp(o.amp,Math.min(1,o.sp/4.5),Math.min(1,dt*8));o.walkT+=dt*(o.sp*1.9+.1);o.atkT=Math.max(0,o.atkT-dt/.38)}
+  MP.pingT-=dt;if(MP.pingT<=0){MP.pingT=50;rpc('dz_ping',{p_token:SESS.token,p_code:MP.host?MP.code:null}).catch(()=>{})}
+  mpTags()}
+renderOnl();
+if(SESS)rpc('dz_me',{p_token:SESS.token}).then(r=>{if(r&&SESS){SESS.user=r.user;SESS.code=r.friend_code;sessSave();renderOnl()}}).catch(()=>{});
+
 window.__cm={get state(){return state},get P(){return P},get Z(){return Z},cam,newGame,startPlay,get LOOT(){return LOOT},setZFlip(v){ZFLIP=v},model,input,keys,get fps(){return resScale},chap,updStory,get CQ(){return CQ},showIntro,attack,D,tick,get EX(){return EX},get WS(){return WS},DB,snapshot,doSave,quickLoad,startWorld,newWorld,toMenu,pause};
 boot();
 })();

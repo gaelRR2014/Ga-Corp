@@ -11,6 +11,15 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-17 (tarde 5) · Cuenta de casa
+- Dead Zone en OpenG: no dejaba crear mundo porque al iframe le faltaba `allow-forms` (los formularios no se enviaban). Arreglado.
+- Dead Zone **online** (gratis): se entra con la cuenta Ga, hay amigos propios de Dead Zone (código de amigo de 6 letras) y mundos con código de 6 números.
+  - Supabase: tablas `deadz_*` y funciones `dz_*` (SQL `deadzone_online`, ya ejecutado).
+  - El anfitrión mueve a todos los zombis y los manda por Realtime (canal `deadzone-<código>`, eventos `p`, `z`, `zh`, `zd`, `zk`, `nz`). Los invitados los ven, les pegan a través de él (`zh`) y él les quita vida (`zd`). Cada uno tiene su historia y su botín.
+  - El código del online va dentro de `deadzone.html` (antes de `window.__cm`). Los invitados no guardan partida.
+- Terminal de OpenG: nueva app **Dead Zone** con `mundos-online`, `agregar-amigos`, `quitar-amigos` y `borrar-mundo-online` (`admin_dz_*`).
+- Subido.
+
 ## 2026-12-17 (tarde 4) · Cuenta de casa
 - Juego nuevo **Dead Zone** (de **IGames**): `deadzone.html` (12 MB, con los modelos 3D dentro) + `deadzone-logo.png`. **Solo en OpenG**: Ga Store > Juegos, con `dev:'IGames'`, y ventana con iframe (`renderDeadZoneOG`). No usa Supabase ni manda nada fuera (solo fuentes de Google).
 - Paleocraft: la versión nueva que mandó Gael era la que ya tenía OpenG, pero sin las protecciones (CDN de reserva y aviso en vez de pantalla negra). He puesto la copia de OpenG (nueva + protecciones) también en Graphical OS y Futurepad. En GOS, la sesión del juego (`paleocraft.session`) ya no se copia a la cuenta Ga (como en OpenG).
