@@ -11,6 +11,13 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-17 (noche) · Cuenta de casa
+- **Face ID con la cámara** en Graphical OS y Futurepad (Gael eligió hacerlo con la cámara, sabiendo que es menos seguro que el desbloqueo del móvil: una foto podría engañarlo).
+  - Ajustes > Face ID (hace falta tener PIN). Pide el PIN, hace 5 fotos de la cara y guarda solo los números de la cara en el aparato (`gos_faceid` / `fp_faceid`, no se sincroniza).
+  - En el bloqueo, la cámara mira la cara mientras sale el teclado del PIN. Si te reconoce 2 veces seguidas (distancia < 0.45), desbloquea. Si a los 9 s no te reconoce, se queda el PIN (tocando el círculo se repite).
+  - Usa `@vladmandic/face-api@1.7.15` desde jsdelivr (unpkg de reserva). Los modelos (unos 7 MB) se bajan la primera vez, así que hace falta internet. Código en `graphicalos.html`, cerca de `askPin`.
+- Subido.
+
 ## 2026-12-17 (tarde 5) · Cuenta de casa
 - Dead Zone en OpenG: no dejaba crear mundo porque al iframe le faltaba `allow-forms` (los formularios no se enviaban). Arreglado.
 - Dead Zone **online** (gratis): se entra con la cuenta Ga, hay amigos propios de Dead Zone (código de amigo de 6 letras) y mundos con código de 6 números.
