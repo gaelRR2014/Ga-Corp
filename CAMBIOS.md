@@ -11,6 +11,17 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-19 · Cuenta de casa
+- **Animaciones más rápidas** en GOS y FP: solo se animan `transform` y `opacity`, tiempos de .2 a .35 s (antes casi el doble), arranque en 1,1 s. Bloque de CSS antes de `</head>` en `graphicalos.html` y al final de `fp.css`.
+- **Girar la pantalla**: GOS ahora funciona en horizontal (inicio en dos mitades, `LAND()` y `rowsNow`). Futurepad ya giraba.
+- **Juegos obligados en horizontal** (GOS y FP): `LANDG=['deadzone','zonacero','paleocraft','futurerush','sekhmet']`. En la app de Android usa `GaAndroid.setOrientation(...)` (nuevo en `MainActivity.java`, APK 1.12). En la web intenta `screen.orientation.lock`; si no puede, sale el aviso "Gira el dispositivo" (`#rotq`).
+- **Dead Zone** también en GOS y FP (carga `deadzone.html`, con su online).
+- **Future Rush**: 5 circuitos nuevos (glaciar, cañón, neón, volcán, órbita), coche Fénix y **modo historia** (5 capítulos, 15 pruebas con estrellas, rival Kai). Se guarda en la cuenta (`profile.story`).
+- **Ga Studio** (`gastudio.html` + `gastudio-logo.png`): editor de imagen (ajustes, filtros, recorte, girar, texto, dibujo, formas, deshacer) y de vídeo (clips, recortar, cortar, velocidad, volumen, filtros, fundidos, textos con tiempo, música, 16:9/9:16/1:1/4:5, exportar MP4/WebM). Pide la cuenta Ga (`ga_svc_token`, `gx_login`). Guarda en la Galería (GOS `gos_photos`, FP `fp_photos`) y descarga (en el APK va a Descargas). Proyectos en la cuenta: SQL `gastudio` (bucket `gastudio`, tablas `gs_projects`/`gs_uploads`, funciones `gs_*`). Está en los 3 sistemas y en la lista de apps que necesitan internet.
+- SQL `gastudio` ya ejecutado en Supabase.
+- Futurepad: Dead Zone en Juegos y Ga Studio en Productividad (`fp_home.js`).
+- Subido.
+
 ## 2026-12-17 (noche 2) · Cuenta de casa
 - Face ID más rápido y como en el iPhone (GOS y FP):
   - La cámara ya no se ve en el bloqueo. Sale un icono de Face ID animado (`#fidL` en el bloqueo, `#fidP` en el teclado del PIN).

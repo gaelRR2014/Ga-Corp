@@ -326,6 +326,13 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String fcmToken() { return Ga.prefs(MainActivity.this).getString("fcm", ""); }
         @JavascriptInterface public String os() { return BuildConfig.OS_KEY; }
+        /* juegos en horizontal: "landscape", "portrait" o cualquier otra cosa para que gire solo */
+        @JavascriptInterface public void setOrientation(String mode) {
+            final int o = "landscape".equals(mode) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : "portrait".equals(mode) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+            runOnUiThread(() -> setRequestedOrientation(o));
+        }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         /** la web pregunta si hay que abrir directamente la llamada que se acaba de contestar */
         @JavascriptInterface public boolean takeCall() { boolean c = pendingCall; pendingCall = false; return c; }

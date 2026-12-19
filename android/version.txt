@@ -1,1 +1,1 @@
-1.11 · Las descargas de GTransfer y GaMail funcionan; las webs se abren en ventana
+1.12 · Los juegos 3D y Tumba de Sekhmet se ponen en horizontal solos

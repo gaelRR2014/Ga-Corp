@@ -376,3 +376,9 @@ html.light #bgpk.wpo .bx{background:rgba(245,247,255,.8)!important}
 @keyframes ccFast{from{opacity:0;transform:translateY(-14px) scale(.92)}to{opacity:1;transform:none}}
 #cc:not(.open) .ccg>.ccb{transition:transform .2s,opacity .2s!important}
 #scrim{transition:background .2s,backdrop-filter .2s,-webkit-backdrop-filter .2s}
+
+/* animaciones rápidas */
+#wgal{transition:background .2s}#wgal .c{transition-duration:.24s!important}
+#libsh .c{transition:transform .2s cubic-bezier(.2,.9,.25,1),opacity .16s}
+#fpm{transition:background .18s}#fpm .c{transition:transform .18s cubic-bezier(.2,.9,.25,1),opacity .15s}
+#fold .fc{transition-duration:.24s!important}
