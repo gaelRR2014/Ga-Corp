@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-20 · Cuenta de casa
+- **Sincronizar bien entre aparatos** (web y APK) en OpenG, Graphical OS y Futurepad. Antes cada aparato subía todo de golpe y pisaba lo del otro, y la APK casi nunca bajaba los cambios.
+- Ahora va con `herramientas/comun/gasync.js` (copiado dentro de `graphicalos.html` y `openg.html`, entre `GASYNC-START` y `GASYNC-END`): solo se sube lo que cambia (`ga_state_merge`) y cada 10 s, al volver a la app y al volver internet se mira si hay algo nuevo (`ga_state_get`, muy rápido si no hay cambios).
+- SQL `sincronizar_aparatos` ya ejecutado: columna `state_ts` en `ga_accounts`, funciones `ga_state_merge`, `ga_state_get`, `ga_state_stamp`. Las funciones viejas `ga_save_state*` también actualizan la marca.
+- APK 1.13: al volver a la app avisa a la web (`ga-resume`) para que traiga los cambios al momento.
+- Futurepad: en `fp_build.py` ahora se cambia `SYNC_KIND='gos'` por `'fp'`.
+- Subido.
+
 ## 2026-12-19 · Cuenta de casa
 - **Animaciones más rápidas** en GOS y FP: solo se animan `transform` y `opacity`, tiempos de .2 a .35 s (antes casi el doble), arranque en 1,1 s. Bloque de CSS antes de `</head>` en `graphicalos.html` y al final de `fp.css`.
 - **Girar la pantalla**: GOS ahora funciona en horizontal (inicio en dos mitades, `LAND()` y `rowsNow`). Futurepad ya giraba.

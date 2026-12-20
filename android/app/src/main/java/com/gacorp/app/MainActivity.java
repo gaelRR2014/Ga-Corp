@@ -254,7 +254,11 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Ga.visible = true;
-        if (web != null) web.onResume();
+        if (web != null) {
+            web.onResume();
+            /* al volver a la app se trae lo que hayas cambiado en otro aparato */
+            web.evaluateJavascript("try{dispatchEvent(new Event('ga-resume'))}catch(e){}", null);
+        }
     }
 
     @Override

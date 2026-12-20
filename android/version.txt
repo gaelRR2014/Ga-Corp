@@ -1,1 +1,1 @@
-1.12 · Los juegos 3D y Tumba de Sekhmet se ponen en horizontal solos
+1.13 · Los cambios se sincronizan bien entre la web y la app

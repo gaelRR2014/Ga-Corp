@@ -135,11 +135,10 @@ else:
         open(HERE+'fp_cc.js').read())
 
 # ---------- sincronizar TODO con la cuenta Ga (hueco propio de Futurepad) ----------
-R("rpc('ga_save_state_gos',", "rpc('ga_save_state_fp',")
-R("rpc('ga_load_state_gos',", "rpc('ga_load_state_fp',")
+R("const SYNC_KIND='gos';", "const SYNC_KIND='fp';")
 R("const snap=()=>({theme:cfg.theme,", "const fpPhotos=()=>{const l=LS.get('fp_photos',[]);let n=0;return l.filter(p=>(n+=(p.src||'').length)<2200000)};\nconst snap=()=>({ccOrder:cfg.ccOrder||null,folders:cfg.folders||{},pin:cfg.pin||null,wgs:cfg.wgs,fpWg:cfg.fpWg,recent:cfg.recent,wx:cfg.wx||null,eng:cfg.eng||null,vol:cfg.vol,dnd:!!cfg.dnd,silent:!!cfg.silent,wifi:cfg.wifi,bt:cfg.bt,air:cfg.air,photos:fpPhotos(),theme:cfg.theme,")
-R("const nts=d.notes;delete d.notes;if(Array.isArray(nts))LS.set('fp_notes',nts);else setTimeout(queueSync,100);",
-  "const nts=d.notes;delete d.notes;if(Array.isArray(nts))LS.set('fp_notes',nts);else setTimeout(queueSync,100);\n      const phs=d.photos;delete d.photos;if(Array.isArray(phs)&&phs.length)try{localStorage.setItem('fp_photos',JSON.stringify(phs))}catch(x){}\n      if(d.pin===null)delete cfg.pin;if(d.ccOrder===null)delete d.ccOrder;")
+R("const nts=d.notes;delete d.notes;if(Array.isArray(nts))LS.set('fp_notes',nts);",
+  "const nts=d.notes;delete d.notes;if(Array.isArray(nts))LS.set('fp_notes',nts);\n      const phs=d.photos;delete d.photos;if(Array.isArray(phs)&&phs.length)try{localStorage.setItem('fp_photos',JSON.stringify(phs))}catch(x){}\n      if(d.pin===null)delete cfg.pin;if(d.ccOrder===null)delete d.ccOrder;")
 R("if(k==='gos_notes')try{queueSync()}catch(x){}", "if(k==='fp_notes'||k==='fp_photos')try{queueSync()}catch(x){}") if "if(k==='gos_notes')" in s else None
 if "if(k==='fp_notes')try{queueSync()}catch(x){}" in s:
     R("if(k==='fp_notes')try{queueSync()}catch(x){}", "if(k==='fp_notes'||k==='fp_photos')try{queueSync()}catch(x){}")

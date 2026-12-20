@@ -1092,26 +1092,22 @@ function clearGaAccountId(){ try{ localStorage.removeItem('ga_account_id'); loca
 function loadGaAccountName(){ try{ return localStorage.getItem('ga_account_name') || ''; }catch(e){ return ''; } }
 function saveGaAccountName(n){ try{ localStorage.setItem('ga_account_name', n); }catch(e){} }
 
-/* al volver a la app (o a la pestaña) se trae lo último que hayas cambiado en otro aparato: la web, la APK... */
-document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState !== 'visible') return;
-  const g = loadGaAccountId(), n = Date.now();
-  if(!g || ogIsDirty() || n - (window._ogLocal || 0) < 5000 || n - (window._ogPull || 0) < 15000) return;
-  window._ogPull = n; pullGaAccountState(g);
-});
+/* (traer lo de otros aparatos lo hace ahora GaSync: cada 10 s, al volver a la app y al volver internet) */
 async function pullGaAccountState(id){
   if(!_supabaseClient || !id) return;
   if(navigator.onLine === false) return;
-  if(ogIsDirty()){ queueStateSync(); return; }
-  const { data } = await _supabaseClient.rpc('ga_load_state', { p_id: id });
-  if(data){
-    state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), data);
+  if(window.OGS){ const ok = await window.OGS.sync(); if(ok) ogDirty(0); }
+}
+/* lo que llega de otro aparato (la web, la APK...) se pone aquí sin volver a subirlo */
+function ogApplyCloud(d, first){
+  try{
+    state = Object.assign(first ? JSON.parse(JSON.stringify(DEFAULT_STATE)) : state, first ? Object.assign({}, state, d) : d);
     if(!state.commsInstalled){ state.commsInstalled = true; state.installedApps = state.installedApps || []; ['llamadas','gamail'].forEach(a => { if(!state.installedApps.includes(a)) state.installedApps.push(a); }); } if(!state.officeInstalled){ state.officeInstalled = true; state.installedApps = state.installedApps || []; ['writeg','pdfvisual'].forEach(a => { if(!state.installedApps.includes(a)) state.installedApps.push(a); }); }
     try{ const ss = (state && state.appSessions) || {}; Object.keys(ss).forEach(k => { if(ss[k] && !localStorage.getItem(k)) localStorage.setItem(k, ss[k]); }); }catch(e){}
     try{ (state.webLinks || []).forEach(w => window.registerWeb && window.registerWeb(w)); }catch(e){}
     try{ localStorage.setItem('openg_v1', JSON.stringify(state)); }catch(e){}
     applyTheme(); applyWallpaper(); applyTaskbarStyle(); renderDesktopIcons(); renderTaskbar(); renderStartMenu();
-  }
+  }catch(e){}
 }
 
 function gaInputStyleOG(){
@@ -2266,6 +2262,72 @@ function saveState(){
   queueStateSync();
 }
 let stateSyncTimer = null;
+/*GASYNC-START*/
+/* Sincronizar entre aparatos (la web, la APK, el móvil y la tablet).
+   Solo se sube lo que cambias, y cada pocos segundos se mira si has cambiado algo en otro aparato.
+   Si cambias lo mismo en los dos a la vez, gana el último que se sube.
+   Original en herramientas/comun/gasync.js (va copiado dentro de graphicalos.html y openg.html). */
+window.GaSync=function(o){
+  const BK='ga_sync_base_'+o.kind,enc=v=>JSON.stringify(v===undefined?null:v);
+  const h=v=>{const s=enc(v);let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a,33)^c;b=Math.imul(b,31)^c}return (a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
+  let base=null;try{base=JSON.parse(localStorage.getItem(BK)||'null')}catch(e){}
+  const keep=()=>{try{localStorage.setItem(BK,JSON.stringify(base))}catch(e){}};
+  const pend=s=>{const p={};let n=0;for(const k in s){if(h(s[k])!==base.h[k]){p[k]=s[k];n++}}return n?p:null};
+  const merge=(uid,p)=>o.call('ga_state_merge',{p_id:uid,p_kind:o.kind,p_patch:p});
+  async function run(){
+    const uid=o.id();if(!uid||navigator.onLine===false||(o.paused&&o.paused()))return false;
+    if(!base||base.uid!==uid){
+      /* primera vez en este aparato: manda lo que hay en la cuenta (salvo cambios sin conexión) */
+      const r=await o.call('ga_state_get',{p_id:uid,p_kind:o.kind,p_since:0});
+      const c=r&&r.state&&typeof r.state==='object'?r.state:{},s=o.get(),lw=!!(o.localWins&&o.localWins());
+      base={uid,ts:r?r.ts:0,h:{}};const take={},push={};
+      for(const k in s){if(k in c&&!lw)take[k]=c[k];else push[k]=s[k]}
+      for(const k in c)if(!(k in s))take[k]=c[k];
+      for(const k in take)base.h[k]=h(take[k]);
+      keep();if(Object.keys(take).length)o.apply(take,true);
+      if(Object.keys(push).length){const m=await merge(uid,push);for(const k in push)base.h[k]=h(push[k]);if(m&&m.prev===base.ts)base.ts=m.ts;keep()}
+      return true;
+    }
+    const p=pend(o.get());
+    if(p){
+      const m=await merge(uid,p);
+      for(const k in p)base.h[k]=h(p[k]);
+      if(m&&m.prev===base.ts){base.ts=m.ts;keep();return true}  /* nadie más había cambiado nada */
+      keep();
+    }
+    const r=await o.call('ga_state_get',{p_id:uid,p_kind:o.kind,p_since:base.ts||0});
+    if(!r)return false;
+    if(r.state&&typeof r.state==='object'){
+      const now=o.get(),take={};
+      for(const k in r.state){
+        const hc=h(r.state[k]);if(hc===base.h[k])continue;
+        if(k in now&&h(now[k])!==base.h[k])continue;  /* lo has cambiado aquí y aún no se ha subido: gana lo tuyo */
+        take[k]=r.state[k];base.h[k]=hc;
+      }
+      base.ts=r.ts;keep();
+      if(Object.keys(take).length)o.apply(take,false);
+    }else{base.ts=r.ts;keep()}
+    return true;
+  }
+  let busy=null,again=false;
+  function sync(){
+    if(busy){again=true;return busy}
+    busy=run().catch(e=>{if(/NOT_FOUND/.test((e&&e.message)||'')&&o.gone)o.gone();return false})
+      .finally(()=>{busy=null;if(again){again=false;setTimeout(sync,300)}});
+    return busy;
+  }
+  const tick=()=>{if(document.visibilityState==='visible')sync()};
+  setInterval(tick,o.every||10000);
+  document.addEventListener('visibilitychange',tick);
+  addEventListener('focus',tick);addEventListener('pageshow',tick);
+  addEventListener('online',()=>setTimeout(sync,1000));
+  addEventListener('ga-resume',()=>sync());
+  return {sync,reset(){base=null;try{localStorage.removeItem(BK)}catch(e){}},pending(){return !!(base&&pend(o.get()))}};
+};
+/*GASYNC-END*/
+window.OGS = GaSync({ kind: 'og', id: () => loadGaAccountId(), get: () => state, apply: ogApplyCloud,
+  call: async (fn, args) => { if(!_supabaseClient) throw new Error('sin conexión'); const r = await _supabaseClient.rpc(fn, args); if(r.error) throw new Error(r.error.message || 'error'); return r.data; },
+  localWins: () => ogIsDirty() });
 /* sin conexión: lo que cambies se queda aquí y se sube al volver internet (ganan tus cambios) */
 /* van en window porque este trozo está dentro de un bloque y otras partes de OpenG también los usan */
 var ogDirty = window.ogDirty = function(v){ try{ v ? localStorage.setItem('openg_sync_dirty', '1') : localStorage.removeItem('openg_sync_dirty'); }catch(e){} };
@@ -2280,8 +2342,9 @@ function queueStateSync(){
   if(gaId){
     clearTimeout(stateSyncTimer);
     stateSyncTimer = setTimeout(() => {
-      _supabaseClient.rpc('ga_save_state', { p_id: gaId, p_state: state }).then(ogSyncDone,()=>ogDirty(1));
-    }, 1500);
+      if(window.OGS) window.OGS.sync().then(ok => { if(ok) ogDirty(0); });
+      else _supabaseClient.rpc('ga_save_state', { p_id: gaId, p_state: state }).then(ogSyncDone,()=>ogDirty(1));
+    }, 1200);
     return;
   }
   if(!userProfile || String(userProfile.id).startsWith('local_')) return;

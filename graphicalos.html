@@ -1736,6 +1736,69 @@ B.acct=function(b){
     }catch(x){e.textContent=/BAD_PASSWORD/.test(x.message)?'Contraseña incorrecta':/NOT_FOUND/.test(x.message)?'No existe ese usuario':x.message}
   };
 };
+/*GASYNC-START*/
+/* Sincronizar entre aparatos (la web, la APK, el móvil y la tablet).
+   Solo se sube lo que cambias, y cada pocos segundos se mira si has cambiado algo en otro aparato.
+   Si cambias lo mismo en los dos a la vez, gana el último que se sube.
+   Original en herramientas/comun/gasync.js (va copiado dentro de graphicalos.html y openg.html). */
+window.GaSync=function(o){
+  const BK='ga_sync_base_'+o.kind,enc=v=>JSON.stringify(v===undefined?null:v);
+  const h=v=>{const s=enc(v);let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a,33)^c;b=Math.imul(b,31)^c}return (a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
+  let base=null;try{base=JSON.parse(localStorage.getItem(BK)||'null')}catch(e){}
+  const keep=()=>{try{localStorage.setItem(BK,JSON.stringify(base))}catch(e){}};
+  const pend=s=>{const p={};let n=0;for(const k in s){if(h(s[k])!==base.h[k]){p[k]=s[k];n++}}return n?p:null};
+  const merge=(uid,p)=>o.call('ga_state_merge',{p_id:uid,p_kind:o.kind,p_patch:p});
+  async function run(){
+    const uid=o.id();if(!uid||navigator.onLine===false||(o.paused&&o.paused()))return false;
+    if(!base||base.uid!==uid){
+      /* primera vez en este aparato: manda lo que hay en la cuenta (salvo cambios sin conexión) */
+      const r=await o.call('ga_state_get',{p_id:uid,p_kind:o.kind,p_since:0});
+      const c=r&&r.state&&typeof r.state==='object'?r.state:{},s=o.get(),lw=!!(o.localWins&&o.localWins());
+      base={uid,ts:r?r.ts:0,h:{}};const take={},push={};
+      for(const k in s){if(k in c&&!lw)take[k]=c[k];else push[k]=s[k]}
+      for(const k in c)if(!(k in s))take[k]=c[k];
+      for(const k in take)base.h[k]=h(take[k]);
+      keep();if(Object.keys(take).length)o.apply(take,true);
+      if(Object.keys(push).length){const m=await merge(uid,push);for(const k in push)base.h[k]=h(push[k]);if(m&&m.prev===base.ts)base.ts=m.ts;keep()}
+      return true;
+    }
+    const p=pend(o.get());
+    if(p){
+      const m=await merge(uid,p);
+      for(const k in p)base.h[k]=h(p[k]);
+      if(m&&m.prev===base.ts){base.ts=m.ts;keep();return true}  /* nadie más había cambiado nada */
+      keep();
+    }
+    const r=await o.call('ga_state_get',{p_id:uid,p_kind:o.kind,p_since:base.ts||0});
+    if(!r)return false;
+    if(r.state&&typeof r.state==='object'){
+      const now=o.get(),take={};
+      for(const k in r.state){
+        const hc=h(r.state[k]);if(hc===base.h[k])continue;
+        if(k in now&&h(now[k])!==base.h[k])continue;  /* lo has cambiado aquí y aún no se ha subido: gana lo tuyo */
+        take[k]=r.state[k];base.h[k]=hc;
+      }
+      base.ts=r.ts;keep();
+      if(Object.keys(take).length)o.apply(take,false);
+    }else{base.ts=r.ts;keep()}
+    return true;
+  }
+  let busy=null,again=false;
+  function sync(){
+    if(busy){again=true;return busy}
+    busy=run().catch(e=>{if(/NOT_FOUND/.test((e&&e.message)||'')&&o.gone)o.gone();return false})
+      .finally(()=>{busy=null;if(again){again=false;setTimeout(sync,300)}});
+    return busy;
+  }
+  const tick=()=>{if(document.visibilityState==='visible')sync()};
+  setInterval(tick,o.every||10000);
+  document.addEventListener('visibilitychange',tick);
+  addEventListener('focus',tick);addEventListener('pageshow',tick);
+  addEventListener('online',()=>setTimeout(sync,1000));
+  addEventListener('ga-resume',()=>sync());
+  return {sync,reset(){base=null;try{localStorage.removeItem(BK)}catch(e){}},pending(){return !!(base&&pend(o.get()))}};
+};
+/*GASYNC-END*/
 /* sincronización de ajustes con la cuenta Ga (hueco propio, no pisa el de OpenG) */
 let syncT=0,noSync=false,pulled=false;/* pulled: hasta bajar lo guardado en la cuenta no se sube nada (si no, un dispositivo con datos viejos pisaba tu pantalla de bloqueo y el orden de las apps) */
 const snap=()=>({theme:cfg.theme,acc:cfg.acc,wall:cfg.wall,wallImg:cfg.wall<0?(cfg.wallImg||null):null,lock:cfg.lock,lockImg:cfg.lock<0?(cfg.lockImg||null):null,rf:cfg.rf,br:cfg.br,pages:cfg.pages,inst:cfg.inst,dock:cfg.dock,dockV:cfg.dockV,hidden:cfg.hidden,clk:cfg.clk,setupV:cfg.setupV,webs:cfg.webs||[],webEdits:cfg.webEdits||{},sess:appSess(),notes:LS.get('gos_notes',[]),pin:cfg.pin||null,eng:cfg.eng||null,wx:cfg.wx||null,commsInst:cfg.commsInst});
@@ -1744,11 +1807,28 @@ const offDirty=v=>{try{v?localStorage.setItem('gos_sync_dirty','1'):localStorage
 function queueSync(){
   window._gosLocal=Date.now();
   if(noSync||!cfg.uid)return;if(!pulled){if(navigator.onLine===false)offDirty(1);return}clearTimeout(syncT);
-  syncT=setTimeout(()=>rpc('ga_save_state_gos',{p_id:cfg.uid,p_state:snap()}).then(()=>offDirty(0)).catch(()=>offDirty(1)),1500);
+  syncT=setTimeout(()=>GS.sync().then(ok=>{if(ok)offDirty(0)}),1200);
 }
-addEventListener('online',()=>{if(cfg.uid)setTimeout(pullSync,1200)});
+/* lo que llega de otro aparato se pone aquí sin volver a subirlo */
+function gsApply(d){
+  noSync=true;
+  try{
+    const ss=d.sess||{};delete d.sess;try{Object.keys(ss).forEach(k=>{if(ss[k]&&!localStorage.getItem(k))localStorage.setItem(k,ss[k])})}catch(x){}
+    const nts=d.notes;delete d.notes;if(Array.isArray(nts))LS.set('gos_notes',nts);
+    Object.assign(cfg,d);
+    if(cfg.lock<0&&!cfg.lockImg)cfg.lock=0;if(cfg.wall<0&&!cfg.wallImg)cfg.wall=0;
+    (cfg.webs||[]).forEach(addWebApp);
+    save();apply();pages=loadPages();render(true);
+  }catch(e){}
+  noSync=false;
+}
+const SYNC_KIND='gos';
+const GS=GaSync({kind:SYNC_KIND,id:()=>cfg.uid,get:snap,apply:gsApply,call:rpc,
+  paused:()=>noSync||editing||!!drag,
+  localWins:()=>{try{return !!localStorage.getItem('gos_sync_dirty')}catch(e){return false}},
+  gone:()=>{delete cfg.uid;delete cfg.user;save();tick()}});
 /* al volver a la app (o a la pestaña) se trae lo último que hayas cambiado en otro aparato: la web, la APK... */
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!cfg.uid||!pulled||noSync)return;const n=Date.now();if(n-(window._gosLocal||0)<5000||n-(window._gosPull||0)<15000)return;window._gosPull=n;try{if(localStorage.getItem('gos_sync_dirty'))return}catch(e){}pullSync()});
+/* (ahora lo hace GaSync: cada 10 s, al volver a la app y al volver internet) */
 /* sesiones de las apps guardadas en la cuenta Ga (las mismas en OpenG, Graphical OS y todos los dispositivos) */
 const SHARED_SESS=['chat_session_v1','gbank_session_v1','worktm_acc','worktm_job','gabot_gbank_account_id','gbank_remote_account_id'];
 let sessBusy=false;
@@ -1775,26 +1855,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAppSes
 async function pullSync(){
   if(!cfg.uid)return;
   if(navigator.onLine===false)return;
-  try{if(localStorage.getItem('gos_sync_dirty')){pulled=true;queueSync();return}}catch(e){}
   setTimeout(syncAppSessions,800);
   /* si la cuenta Ga se borró desde Supabase, se cierra la sesión aquí */
   try{
     const a=await rpc('ga_get_account',{p_id:cfg.uid});
     if(!(Array.isArray(a)?a[0]:a)){delete cfg.user;delete cfg.uid;save();tick();return}
   }catch(x){if(/NOT_FOUND/.test(x.message||'')){delete cfg.user;delete cfg.uid;save();tick();return}}
-  try{
-    const d=await rpc('ga_load_state_gos',{p_id:cfg.uid});
-    if(d&&typeof d==='object'){
-      noSync=true;pulled=true;
-      /* fondos con foto: si la cuenta no trae la foto (guardado antiguo), se queda la de este dispositivo */
-      if(!('lockImg' in d)){if(cfg.lock<0&&cfg.lockImg)d.lock=-1}else if(d.lock<0&&!d.lockImg){if(cfg.lockImg)d.lockImg=cfg.lockImg;else d.lock=0}
-      if(!('wallImg' in d)){if(cfg.wall<0&&cfg.wallImg)d.wall=-1}else if(d.wall<0&&!d.wallImg){if(cfg.wallImg)d.wallImg=cfg.wallImg;else d.wall=0}
-      const ss=d.sess||{};delete d.sess;try{Object.keys(ss).forEach(k=>{if(ss[k]&&!localStorage.getItem(k))localStorage.setItem(k,ss[k])})}catch(x){}
-      const nts=d.notes;delete d.notes;if(Array.isArray(nts))LS.set('gos_notes',nts);else setTimeout(queueSync,100);
-      Object.assign(cfg,d);(cfg.webs||[]).forEach(addWebApp);
-      apply();pages=loadPages();render(true);noSync=false;
-    }else{pulled=true;queueSync()}
-  }catch(e){noSync=false;pulled=true}
+  try{await GS.sync()}catch(e){}
+  pulled=true;
 }
 /* las sesiones de las apps (Chat, G Bank, Work TM...) también se guardan en la cuenta Ga */
 const APP_SESS_KEYS=['ga_svc_token','ga_phone_chan','ga_phone_number','chat_session_v1','gbank_session_v1','worktm_acc','worktm_job','gabot_gbank_account_id'];
