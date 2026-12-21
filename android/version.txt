@@ -1,1 +1,1 @@
-1.13 · Los cambios se sincronizan bien entre la web y la app
+1.14 · Los avisos salen con el logo de su app

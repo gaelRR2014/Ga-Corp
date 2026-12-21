@@ -4,6 +4,8 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
@@ -61,6 +63,12 @@ public class GaMessagingService extends FirebaseMessagingService {
                 .setContentIntent(pOpen)
                 .setPriority(NotificationCompat.PRIORITY_HIGH);
 
+        /* el logo de la app que manda el aviso (Chat, Gaelix, GaMail...), no el del sistema */
+        Bitmap logo = logoFor(app);
+        if (logo != null) b.setLargeIcon(logo);
+        String nombre = appName(app);
+        if (nombre != null) b.setSubText(nombre);
+
         if ("llamadas".equals(app)) {
             Intent full = new Intent(this, CallActivity.class)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)
@@ -90,5 +98,33 @@ public class GaMessagingService extends FirebaseMessagingService {
             return;
         }
         if (nm != null) nm.notify(id, b.build());
+    }
+
+    /** Logo de cada app (res/drawable-nodpi/logo_<app>.png). */
+    private Bitmap logoFor(String app) {
+        if (app == null || app.isEmpty() || !app.matches("[a-z0-9_]+")) return null;
+        try {
+            int res = getResources().getIdentifier("logo_" + app, "drawable", getPackageName());
+            return res == 0 ? null : BitmapFactory.decodeResource(getResources(), res);
+        } catch (Exception e) { return null; }
+    }
+
+    private static String appName(String app) {
+        if (app == null) return null;
+        switch (app) {
+            case "chat": return "Chat";
+            case "llamadas": return "Llamadas";
+            case "gamail": return "GaMail";
+            case "gaelix": return "Gaelix";
+            case "gtransfer": return "G Transfer";
+            case "gbank": return "G Bank";
+            case "gabot": return "GaBot";
+            case "noticias": return "Noticias";
+            case "camara": return "Cámara";
+            case "paleocraft": return "Paleocraft";
+            case "zaplink": return "ZapLink";
+            case "codeup": return "CodeUp";
+            default: return null;
+        }
     }
 }

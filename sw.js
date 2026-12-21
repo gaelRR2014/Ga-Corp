@@ -70,6 +70,8 @@ self.addEventListener('message', e => {
 
 /* Notificaciones: llegan aunque OpenG o Graphical OS estén cerrados.
    Si el sistema está abierto delante de ti, no se repite (el propio sistema ya te avisa). */
+/* cada aviso sale con el logo de su app (carpeta notif/) */
+const LOGOS = ['chat','llamadas','gamail','gaelix','gtransfer','gbank','gabot','noticias','camara','paleocraft','zaplink','codeup'];
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Ga Corporation', body: e.data ? e.data.text() : '' }; }
@@ -79,7 +81,7 @@ self.addEventListener('push', e => {
     const os = d.os === 'openg' ? 'openg' : d.os === 'fp' ? 'fp' : 'gos', call = d.app === 'llamadas';
     await self.registration.showNotification(d.title || 'Ga Corporation', {
       body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag,
-      icon: '/' + os + '-icon-192.png', badge: '/ga-badge.png',
+      icon: LOGOS.includes(d.app) ? '/notif/' + d.app + '.png' : '/' + os + '-icon-192.png', badge: '/ga-badge.png',
       vibrate: call ? [400, 200, 400, 200, 400] : [120],
       requireInteraction: call,
       data: { url: '/' + (os === 'fp' ? 'futurepad' : os) + (d.app ? '?app=' + encodeURIComponent(d.app) : ''), os }

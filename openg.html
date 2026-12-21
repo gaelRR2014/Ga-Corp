@@ -1102,6 +1102,8 @@ async function pullGaAccountState(id){
 function ogApplyCloud(d, first){
   try{
     state = Object.assign(first ? JSON.parse(JSON.stringify(DEFAULT_STATE)) : state, first ? Object.assign({}, state, d) : d);
+    if(first && !d.newsInstalled) state.newsInstalled = false;
+    if(!state.newsInstalled){ state.newsInstalled = true; state.installedApps = state.installedApps || []; if(!state.installedApps.includes('noticias')) state.installedApps.push('noticias'); }
     if(!state.commsInstalled){ state.commsInstalled = true; state.installedApps = state.installedApps || []; ['llamadas','gamail'].forEach(a => { if(!state.installedApps.includes(a)) state.installedApps.push(a); }); } if(!state.officeInstalled){ state.officeInstalled = true; state.installedApps = state.installedApps || []; ['writeg','pdfvisual'].forEach(a => { if(!state.installedApps.includes(a)) state.installedApps.push(a); }); }
     try{ const ss = (state && state.appSessions) || {}; Object.keys(ss).forEach(k => { if(ss[k] && !localStorage.getItem(k)) localStorage.setItem(k, ss[k]); }); }catch(e){}
     try{ (state.webLinks || []).forEach(w => window.registerWeb && window.registerWeb(w)); }catch(e){}
@@ -2240,10 +2242,13 @@ const DEFAULT_STATE = {
   wifiOn:true,
   pinned:['explorer','writeg','pdfvisual','notes','calc','browser','settings'],
   desktopApps:['explorer','writeg','pdfvisual','notes','calc','browser','gastore'],
-  installedApps:['writeg','pdfvisual'],
+  installedApps:['writeg','pdfvisual','noticias'],
+  newsInstalled:true,
   iconPositions:{},
 };
 let state = loadState();
+/* Noticias viene instalada en todas las cuentas */
+if(!state.newsInstalled){ state.newsInstalled = true; state.installedApps = state.installedApps || []; if(!state.installedApps.includes('noticias')) state.installedApps.push('noticias'); try{ localStorage.setItem('openg_v1', JSON.stringify(state)); }catch(e){} }
 /* lo que usa el código de perfil/cuenta (que está fuera de este bloque) */
 Object.assign(window, { openApp, applyTheme, applyWallpaper, renderDesktopIcons, renderTaskbar, renderStartMenu, applyTaskbarStyle,
   queueStateSync, escapeHtml, DEFAULT_STATE });
@@ -2361,6 +2366,7 @@ async function pullStateFromSupabase(){
   const { data } = await _supabaseClient.rpc('og_load_state', { p_id: userProfile.id });
   if(data){
     state = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), data);
+    if(!state.newsInstalled){ state.newsInstalled = true; state.installedApps = state.installedApps || []; if(!state.installedApps.includes('noticias')) state.installedApps.push('noticias'); }
     if(!state.commsInstalled){ state.commsInstalled = true; state.installedApps = state.installedApps || []; ['llamadas','gamail'].forEach(a => { if(!state.installedApps.includes(a)) state.installedApps.push(a); }); } if(!state.officeInstalled){ state.officeInstalled = true; state.installedApps = state.installedApps || []; ['writeg','pdfvisual'].forEach(a => { if(!state.installedApps.includes(a)) state.installedApps.push(a); }); }
     try{ const ss = (state && state.appSessions) || {}; Object.keys(ss).forEach(k => { if(ss[k] && !localStorage.getItem(k)) localStorage.setItem(k, ss[k]); }); }catch(e){}
     try{ (state.webLinks || []).forEach(w => window.registerWeb && window.registerWeb(w)); }catch(e){}
@@ -4542,7 +4548,7 @@ function initTerminal(win){
   let myApps = []; try{ myApps = JSON.parse(ss.get('ga_admin_apps') || '[]') || []; }catch(e){}
   const isPc = () => role === 'paleocraft', isApps = () => role === 'apps', isOwner = () => role === 'full';
   const ROLEN = { full:'Admin principal', total:'Admin total', admin:'Admin total', apps:'Admin apps', paleocraft:'Admin de Paleocraft' };
-  const OSN = { openg:'OpenG', gos:'Graphical OS' };
+  const OSN = { openg:'OpenG', gos:'Graphical OS', fp:'Futurepad' };
   const APPN = { chat:'Chat', gbank:'G Bank', gabot:'GaBot', notas:'Notas', paleocraft:'Paleocraft', zonacero:'Zona Cero', llamadas:'Llamadas', gamail:'GaMail', gaelix:'Gaelix', deadzone:'Dead Zone' };
   const myAppKeys = () => isApps() ? Object.keys(APPN).filter(k => myApps.includes(k)) : Object.keys(APPN);
   let ask = null, hist = [], hi = 0, busy = false;
@@ -4676,13 +4682,21 @@ function initTerminal(win){
       ['registro-correos', 'Ver cuándo y por qué se leyeron correos', []] ],
     sistema: [
       ['cuentas', 'Ver las cuentas Ga Corporation y sus apps', []],
-      ['apps', 'Ver las apps de un usuario (en los dos sistemas)', [[U, 'cuenta Ga']]],
+      ['apps', 'Ver las apps de un usuario (en los tres sistemas)', [[U, 'cuenta Ga']]],
       ['desinstalar', 'Quitar una app instalada', [[U, 'cuenta Ga'], ['a', 'app']]],
       ['cambiar-clave', 'Cambiar la contraseña de una cuenta Ga', [[U, 'cuenta Ga']]],
       ['borrar-cuenta', 'Eliminar una cuenta Ga Corporation (con todo lo suyo)', [[U, 'cuenta Ga']]],
       ['usuarios', 'Ver los usuarios (perfiles) de OpenG', [], 'openg'],
       ['limpiar-usuarios', 'Dejar un solo usuario por cuenta Ga (borra los repetidos)', [], 'openg'],
       ['borrar-usuario', 'Eliminar un usuario (perfil) de OpenG', [['p', 'id del usuario']], 'openg'],
+      ['usuarios', 'Ver quién usa Futurepad y cuándo lo usó por última vez', [], 'fp'],
+      ['ajustes', 'Ver los ajustes de Futurepad de una cuenta (tema, fondos, PIN, apps, widgets...)', [[U, 'cuenta Ga']], 'fp'],
+      ['reiniciar-inicio', 'Reiniciar el inicio de una cuenta (apps en pantalla, carpetas y widgets)', [[U, 'cuenta Ga']], 'fp'],
+      ['reiniciar-fondos', 'Poner los fondos normales a una cuenta', [[U, 'cuenta Ga']], 'fp'],
+      ['quitar-pin', 'Quitar el PIN (y el Face ID) a una cuenta que lo ha olvidado', [[U, 'cuenta Ga']], 'fp'],
+      ['galeria', 'Ver cuántas fotos tiene cada cuenta en la Galería', [], 'fp'],
+      ['borrar-galeria', 'Borrar todas las fotos de la Galería de una cuenta', [[U, 'cuenta Ga']], 'fp'],
+      ['mantenimiento', 'Ver, encender o apagar el mantenimiento solo de Futurepad', [], 'fp', null, 'own'],
       ['admins', 'Ver los admins y qué puede hacer cada uno', [], null, null, 'own'],
       ['dar-admin', 'Dar admin: Admin total (todo) o Admin apps (solo las apps que elijas)', [[U, 'cuenta Ga']], null, null, 'own'],
       ['borrar-admin', 'Quitar el admin a una cuenta', [['A', 'admin a quitar']], null, null, 'own'],
@@ -4692,7 +4706,7 @@ function initTerminal(win){
       ['probar-aviso', 'Enviar un mensaje de prueba a tu Discord', []],
       ['borrar-todos-usuarios', 'Borrar todos los usuarios (perfiles de OpenG y usuarios de Supabase). Las cuentas Ga se quedan', [], null, null, 'own'],
       ['limpiar-fantasmas', 'Borrar correos, números y sesiones de cuentas Ga que ya no existen', []],
-      ['restablecer-todo', 'Reiniciar los dos sistemas desde cero', [], null, null, 'own'] ]
+      ['restablecer-todo', 'Reiniciar los tres sistemas desde cero', [], null, null, 'own'] ]
   };
   const menuKey = () => area === 'sistema' ? 'sistema' : app;
   const menu = () => (MENUS[menuKey()] || []).filter(m => (!m[3] || m[3] === os) && (!isPc() || m[4]) && (!m[5] || isOwner()));
@@ -4700,12 +4714,12 @@ function initTerminal(win){
   function chipList(){
     if(!token) return ['login', 'ayuda'];
     if(isPc()) return menu().map(m => m[0]).concat(['ayuda', 'limpiar', 'salir']);
-    if(!os) return ['openg', 'gos'];
+    if(!os) return ['openg', 'gos', 'futurepad'];
     if(!area) return ['aplicaciones', 'sistema', 'atrás', 'salir'];
     if(area === 'apps' && !app) return myAppKeys().concat(isApps() ? ['inicio', 'salir'] : ['atrás', 'salir']);
     return menu().map(m => m[0]).concat(NAV);
   }
-  const chipLabel = c => ({ openg:'OpenG', gos:'Graphical OS', aplicaciones:'Aplicaciones', sistema:'Sistema' })[c] || APPN[c] || c;
+  const chipLabel = c => ({ openg:'OpenG', gos:'Graphical OS', futurepad:'Futurepad', aplicaciones:'Aplicaciones', sistema:'Sistema' })[c] || APPN[c] || c;
   function paintPrompt(){
     ps.textContent = ask ? ask.label : where();
     inp.type = ask && ask.secret ? 'password' : 'text';
@@ -4776,14 +4790,14 @@ function initTerminal(win){
   function showMenu(){
     if(!token){ dim('Escribe: login'); return; }
     if(isPc()){ head('Admin de Paleocraft'); table(menu(), [['Comando', m => m[0] + (m[2].length ? ' ' + m[2].map(a => '<' + a[1] + '>').join(' ') : '')], ['Qué hace', m => m[1]]]); dim('Solo puedes usar estos comandos de Paleocraft.'); return; }
-    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG o Graphical OS'); if(isOwner()){ dim('Admins: admin total > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: confirmar · alertas · aprobar N · rechazar N · baneos · desbanear N'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
+    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG, Graphical OS o Futurepad'); if(isOwner()){ dim('Admins: admin total > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: confirmar · alertas · aprobar N · rechazar N · baneos · desbanear N'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
     if(!area){ head(OSN[os] + ': ¿qué quieres controlar?'); dim('Aplicaciones (Chat, G Bank, GaBot, Notas, Paleocraft, Zona Cero) o Sistema (cuentas, usuarios, apps, contraseñas)'); return; }
     if(area === 'apps' && !app){ head(OSN[os] + ' · Aplicaciones'); dim(isApps() ? 'Elige una de tus apps: ' + myAppKeys().map(k => APPN[k]).join(', ') : 'Elige una app.'); return; }
     head(OSN[os] + ' · ' + (area === 'sistema' ? 'Sistema' : APPN[app]));
     table(menu(), [['Comando', m => m[0] + (m[2].length ? ' ' + m[2].map(a => '<' + a[1] + '>').join(' ') : '')], ['Qué hace', m => m[1]]]);
     if(app === 'notas' || app === 'gabot') dim('Notas y GaBot son de ' + (app === 'notas' ? OSN[os] : 'los dos sistemas') + '. Cambia de sistema con: inicio');
     else if(app === 'zonacero') dim('Zona Cero es un archivo aparte (zonacero.html) unido a OpenG por la cuenta Ga. Los cambios le llegan al jugador en menos de un minuto.');
-    else if(area === 'apps') dim('Chat, G Bank, Paleocraft, Llamadas y GaMail son compartidos por los dos sistemas.');
+    else if(area === 'apps') dim('Chat, G Bank, Paleocraft, Llamadas y GaMail son compartidos por los tres sistemas.');
   }
   function back(){
     if(isApps() && area === 'apps' && !app) setNav(null, null, null);
@@ -4793,12 +4807,69 @@ function initTerminal(win){
     showMenu();
   }
 
+  /* ---------- Futurepad: usuarios, ajustes, galería y mantenimiento ---------- */
+  async function fpCmd(cmd, v){
+    const when = t => t ? new Date(t).toLocaleString('es-ES', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : 'antes del 20 de dic';
+    if(cmd === 'usuarios'){
+      const l = await call('admin_fp_users') || [];
+      table(l, [['Usuario', r => r.username], ['Último uso', r => when(r.last)], ['Apps', r => r.apps], ['Fotos', r => r.photos], ['PIN', r => r.pin ? 'sí' : 'no'], ['Tema', r => r.theme || '—']]);
+      dim(l.length + ' cuentas usan Futurepad. Para ver una: ajustes <cuenta>'); return;
+    }
+    if(cmd === 'galeria'){
+      const l = (await call('admin_fp_users') || []).filter(r => r.photos).sort((a, b) => b.photos - a.photos);
+      if(!l.length){ ok('Nadie tiene fotos en la Galería de Futurepad.'); return; }
+      table(l, [['Usuario', r => r.username], ['Fotos', r => r.photos]]);
+      dim('Para borrar las de una cuenta: borrar-galeria <cuenta>'); return;
+    }
+    if(cmd === 'ajustes'){
+      const s = await call('admin_fp_settings', { p_username: v[0] }) || {};
+      head('Futurepad de ' + v[0]);
+      const sn = b => b ? 'sí' : 'no', rows = [['Tema', s.tema || '—'], ['Color', s.color || '—'], ['Fondo de inicio', s.fondo], ['Fondo de bloqueo', s.bloqueo], ['PIN', sn(s.pin)],
+        ['Apps instaladas', s.apps], ['Páginas de inicio', s.paginas], ['Carpetas', s.carpetas], ['Widgets', s.widgets], ['Fotos en la Galería', s.fotos], ['Notas', s.notas],
+        ['No molestar', sn(s.no_molestar)], ['Silencio', sn(s.silencio)], ['Brillo', s.brillo == null ? '—' : s.brillo], ['Volumen', s.volumen == null ? '—' : s.volumen]];
+      table(rows.map(x => ({ k:x[0], v:x[1] })), [['Ajuste', r => r.k], ['Valor', r => String(r.v)]]);
+      dim('También puedes: reiniciar-inicio, reiniciar-fondos, quitar-pin, borrar-galeria'); return;
+    }
+    const RS = {
+      'reiniciar-inicio': ['inicio', 'Se quitan las apps de su pantalla de inicio, sus carpetas y sus widgets. Las apps siguen instaladas.', 'Reiniciar el inicio de '],
+      'reiniciar-fondos': ['fondos', 'Se ponen los fondos normales y se borran sus fotos de fondo.', 'Poner los fondos normales a '],
+      'quitar-pin': ['pin', 'Se quita el PIN de su Futurepad. El Face ID deja de funcionar hasta que ponga otro PIN.', 'Quitar el PIN de '],
+      'borrar-galeria': ['galeria', 'Se borran todas las fotos de su Galería de Futurepad. No se pueden recuperar.', 'Borrar la galería de '] };
+    if(RS[cmd]){
+      const r = RS[cmd]; bad(r[1]);
+      if(!await confirmIt(r[2] + v[0])){ dim('Cancelado.'); return; }
+      const x = await call('admin_fp_reset', { p_username: v[0], p_what: r[0] }) || {};
+      ok('Hecho' + (r[0] === 'galeria' ? ': ' + (x.fotos || 0) + ' fotos borradas' : '') + '. Sus aparatos lo cambian en unos segundos y le sale un aviso.'); return;
+    }
+    if(cmd === 'mantenimiento'){
+      const SN = { openg:'OpenG', gos:'Graphical OS', futurepad:'Futurepad' };
+      const m = await call('admin_maint_get') || {}, sys = Array.isArray(m.systems) ? m.systems : [], fpOn = !!m.on && sys.includes('futurepad');
+      head('Mantenimiento de Futurepad');
+      if(fpOn) ok('Encendido' + (m.until ? ' hasta ' + m.until : '') + (m.msg ? '. Mensaje: ' + m.msg : '')); else dim('Apagado.');
+      if(m.on && !fpOn) dim('Ahora hay mantenimiento en: ' + sys.map(s => SN[s] || s).join(', ') + '. Eso no se toca.');
+      const a = String(await prompt(fpOn ? '¿apagarlo? (si / no):' : '¿encenderlo? (si / no):', false, ['si', 'no'])).trim();
+      if(!/^s[ií]$/i.test(a)){ dim('Sin cambios.'); return; }
+      if(fpOn){
+        const rest = sys.filter(s => s !== 'futurepad');
+        if(rest.length) await call('admin_maint_set', { p_on:true, p_msg:m.msg || null, p_until:m.until || null, p_systems:rest });
+        else await call('admin_maint_set', { p_on:false });
+        ok('Mantenimiento de Futurepad apagado. Ya puede entrar todo el mundo.'); return;
+      }
+      const msg = String(await prompt('mensaje para los usuarios:', false, ['Estamos mejorando Futurepad.'])).trim();
+      const until = String(await prompt('hasta cuándo (por ejemplo: a las 18:00):', false, ['sin hora'])).trim();
+      await call('admin_maint_set', { p_on:true, p_msg:msg || 'Estamos mejorando Futurepad.', p_until:/^sin hora$/i.test(until) ? null : until, p_systems:(m.on ? sys : []).concat('futurepad') });
+      ok('Mantenimiento de Futurepad encendido. Solo entra el admin principal (verá un aviso naranja abajo).'); return;
+    }
+    bad('Ese comando no existe en Futurepad.');
+  }
+
   /* ---------- acciones ---------- */
   async function act(cmd, a){
     const k = menuKey(), def = menu().find(m => m[0] === cmd);
     if(!def){ bad('Ese comando no está en este menú. Escribe: ayuda'); return; }
     const v = await getArgs(def[2], a); if(!v) return;
-    const appsOf = r => (os === 'openg' ? r.apps_openg : r.apps_gos) || [];
+    if(os === 'fp' && k === 'sistema' && def[3] === 'fp') return await fpCmd(cmd, v);
+    const appsOf = r => (os === 'openg' ? r.apps_openg : os === 'fp' ? r.apps_fp : r.apps_gos) || [];
     switch(k + ':' + cmd){
       /* CHAT */
       case 'chat:cuentas': { const l = await call('admin_list_chat'); table(l, [['Usuario', r => r.username]]); dim(l.length + ' cuentas de Chat'); return; }
@@ -4942,9 +5013,9 @@ function initTerminal(win){
       case 'sistema:cuentas': { const l = await call('admin_list_ga'); table(l, [['Usuario', r => r.username], ['Nombre', r => r.name || ''], ['Discord', r => r.discord || '—'], ['Apps de ' + OSN[os], r => appsOf(r).join(', ') || '—']]); dim(l.length + ' cuentas Ga · ' + OSN[os]); return; }
       case 'sistema:apps': {
         const nm = id => (typeof APPS !== 'undefined' && APPS[id] && APPS[id].name) || id;
-        const a1 = await call('admin_apps', { p_username: v[0], p_os: 'openg' }), a2 = await call('admin_apps', { p_username: v[0], p_os: 'gos' });
+        const a1 = await call('admin_apps', { p_username: v[0], p_os: 'openg' }), a2 = await call('admin_apps', { p_username: v[0], p_os: 'gos' }), a3 = await call('admin_apps', { p_username: v[0], p_os: 'fp' });
         head('Apps de ' + v[0]);
-        table([{ s:'OpenG', l:a1 }, { s:'Graphical OS', l:a2 }], [['Sistema', r => r.s], ['Apps', r => (r.l || []).map(nm).join(', ') || '(ninguna de la tienda)'], ['Total', r => (r.l || []).length]]);
+        table([{ s:'OpenG', l:a1 }, { s:'Graphical OS', l:a2 }, { s:'Futurepad', l:a3 }], [['Sistema', r => r.s], ['Apps', r => (r.l || []).map(nm).join(', ') || '(ninguna de la tienda)'], ['Total', r => (r.l || []).length]]);
         dim('Para quitar una: desinstalar ' + v[0] + ' <app>'); return; }
       case 'sistema:cambiar-codigo-admin': {
         const old = String(await prompt('código de admin actual:', true, ['cancelar'])).trim(); if(!old || old === 'cancelar'){ dim('Cancelado.'); return; }
@@ -5120,8 +5191,8 @@ function initTerminal(win){
       if(/^(aprobar|rechazar|desbanear)$/i.test(line)){ bad('Escríbelo con el número. Ejemplo: ' + cmd + ' 12'); return; }
       if(/^(admin\s+(admin|total|apps)|borrar\s+admin)\b/i.test(line)){ bad('Escríbelo así: admin total > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario'); return; }
       if(!os){
-        const v = /^(1|openg)$/.test(cmd) ? 'openg' : /^(2|gos|graphical)$/.test(cmd) ? 'gos' : null;
-        if(!v){ bad('Elige OpenG o Graphical OS.'); return; }
+        const v = /^(1|openg)$/.test(cmd) ? 'openg' : /^(2|gos|graphical)$/.test(cmd) ? 'gos' : /^(3|fp|futurepad)$/.test(cmd) ? 'fp' : null;
+        if(!v){ bad('Elige OpenG, Graphical OS o Futurepad.'); return; }
         setNav(v, isApps() ? 'apps' : null, null); showMenu(); return;
       }
       if(!area && isApps()){ setNav(os, 'apps', null); }

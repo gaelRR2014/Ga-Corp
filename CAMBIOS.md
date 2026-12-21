@@ -11,6 +11,19 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-21 · Cuenta de casa
+- **Futurepad en Administrar (GOS y FP) y en la terminal de OpenG**: ahora se elige OpenG, Graphical OS o Futurepad.
+  - Lo mismo que en GOS (apps de cada cuenta, desinstalar, notas), pero sobre `state_fp`.
+  - Sistema de Futurepad: `usuarios` (quién lo usa y cuándo), `ajustes <cuenta>`, `reiniciar-inicio`, `reiniciar-fondos`, `quitar-pin`, `galeria`, `borrar-galeria` y `mantenimiento` (solo admin principal; enciende o apaga solo Futurepad sin tocar lo demás).
+  - El código está en `fpCmd()` (igual en el Administrar de `graphicalos.html` y en `openg.html`).
+- SQL `admin_futurepad`: `admin_get_state`/`admin_put_state` aceptan `fp`, `admin_apps`, `admin_list_ga` (`apps_fp`), `admin_uninstall_os`, y nuevas `admin_fp_users`, `admin_fp_settings`, `admin_fp_reset`. Trigger `ga_state_ts` en `ga_accounts`: si el admin cambia algo, los aparatos se enteran con la sincronización nueva.
+- Futurepad: si la galería llega vacía desde la cuenta (borrada por el admin), se vacía también en el aparato (`fp_build.py`).
+- SQL `admin_futurepad` ya ejecutado.
+- **Noticias preinstalada** en todas las cuentas y los tres sistemas: GOS (`newsInst`), FP (`DEF_INST` en `fp_home.js` + `newsInst`), OpenG (`newsInstalled`). Se añade sola al abrir y se sincroniza.
+- **Puntito rojo con el número** en el logo de la app (GOS y FP): Chat (mensajes sin leer), GaMail (correos sin leer), Llamadas (perdidas) y G Bank (pagos recibidos). Funciones `bdgN`, `setBadge`, `paintBadges`; se guarda en `gos_nseen_badge` / `fp_nseen_badge`.
+- **Avisos con el logo de su app** (no el del sistema): carpeta `notif/` con los logos para la web (`sw.js`, lista `LOGOS`) y `res/drawable-nodpi/logo_<app>.png` en la APK (`GaMessagingService`: icono grande + nombre de la app). APK 1.14.
+- Subido.
+
 ## 2026-12-20 · Cuenta de casa
 - **Sincronizar bien entre aparatos** (web y APK) en OpenG, Graphical OS y Futurepad. Antes cada aparato subía todo de golpe y pisaba lo del otro, y la APK casi nunca bajaba los cambios.
 - Ahora va con `herramientas/comun/gasync.js` (copiado dentro de `graphicalos.html` y `openg.html`, entre `GASYNC-START` y `GASYNC-END`): solo se sube lo que cambia (`ga_state_merge`) y cada 10 s, al volver a la app y al volver internet se mira si hay algo nuevo (`ga_state_get`, muy rápido si no hay cambios).

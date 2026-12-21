@@ -4,7 +4,7 @@
 const COLS=6,ROWS=5,N=COLS*ROWS;
 let editing=false,nox=false,pi=0,pages=[],press=null,drag=null,edgeT=0,pt={x:0,y:0},saveT=0;
 const PG=$('#pages'),DK=$('#dock'),ST=$('#strip');
-const DEF_INST=['gbank','chat','georush','gabot','zaplink','llamadas','gamail','gaelix','aimusic','gtransfer','camara','paleocraft','futurerush','zonacero','codeup','worktm','qrgen','writeg','pdfvisual','remotedesktop'];
+const DEF_INST=['gbank','chat','georush','gabot','zaplink','llamadas','gamail','gaelix','aimusic','gtransfer','camara','paleocraft','futurerush','zonacero','codeup','worktm','qrgen','writeg','pdfvisual','remotedesktop','noticias'];
 const inst=()=>Array.isArray(cfg.inst)?cfg.inst:DEF_INST;
 const vis=()=>APPS.filter(a=>!a.dl||inst().includes(a.id)).map(a=>a.id);
 if(!cfg.dockV){cfg.dockV=1;cfg.dock=['chat','gamail','llamadas','gaelix','georush']}
