@@ -11,6 +11,9 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 10) · Cuenta de casa
+- Futurepad: faltaba "dos toques en un hueco vacío del inicio = bloquear" (estaba en el bloque GOSCC de Graphical OS, que en FP se cambia por `fp_cc.js`). Añadido al final de `fp_cc.js`. El botón lateral, el menú Apagar/Reiniciar y los dos toques en el bloqueo ya estaban en FP. Subido.
+
 ## 2026-12-23 (tarde, 9) · Cuenta de casa
 - **APK 1.15**: `android/app/src/main/assets/ga_update.js` va dentro de la APK y se ejecuta al terminar de cargar y al volver a la app (`onPageFinished` y `onResume` en `MainActivity`). Compara el ETag de la copia guardada (`ga-offline-v1`) con el de internet; si cambia, baja la página con barra, la guarda y enseña "Hay una versión nueva · Actualizar". Funciona aunque la copia guardada de la web sea vieja. Subido.
 

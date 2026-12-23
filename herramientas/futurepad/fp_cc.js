@@ -159,3 +159,18 @@ addEventListener('pointermove',e=>{if(tpS&&e.clientY-tpS.y>22){const l=tpS.x<inn
 /* deslizar hacia arriba sobre el panel lo cierra (no mientras se edita) */
 ['#cc','#ncp'].forEach(q=>{let y0=null;$(q).addEventListener('pointerdown',e=>{if(!e.target.closest('.c-sl')&&!ccEd())y0=e.clientY});$(q).addEventListener('pointerup',e=>{if(y0!=null&&y0-e.clientY>50&&!ccEd()){cc(false);ncp(false)}y0=null})});
 $('#ncclr').onclick=()=>{NT.length=0;renderNT();$('#bn').classList.remove('on')};
+
+/* pulsar dos veces en un hueco vacío de la pantalla de inicio: bloquea (como en Graphical OS) */
+(function(){
+  let t0=0,x0=0,y0=0;
+  const empty=e=>{const h=$('#home');if(!h||!h.classList.contains('in')||!e.target.closest('#home'))return false;
+    if(e.target.closest('.app,.ic,.wg,#dock,#dots,.lib,button,a,input,textarea,.c,.fgr'))return false;
+    if(typeof editing!=='undefined'&&editing)return false;if(typeof cur!=='undefined'&&cur)return false;
+    if(document.querySelector('#app.on,#drawer.on'))return false;return true};
+  addEventListener('pointerup',e=>{
+    if(!empty(e)){t0=0;return}
+    const n=Date.now();
+    if(n-t0<350&&Math.hypot(e.clientX-x0,e.clientY-y0)<40){t0=0;cc(false);ncp(false);try{closeApp()}catch(x){}L.style.transform='';L.classList.remove('gone');$('#home').classList.remove('in');try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}return}
+    t0=n;x0=e.clientX;y0=e.clientY;
+  },true);
+})();
