@@ -11,6 +11,9 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 9) · Cuenta de casa
+- **APK 1.15**: `android/app/src/main/assets/ga_update.js` va dentro de la APK y se ejecuta al terminar de cargar y al volver a la app (`onPageFinished` y `onResume` en `MainActivity`). Compara el ETag de la copia guardada (`ga-offline-v1`) con el de internet; si cambia, baja la página con barra, la guarda y enseña "Hay una versión nueva · Actualizar". Funciona aunque la copia guardada de la web sea vieja. Subido.
+
 ## 2026-12-23 (tarde, 8) · Cuenta de casa
 - La APK (y la app abierta mucho rato) no se recarga al volver, así que nunca miraba si había versión nueva. Ahora, al volver a primer plano y cada 5 minutos, el sistema manda `ga-check` al service worker (y hace `registration.update()`), que baja la nueva con barra y avisa. Subido.
 

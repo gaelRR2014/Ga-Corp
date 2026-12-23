@@ -1,1 +1,1 @@
-1.14 · Los avisos salen con el logo de su app
+1.15 · Las actualizaciones de la web llegan solas a la APK con barra de descarga

@@ -106,6 +106,14 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "GaAndroid");
         web.setWebViewClient(new WebViewClient() {
+            /* al terminar de cargar: mirar si hay versión nueva de la web (ga_update.js) */
+            @Override
+            public void onPageFinished(WebView v, String u) {
+                super.onPageFinished(v, u);
+                String js = updJs();
+                if (js != null) v.evaluateJavascript(js, null);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -258,7 +266,23 @@ public class MainActivity extends Activity {
             web.onResume();
             /* al volver a la app se trae lo que hayas cambiado en otro aparato */
             web.evaluateJavascript("try{dispatchEvent(new Event('ga-resume'))}catch(e){}", null);
+            /* y mirar si hay versión nueva de la web */
+            String js = updJs();
+            if (js != null) web.evaluateJavascript("if(window.gaApkCheck)gaApkCheck();else{" + js + "}", null);
         }
+    }
+
+    private String updCache;
+    /** ga_update.js (en assets): mira si hay versión nueva de la web y la baja con barra */
+    private String updJs() {
+        if (updCache != null) return updCache;
+        try (java.io.InputStream in = getAssets().open("ga_update.js")) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[8192]; int n;
+            while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            updCache = o.toString("UTF-8");
+        } catch (Exception e) { updCache = null; }
+        return updCache;
     }
 
     @Override
