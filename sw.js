@@ -1,6 +1,6 @@
 /* Ga Corporation: hace que OpenG, Graphical OS y Futurepad se puedan instalar como app (y convertir en APK)
    y que funcionen SIN CONEXIÓN con las apps que no necesitan internet (juegos, notas, calculadora...).
-   Con internet siempre se carga la última versión de la web y se guarda una copia para cuando no haya. */
+   Abre al momento con la copia guardada; la versión nueva se baja por detrás y el sistema avisa para actualizar. */
 const CACHE = 'ga-offline-v1';
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
@@ -32,21 +32,51 @@ const offlinePage = () => new Response(
   { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 /* espera la red unos segundos; si no contesta (o no hay red), usa la copia */
 function withTimeout(pr, ms) { return new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('lento')), ms); pr.then(r => { clearTimeout(t); ok(r); }, er => { clearTimeout(t); ko(er); }); }); }
+async function sameBody(a, b) {
+  const [x, y] = await Promise.all([a.arrayBuffer(), b.arrayBuffer()]);
+  if (x.byteLength !== y.byteLength) return false;
+  const p = new Uint8Array(x), q = new Uint8Array(y);
+  for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return false;
+  return true;
+}
+const pageOf = url => { try { const v = new URL(url); return new URL(PAGE(v.pathname), location.origin).href; } catch (x) { return ''; } };
+async function tellUpdate(key) {
+  for (const cl of await self.clients.matchAll({ type: 'window' })) if (pageOf(cl.url) === key) cl.postMessage({ type: 'ga-update' });
+}
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (req.mode === 'navigate' && u.origin === location.origin) {
+    /* abre al momento con la copia guardada; la versión nueva se baja por detrás
+       y, si ha cambiado, se avisa al sistema ("Hay una versión nueva · Actualizar") */
     const key = new URL(PAGE(u.pathname), location.origin).href;
     e.respondWith((async () => {
-      const c = await caches.open(CACHE);
-      const net = fetch(req).then(r => { if (r.ok) c.put(key, r.clone()); return r; });
-      try { return await withTimeout(net, (await c.match(key)) ? 7000 : 60000); }
-      catch (x) { return (await c.match(key)) || offlinePage(); }
+      const c = await caches.open(CACHE), m = await c.match(key), old = m ? m.clone() : null;
+      const net = fetch(req, { cache: 'no-cache' }).then(async r => {
+        if (r.ok && r.type === 'basic') {
+          if (old && !(await sameBody(r.clone(), old))) { await c.put(key, r.clone()); await c.put(key + '?ga-nueva=1', new Response('1')); tellUpdate(key); }
+          else if (!m) await c.put(key, r.clone());
+        }
+        return r;
+      });
+      if (m) { await c.delete(key + '?ga-nueva=1'); e.waitUntil(net.catch(() => {})); return m; }
+      try { return await withTimeout(net, 60000); }
+      catch (x) { return offlinePage(); }
     })());
     return;
   }
   if (u.origin === location.origin) {
     if (u.pathname.startsWith('/descargas/') || u.pathname === '/sw.js') return;
+    /* imágenes: primero la copia (abre más rápido) y se actualiza por detrás */
+    if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(u.pathname)) {
+      e.respondWith((async () => {
+        const c = await caches.open(CACHE), m = await c.match(req, { ignoreSearch: true });
+        const net = fetch(req).then(r => { if (r.ok && r.type === 'basic') c.put(req, r.clone()); return r; });
+        if (m) { e.waitUntil(net.catch(() => {})); return m; }
+        return net;
+      })());
+      return;
+    }
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       try { const r = await fetch(req); if (r.ok && r.type === 'basic') c.put(req, r.clone()); return r; }
@@ -66,6 +96,10 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('message', e => {
   if (e.data === 'ga-skip-waiting') self.skipWaiting();
+  const d = e.data || {}, src = e.source; if (!src || !src.url) return;
+  const key = pageOf(src.url);
+  if (d.type === 'ga-upd?') e.waitUntil(caches.open(CACHE).then(c => c.match(key + '?ga-nueva=1')).then(m => { if (m) src.postMessage({ type: 'ga-update' }); }));
+  if (d.type === 'ga-upd-clear') e.waitUntil(caches.open(CACHE).then(c => c.delete(key + '?ga-nueva=1')));
 });
 
 /* Notificaciones: llegan aunque OpenG o Graphical OS estén cerrados.

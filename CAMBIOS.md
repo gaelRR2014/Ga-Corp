@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 5) · Cuenta de casa
+- **Abrir más rápido** (`sw.js`): los tres sistemas se abren al momento con la copia guardada; la versión nueva se baja por detrás. Si ha cambiado, se guarda una marca (`<página>?ga-nueva=1` en la caché; ojo: la caché quita los `#`) y el sistema enseña "Hay una versión nueva · Actualizar" (script junto al registro de `sw.js` en `graphicalos.html` y `openg.html`).
+- Imágenes del mismo sitio: primero la copia y se actualizan por detrás.
+- La pantalla negra del arranque normal vuelve a quitarse al terminar de cargar (máx. 0,9 s), porque quitándola antes se veía el fallo. Subido.
+
 ## 2026-12-23 (tarde, 4) · Cuenta de casa
 - **Logo de arranque** (GOS y FP): solo sale la primera vez (sin `setupV`) y después de Apagar o Reiniciar (`gos_bootanim`). Al abrir normal (clase `noboot`) sale una pantalla negra sin logo que se quita en cuanto se pinta el primer fotograma (máx. 0,25 s), para que no se vea el sistema montándose. Subido.
 
