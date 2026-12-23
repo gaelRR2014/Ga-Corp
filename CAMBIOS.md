@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 6) · Cuenta de casa
+- **Pantalla de bloqueo al instante** (GOS y FP): script justo después de `#lock` que pone fondo, hora y fecha antes de que cargue el resto (`gos_lockbg` guarda el degradado elegido). Fondo oscuro de reserva mientras carga la imagen. Ya no hay pantalla negra al abrir normal.
+- **Doble toque en la pantalla de bloqueo = reposo** (`gosSleep`). Un toque sigue abriendo el PIN (espera 0,3 s para distinguirlo).
+- Subido.
+
 ## 2026-12-23 (tarde, 5) · Cuenta de casa
 - **Abrir más rápido** (`sw.js`): los tres sistemas se abren al momento con la copia guardada; la versión nueva se baja por detrás. Si ha cambiado, se guarda una marca (`<página>?ga-nueva=1` en la caché; ojo: la caché quita los `#`) y el sistema enseña "Hay una versión nueva · Actualizar" (script junto al registro de `sw.js` en `graphicalos.html` y `openg.html`).
 - Imágenes del mismo sitio: primero la copia y se actualizan por detrás.
