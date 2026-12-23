@@ -4850,7 +4850,7 @@ function initTerminal(win){
     if(!isOwner()){ bad('Solo GaelRR2014 y Admin_Gael pueden elegir quién entra durante el mantenimiento.'); return; }
     const l = await call('admin_maint_allow_list') || [];
     head('Quién puede entrar durante el mantenimiento');
-    dim('Toca un interruptor: verde = puede entrar. Los dueños entran siempre.');
+    dim('Toca un interruptor: verde = puede entrar. Admin_Gael entra siempre.');
     print(mtHtml(l));
     print('<button class="mt-add" data-mtadd="1">Añadir usuario</button>');
   }

@@ -11,6 +11,9 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 13) · Cuenta de casa
+- Acceso en mantenimiento: ahora solo Admin_Gael (`mod_owner()`) entra siempre; a GaelRR2014 se le puede quitar con su interruptor (va por `ga_maint_allow`). SQL ya ejecutado. Subido.
+
 ## 2026-12-23 (tarde, 12) · Cuenta de casa
 - **Acceso en mantenimiento con interruptores** (Administrar y terminal de OpenG, solo dueños): comando `acceso-mantenimiento` (en Administrar, botón en "Admins y seguridad"). Lista dueños (siempre entran), admins y usuarios añadidos; "Añadir usuario" deja entrar a cualquier cuenta Ga. Usa la tabla que ya existía `ga_maint_allow` (la mira `ga_maint_status`).
 - SQL `mantenimiento_permisos` ya ejecutado: `admin_maint_allow_list`, `admin_maint_allow_set`. Subido.
