@@ -135,6 +135,7 @@ h2 .sp{flex:1}
 .mtsw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
 .mtsw.on{background:#ff9500}.mtsw.on i{transform:translateX(24px)}
 #mtp.on{background:rgba(255,149,0,.25);color:#ffc266}
+body.notown .own{display:none!important}
 </style>
 </head>
 <body>
@@ -172,11 +173,14 @@ h2 .sp{flex:1}
     <div class="kpi glass"><div class="l">Dinero que entra</div><div class="v" id="k4">–</div><div class="s" id="k4s"></div></div>
   </div>
 
-  <h2>Aprobaciones de Admin total <span class="sp"></span><span class="pill" id="apP">Cargando…</span></h2>
-  <div class="glass mtc" id="apC"><div class="sub">Cuando un Admin total quiere hacer algo peligroso (borrar una cuenta Ga, borrar una tarjeta con dinero o borrar todo), tiene que esperar a que lo apruebes aquí.</div><div id="apL" style="margin-top:10px"></div></div>
+  <h2 class="own" id="mrH">Solicitudes del Monitor <span class="sp"></span><span class="pill" id="mrP">Cargando…</span></h2>
+  <div class="glass mtc own" id="mrC"><div class="sub">Admins totales que quieren usar el Monitor. Si rechazas, podrán volver a pedirlo a los 10 minutos.</div><div id="mrL" style="margin-top:10px"></div></div>
 
-  <h2>Mantenimiento <span class="sp"></span><span class="pill" id="mtp">Cargando…</span></h2>
-  <div class="glass mtc" id="mtc">
+  <h2 class="own" id="apH">Aprobaciones de Admin total <span class="sp"></span><span class="pill" id="apP">Cargando…</span></h2>
+  <div class="glass mtc own" id="apC"><div class="sub">Cuando un Admin total quiere hacer algo peligroso (borrar una cuenta Ga, borrar una tarjeta con dinero o borrar todo), tiene que esperar a que lo apruebes aquí.</div><div id="apL" style="margin-top:10px"></div></div>
+
+  <h2 class="own">Mantenimiento <span class="sp"></span><span class="pill" id="mtp">Cargando…</span></h2>
+  <div class="glass mtc own" id="mtc">
     <div class="mtrow"><div><b>Pantalla de mantenimiento</b><div class="sub">Los demás ven un aviso y no pueden entrar. Tú sí puedes.</div></div>
       <button class="mtsw" id="mtsw" role="switch" aria-checked="false" aria-label="Encender mantenimiento"><i></i></button></div>
     <label class="mtl">Mensaje para los usuarios</label><input class="mti" id="mtmsg" maxlength="300" placeholder="Estamos mejorando el sistema. Vuelve en un rato.">
@@ -276,7 +280,8 @@ function hideTip(){tip.style.opacity=0}
 addEventListener('scroll',hideTip,{passive:true});
 
 /* ---------- login ---------- */
-let token=SS.get('mon_tok'),D=null,sel=null,useMode='secs',appP='secs_7',timer=null;
+const admTok=()=>{try{const t=localStorage.getItem('ga_admin_token'),e=+localStorage.getItem('ga_admin_exp')||0;return t&&e>Date.now()?t:null}catch(x){return null}};
+let token=SS.get('mon_tok')||admTok(),D=null,sel=null,useMode='secs',appP='secs_7',timer=null;
 const ERR={BAD_CODE:'El código de admin no es correcto.',BAD_GA_LOGIN:'Usuario o contraseña de Ga incorrectos.',BAD_ADMIN_USER:'Ese usuario no es admin.',
   BLOCKED:'Demasiados intentos. Espera 15 minutos.',SOLO_ADMIN_PRINCIPAL:'Solo admin_gael y GaelRR2014 pueden ver el monitor.',NO_AUTH:'La sesión ha caducado. Entra otra vez.',ADMIN_NOT_CONFIGURED:'El admin no está configurado.'};
 function errMsg(e){const m=(e&&e.message)||'';for(const k in ERR)if(m.indexOf(k)>=0)return ERR[k];if(/Failed to fetch|NetworkError/i.test(m))return 'Sin conexión. Prueba otra vez.';if(/admin_monitor/.test(m))return 'Falta ejecutar el SQL del monitor en Supabase.';return m||'Algo ha fallado.'}
@@ -291,10 +296,13 @@ $('#lf').onsubmit=async ev=>{
 };
 $('#out').onclick=async()=>{try{await rpc('admin_logout',{p_token:token})}catch(e){}token=null;SS.set('mon_tok',null);clearInterval(timer);$('#app').style.display='none';$('#login').style.display=''};
 async function start(){
-  await load(true);mtLoad();apLoad();
+  await load(true);
+  let own=true;try{const st=await rpc('admin_mon_status',{p_token:token});own=!!(st&&st.owner)}catch(e){}
+  document.body.classList.toggle('notown',!own);
+  if(own){mtLoad();apLoad();mrLoad()}
   $('#login').style.display='none';$('#app').style.display='block';
   clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
-  clearInterval(apTimer);apTimer=setInterval(()=>{if(document.visibilityState==='visible'&&token)apLoad()},5000);
+  clearInterval(apTimer);apTimer=setInterval(()=>{if(document.visibilityState==='visible'&&token&&!document.body.classList.contains('notown')){apLoad();mrLoad()}},5000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token&&D)load()});
 async function load(first){
@@ -320,6 +328,20 @@ async function apLoad(){
   document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{
     const ok=b.dataset.ok==='1';if(ok&&!confirm('¿Aceptar? Se hará en cuanto lo apruebes.'))return;
     b.disabled=true;try{await rpc('admin_total_decide',{p_token:token,p_id:+b.dataset.ap,p_ok:ok})}catch(e){alert(errMsg(e))}apLoad();
+  });
+}
+
+/* ---------- solicitudes del Monitor ---------- */
+const MR_ST={pendiente:'Esperando',aprobado:'Aceptado',rechazado:'Rechazado'};
+async function mrLoad(){
+  let l;try{l=await rpc('admin_mon_list',{p_token:token})}catch(e){$('#mrP').textContent=/admin_mon/.test(e.message||'')?'Falta el SQL':'Error';return}
+  const pen=l.filter(x=>x.status==='pendiente');
+  $('#mrP').textContent=pen.length?pen.length+' esperando':'Nada pendiente';$('#mrP').className='pill'+(pen.length?' on':'');
+  $('#mrL').innerHTML=l.length?l.map(x=>'<div class="mtrow" style="border-top:1px solid rgba(255,255,255,.08);padding:10px 0"><div><b>'+esc(x.user)+'</b> quiere usar el Monitor'
+    +'<div class="sub">'+esc(x.cuando)+' · '+(MR_ST[x.status]||esc(x.status))+(x.por?' por '+esc(x.por):'')+'</div></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(x.status!=='rechazado'?'<button class="btn" data-mr="'+esc(x.user)+'" data-ok="0">'+(x.status==='aprobado'?'Quitar permiso':'Rechazar')+'</button>':'')+(x.status!=='aprobado'?'<button class="btn pri" data-mr="'+esc(x.user)+'" data-ok="1">Aceptar</button>':'')+'</div></div>').join(''):'<div class="sub" style="padding:6px 0">Nadie lo ha pedido.</div>';
+  document.querySelectorAll('[data-mr]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;try{await rpc('admin_mon_decide',{p_token:token,p_user:b.dataset.mr,p_ok:b.dataset.ok==='1'})}catch(e){alert(errMsg(e))}mrLoad();
   });
 }
 

@@ -11,6 +11,16 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde) · Cuenta de casa
+- **App Monitor** (GOS y FP) para admins totales: no está en la Ga Store; se instala desde Administrar > Sistema > Monitor (con sesión de admin). Al instalar se manda una solicitud a GaelRR2014 y Admin_Gael (aviso push).
+  - Al abrirla (`monitorGate` en `graphicalos.html`): esperando / "Su solicitud ha sido rechazada. Inténtelo de nuevo más tarde" / a los 10 minutos "¿Desea volver a intentarlo?" con "Enviar solicitud" o "Desinstalar aplicación". Si la aceptan, abre `monitor.html`.
+  - Los dueños aceptan o rechazan en el monitor ("Solicitudes del Monitor") o en Administrar > Sistema > Solicitudes monitor.
+  - SQL `monitor_permisos` ya ejecutado.
+- **Chat: Enviado y Visto.** Una marca = enviado, dos = visto; el texto sale en tu último mensaje. Se actualiza cada 3 s.
+  - Necesita el SQL `chat_visto.sql` (columna `read_at` y `chat_get_messages` devuelve `seen` y `seen_at`). **Pendiente de ejecutar**: Supabase pidió confirmar y se canceló. Sin el SQL sale siempre "Enviado".
+- **Ajustes > Restablecer dispositivo** (GOS y FP): pregunta 3 veces y borra solo el perfil actual de ese dispositivo con sus datos (`GOS_USERS.wipeMe`). Si es el único perfil, el sistema vuelve a la bienvenida. La cuenta Ga en la nube no se borra.
+- **Botón lateral de reposo** (GOS y FP): botón colgante en el borde derecho (se puede mover arriba y abajo). Pone la pantalla en negro; dos toques la encienden en la pantalla de bloqueo.
+
 ## 2026-12-23 · Cuenta de casa
 - **Ga Studio**: logo nuevo y arreglado el vídeo que se quedaba en negro con el tiempo parado (en el móvil): los vídeos van dentro de una caja invisible de la página y el tiempo lo lleva un reloj propio.
 - **Chat** (GOS, FP y OpenG): color de mis burbujas, de las suyas y fondo (colores, degradados o foto), para todos los chats y uno distinto por chat. Botón de paleta en cada chat. Código en `herramientas/comun/chat_look.html` (copiado dentro del Chat entre `CHATLOOK-START` y `CHATLOOK-END`). Se guarda en `chat_look_v1` del aparato.
