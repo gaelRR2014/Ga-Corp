@@ -12,7 +12,7 @@ Formato:
 ```
 
 ## 2026-12-23 (tarde, 4) · Cuenta de casa
-- **Logo de arranque** (GOS y FP): solo sale la primera vez (sin `setupV`) y después de Apagar o Reiniciar (`gos_bootanim`). Al abrir normal no sale (clase `noboot` en `<html>`). Subido.
+- **Logo de arranque** (GOS y FP): solo sale la primera vez (sin `setupV`) y después de Apagar o Reiniciar (`gos_bootanim`). Al abrir normal (clase `noboot`) sale una pantalla negra sin logo que se quita en cuanto carga la página (máx. 0,9 s), para que no se vea el sistema montándose. Subido.
 
 ## 2026-12-23 (tarde, 3) · Cuenta de casa
 - **Apps preinstaladas para usuarios nuevos** (GOS y FP): solo Noticias + las del sistema (Cámara, Galería, Ajustes, Ga Store, Calculadora, Calendario, Archivos, Navegador, Clima, Reloj, Notas). Si `cfg.setupV` no existe y no hay `cfg.inst`, se pone `cfg.inst=['noticias']`. Los usuarios de antes no pierden apps.
