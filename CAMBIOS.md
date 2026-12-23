@@ -11,6 +11,9 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 11) · Cuenta de casa
+- Administrar (GOS y FP): "Instalar Monitor" y "Solicitudes del Monitor" están ahora en el menú principal (sección "Monitor de Ga Corporation"), sin entrar en ningún sistema. Se quitan de Sistema. El comando `monitor` funciona desde cualquier sitio. Subido.
+
 ## 2026-12-23 (tarde, 10) · Cuenta de casa
 - Futurepad: faltaba "dos toques en un hueco vacío del inicio = bloquear" (estaba en el bloque GOSCC de Graphical OS, que en FP se cambia por `fp_cc.js`). Añadido al final de `fp_cc.js`. El botón lateral, el menú Apagar/Reiniciar y los dos toques en el bloqueo ya estaban en FP. Subido.
 
