@@ -2,7 +2,7 @@
 IMG.logo=FPLOGO;
 APPS.push({id:'writeg',n:'WriteG',w:1,dl:1},{id:'pdfvisual',n:'PDF Visual',w:1,dl:1},{id:'remotedesktop',n:'Escritorio remoto',dl:1});
 APPS.forEach(a=>{if(FPI[a.id])a.img=FPI[a.id]});
-APPS.forEach(a=>{if(a.id==='photos'){a.n='Galería'}});
+APPS.forEach(a=>{if(a.id==='photos'){a.n='Galería';a.img='galeria-logo.png'}});
 /* recuerda las últimas apps abiertas (para la biblioteca) */
 function fpRecent(id){cfg.recent=[id].concat((cfg.recent||[]).filter(x=>x!==id)).slice(0,8)}
 /* Escritorio remoto (igual que en OpenG) */

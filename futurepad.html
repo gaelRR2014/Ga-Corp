@@ -148,6 +148,20 @@ textarea{width:100%;height:60vh;border-radius:24px;border:0;padding:18px;backgro
 #bn b,.nt b{display:block}
 .nt{border-radius:20px;padding:10px 14px;margin-top:8px;font-size:13px}
 .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.gl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.gl-n{font-size:14px;opacity:.65}
+.gl-d{font-size:15px;font-weight:600;margin:16px 2px 8px}
+.gl-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}
+.gl-g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;cursor:pointer;background:rgba(255,255,255,.06)}
+.gl-empty{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:60px;text-align:center;opacity:.9}
+.gl-empty img{width:96px;height:96px;border-radius:22px;margin-bottom:6px}.gl-empty span{opacity:.6;font-size:14px}
+.gl-v{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;color:#fff}
+.gl-vb{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 40px) 12px 8px}
+.gl-vb span{font-size:14px;opacity:.75;padding-right:6px}
+.gl-st{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.gl-st img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-select:none;will-change:transform}
+.gl-vbar{display:flex;justify-content:center;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 26px);flex-wrap:wrap}
+
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.cal span{padding:10px 0;border-radius:12px}.cal .h{color:var(--sub);font-size:12px}.cal .t{background:var(--acc);color:#fff}
 .fi{width:100%;padding:14px;border-radius:16px;border:0;background:rgba(128,128,128,.2);color:var(--tx);font-size:16px;margin-bottom:10px;outline:0;user-select:text;touch-action:auto}
 .ic{color:#fff}.ic svg{width:32px;height:32px}.tile .e svg,.sl svg,#lk svg{width:22px;height:22px}#pk svg,.ck svg{width:26px;height:26px}#lk{display:flex}
@@ -870,7 +884,7 @@ const APPS=[
  {id:'calc',n:'Calculadora',img:IMG.calc2},
  {id:'notes',n:'Notas',img:IMG.notes2},
  {id:'clock',n:'Reloj',img:IMG.clock2},
- {id:'photos',n:'Fotos',e:'photos',c:['#ff7eb3','#ff758c']},{id:'camarafoto',n:'Cámara',w:1,img:'camarafoto-logo.png'},
+ {id:'photos',n:'Galería',img:'galeria-logo.png'},{id:'camarafoto',n:'Cámara',w:1,img:'camarafoto-logo.png'},
  {id:'cal',n:'Calendario',img:IMG.cal2},
  {id:'weather',n:'Clima',img:IMG.wx},
  {id:'browser',n:'Navegador',img:IMG.br},
@@ -1096,7 +1110,7 @@ B.store=function(b){
 IMG.logo=FPLOGO;
 APPS.push({id:'writeg',n:'WriteG',w:1,dl:1},{id:'pdfvisual',n:'PDF Visual',w:1,dl:1},{id:'remotedesktop',n:'Escritorio remoto',dl:1});
 APPS.forEach(a=>{if(FPI[a.id])a.img=FPI[a.id]});
-APPS.forEach(a=>{if(a.id==='photos'){a.n='Galería'}});
+APPS.forEach(a=>{if(a.id==='photos'){a.n='Galería';a.img='galeria-logo.png'}});
 /* recuerda las últimas apps abiertas (para la biblioteca) */
 function fpRecent(id){cfg.recent=[id].concat((cfg.recent||[]).filter(x=>x!==id)).slice(0,8)}
 /* Escritorio remoto (igual que en OpenG) */
@@ -2125,15 +2139,17 @@ function fidManage(onChange){
 /* desbloquear, como en el iPhone: en cuanto sale la pantalla de bloqueo busca tu cara (la cámara no se ve, solo el icono).
    Si te reconoce sale un check y al deslizar entras sin PIN. Si no, el icono tiembla y se usa el PIN. */
 const FIDG='<svg viewBox="0 0 64 64" class="fidsvg"><g class="fc"><path d="M4 18V11a7 7 0 0 1 7-7h7"/><path d="M46 4h7a7 7 0 0 1 7 7v7"/><path d="M60 46v7a7 7 0 0 1-7 7h-7"/><path d="M18 60h-7a7 7 0 0 1-7-7v-7"/></g><g class="ff"><path d="M22 23v6"/><path d="M42 23v6"/><path d="M32 23v13h-3"/><path d="M23 43c5 5 13 5 18 0"/></g><path class="fk" pathLength="1" d="M19 33l9 9 17-19"/></svg>';
+function gosPinReq(){try{return localStorage.getItem('fp_pinreq')==='1'}catch(e){return false}}
+function gosPinDone(){try{localStorage.removeItem('fp_pinreq')}catch(e){}}
 let fidOK=false;const FID_PILL='Desliza hacia arriba para desbloquear';
 const fidPill=t=>{const p=document.querySelector('#lock .pill');if(p)p.textContent=t||FID_PILL};
 function fidUI(st,msg){
-  const on=!!(fidGet()&&cfg.pin);
+  const on=!!(fidGet()&&cfg.pin&&!gosPinReq());
   ['#fidL','#fidP'].forEach(q=>{const g=$(q);if(!g)return;if(!g.innerHTML)g.innerHTML=FIDG;g.classList.toggle('on',on&&(q==='#fidL'||$('#pinp').classList.contains('on')&&fidUI.unlocking));g.classList.remove('scan','ok','bad');if(st)g.classList.add(st)});
   const m=$('#fidm');if(m)m.textContent=msg||''}
 function fidHalt(){fidRun.tok=null;fidRun.busy=false;fidStop()}
 function fidRun(){
-  const me=fidGet();if(!me||!cfg.pin||fidRun.busy||fidOK||L.classList.contains('gone')||document.hidden)return;
+  const me=fidGet();if(!me||!cfg.pin||gosPinReq()||fidRun.busy||fidOK||L.classList.contains('gone')||document.hidden)return;
   const tok=fidRun.tok={};fidRun.busy=true;const v=$('#fidv');let hits=0,t0=0;
   const alive=()=>fidRun.tok===tok&&!L.classList.contains('gone')&&!document.hidden;
   const done=()=>{fidStop();if(fidRun.tok===tok){fidRun.busy=false;fidRun.tok=null}};
@@ -2162,7 +2178,7 @@ setTimeout(()=>{fidUI('');if(fidGet()&&cfg.pin){fidLoad().catch(()=>{});setTimeo
 document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#fidL,#fidP');if(g){e.stopPropagation();if(!fidRun.busy&&!fidOK)fidRun()}},true);
 },0);
 function doUnlock(){fidHalt();fidUI.unlocking=false;L.classList.add('gone');$('#home').classList.add('in');greeted=1;setTimeout(()=>window.gaPushOpenPending&&gaPushOpenPending(),450)}
-function tryUnlock(){if(!cfg.pin||(fidOK&&fidGet()))return doUnlock();askPin('Introduce tu PIN',p=>{if(p===cfg.pin){doUnlock();return true}$('#pt').textContent='PIN incorrecto';return false});if(fidGet()){fidUI.unlocking=true;fidUI(fidRun.busy?'scan':'');fidRun()}}
+function tryUnlock(){const pr=gosPinReq();if(!cfg.pin||(!pr&&fidOK&&fidGet()))return doUnlock();askPin(pr?'PIN necesario tras reiniciar':'Introduce tu PIN',p=>{if(p===cfg.pin){gosPinDone();doUnlock();return true}$('#pt').textContent='PIN incorrecto';return false});if(fidGet()&&!pr){fidUI.unlocking=true;fidUI(fidRun.busy?'scan':'');fidRun()}}
 /* apps nuevas */
 const PH=[];
 B.photos=function(b){
@@ -2220,22 +2236,60 @@ B.notes=function(b){
   list();
 };
 B.photos=function(b){
+  /* Galería: ver, pasar, ampliar, descargar y borrar fotos */
+  const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const day=t=>{const d=new Date(t),h=new Date();h.setHours(0,0,0,0);const x=new Date(d);x.setHours(0,0,0,0);const n=Math.round((h-x)/864e5);
+    return n===0?'Hoy':n===1?'Ayer':d.getDate()+' de '+MES[d.getMonth()]+(d.getFullYear()!==h.getFullYear()?' de '+d.getFullYear():'')};
   const draw=()=>{
     const l=photosList();
-    b.innerHTML='<button class="btn" id="pa">Añadir fotos</button><input type="file" id="pf" accept="image/*" multiple hidden><div class="ph" id="pg" style="margin-top:14px"></div>'+(l.length?'':'<p class="empty">Aún no hay fotos</p>');
-    const g=b.querySelector('#pg');
-    l.forEach(p=>{const i=new Image();i.src=p.src;i.onclick=()=>view(p);g.appendChild(i)});
+    let h='<div class="gl-top"><div><div class="gl-n">'+l.length+' foto'+(l.length===1?'':'s')+'</div></div><button class="gbtn" id="pa">'+ICO.plus+'Añadir</button></div><input type="file" id="pf" accept="image/*" multiple hidden>';
+    if(!l.length)h+='<div class="gl-empty"><img src="galeria-logo.png" alt=""><b>Aún no hay fotos</b><span>Haz fotos con la Cámara o pulsa Añadir.</span></div>';
+    let last='';l.forEach((p,k)=>{const d=day(p.t||0);if(d!==last){if(last)h+='</div>';h+='<div class="gl-d">'+esc(d)+'</div><div class="gl-g">';last=d}h+='<img loading="lazy" alt="" data-k="'+k+'" src="'+p.src+'">'});if(last)h+='</div>';
+    b.innerHTML=h;
+    b.querySelectorAll('.gl-g img').forEach(x=>x.onclick=()=>view(+x.dataset.k));
     b.querySelector('#pa').onclick=()=>b.querySelector('#pf').click();
     b.querySelector('#pf').onchange=async e=>{for(const f of e.target.files){try{const src=await shrinkPhoto(f),l2=photosList();l2.unshift({id:'p'+Date.now()+Math.random().toString(36).slice(2,6),src,name:f.name,t:Date.now()});if(!LS.set('fp_photos',l2))break}catch(x){}}draw()};
   };
-  const view=p=>{
-    b.innerHTML='<div class="bar2"><button class="gbtn" id="vb">'+ICO.back+'Fotos</button><span style="display:flex;gap:8px"><button class="gbtn" id="vw">Fondo</button><button class="gbtn" id="vd">'+ICO.trash+'</button></span></div><img src="'+p.src+'" style="width:100%;border-radius:22px;display:block">';
-    b.querySelector('#vw').onclick=()=>bgMenu(p.src);
-    b.querySelector('#vb').onclick=draw;
-    b.querySelector('#vd').onclick=function(){if(!this.dataset.ok){this.dataset.ok=1;this.innerHTML='¿Borrar?';return}LS.set('fp_photos',photosList().filter(x=>x.id!==p.id));notify('Fotos','Foto borrada');draw()};
+  const save=async p=>{
+    const name=(p.name||('foto-'+(p.t||Date.now())+'.jpg')).replace(/[^\w.\-]/g,'_');
+    const blob=await (await fetch(p.src)).blob();const A=window.GaAndroid;
+    try{if(A&&A.saveStart){if(!A.saveStart(name,blob.type||'image/jpeg'))throw 0;
+      for(let i=0;i<blob.size;i+=196608){const u=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(blob.slice(i,i+196608))});if(!A.saveChunk(u.slice(u.indexOf(',')+1)))throw 0}
+      if(!A.saveEnd())throw 0;notify('Galería','Guardada en Descargas');return}}catch(e){notify('Galería','No se ha podido guardar');return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  };
+  const view=k=>{
+    let l=photosList();if(!l.length)return draw();k=Math.max(0,Math.min(l.length-1,k));
+    const o=document.createElement('div');o.className='gl-v';
+    o.innerHTML='<div class="gl-vb"><button class="gbtn" id="vb">'+ICO.back+'Galería</button><span id="vc"></span></div><div class="gl-st" id="st"><img id="vi" alt="" draggable="false"></div>'+
+      '<div class="gl-vbar"><button class="gbtn" id="vp" aria-label="Anterior">'+ICO.back+'</button><button class="gbtn" id="vw">Fondo</button><button class="gbtn" id="vs">Descargar</button><button class="gbtn" id="vd">'+ICO.trash+'</button><button class="gbtn" id="vn" aria-label="Siguiente">'+ICO.fwd+'</button></div>';
+    b.appendChild(o);
+    const im=o.querySelector('#vi'),st=o.querySelector('#st');let z=1,px=0,py=0;
+    const tf=()=>{im.style.transform='translate('+px+'px,'+py+'px) scale('+z+')'};
+    const show=n=>{l=photosList();if(!l.length){o.remove();return draw()}k=(n+l.length)%l.length;im.style.transition='none';z=1;px=py=0;tf();im.src=l[k].src;o.querySelector('#vc').textContent=(k+1)+' de '+l.length;const d=o.querySelector('#vd');delete d.dataset.ok;d.innerHTML=ICO.trash};
+    const close=()=>{removeEventListener('keydown',key);o.remove();draw()};
+    const key=e=>{if(!document.body.contains(o))return removeEventListener('keydown',key);if(e.key==='ArrowLeft')show(k-1);else if(e.key==='ArrowRight')show(k+1);else if(e.key==='Escape')close()};
+    addEventListener('keydown',key);
+    o.querySelector('#vb').onclick=close;o.querySelector('#vp').onclick=()=>show(k-1);o.querySelector('#vn').onclick=()=>show(k+1);
+    o.querySelector('#vw').onclick=()=>bgMenu(l[k].src);
+    o.querySelector('#vs').onclick=()=>save(l[k]);
+    o.querySelector('#vd').onclick=function(){if(!this.dataset.ok){this.dataset.ok=1;this.textContent='¿Borrar?';return}const id=l[k].id;LS.set('fp_photos',photosList().filter(x=>x.id!==id));notify('Galería','Foto borrada');show(k)};
+    /* deslizar para pasar, doble toque y pellizco para ampliar */
+    const pts=new Map();let sx=0,sy=0,d0=0,z0=1,lt=0,moved=false;
+    st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});im.style.transition='none';moved=false;
+      if(pts.size===1){sx=e.clientX-px;sy=e.clientY-py}else if(pts.size===2){const [a,c]=[...pts.values()];d0=Math.hypot(a.x-c.x,a.y-c.y);z0=z}});
+    st.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size===2){const [a,c]=[...pts.values()];z=Math.max(1,Math.min(5,z0*Math.hypot(a.x-c.x,a.y-c.y)/(d0||1)));moved=true;tf();return}
+      const nx=e.clientX-sx,ny=e.clientY-sy;if(Math.abs(nx-px)+Math.abs(ny-py)>3)moved=true;px=nx;py=z>1?ny:0;tf()});
+    const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);if(pts.size)return;im.style.transition='transform .22s ease';
+      if(z<=1.02){z=1;if(px<-70){show(k+1);return}if(px>70){show(k-1);return}px=py=0;tf()}
+      if(!moved){const n=Date.now();if(n-lt<320){lt=0;if(z>1){z=1;px=py=0}else{z=2.5;const r=st.getBoundingClientRect();px=(r.width/2-(e.clientX-r.left))*1.5;py=(r.height/2-(e.clientY-r.top))*1.5}tf()}else lt=n}};
+    st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+    show(k);
   };
   draw();
 };
+
 B.files=function(b){
   const root=()=>{
     const n=notesList().length,p=photosList().length;
@@ -3125,6 +3179,21 @@ gaInvite({
 #gsbtn{position:fixed;right:0;top:32%;z-index:99970;width:15px;height:74px;padding:0;border:0;border-radius:9px 0 0 9px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.22));border:1px solid rgba(255,255,255,.45);border-right:0;box-shadow:-2px 2px 10px rgba(0,0,0,.35),inset 1px 0 0 rgba(255,255,255,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:none;cursor:pointer;transition:width .15s}
 #gsbtn::after{content:"";position:absolute;left:5px;top:50%;width:3px;height:26px;margin-top:-13px;border-radius:2px;background:rgba(0,0,0,.28)}
 #gsbtn:active{width:12px}
+#gspm{position:fixed;inset:0;z-index:2147483050;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:grIn .18s ease}
+#gspm .c{display:flex;flex-direction:column;gap:12px;width:min(300px,84vw)}
+#gspm button{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:22px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.12);color:#fff;font:600 16px inherit;font-family:inherit;text-align:left}
+#gspm button i{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);flex:none}
+#gspm button.off i{background:#ff453a}
+#gspm button svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#gspm button.cn{justify-content:center;background:none;border:0;opacity:.8}
+#gsoff{position:fixed;inset:0;z-index:2147483060;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff}
+#gsoff.on{display:flex}
+#gsoff img{width:120px;height:120px;object-fit:contain;mix-blend-mode:screen}
+#gsoff .sp{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;animation:gsspin .9s linear infinite}
+@keyframes gsspin{to{transform:rotate(360deg)}}
+#gsoff .tx{font-size:13.5px;letter-spacing:.3px;color:rgba(255,255,255,.6)}
+#gsoff .pw{width:64px;height:64px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.04);color:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center}
+#gsoff .pw svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #gsblk{position:fixed;inset:0;z-index:2147483000;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;touch-action:manipulation}
 #gsblk.on{opacity:1;pointer-events:auto}
 #gsblk .h{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:rgba(255,255,255,.28);font-size:13px;opacity:0;transition:opacity .4s}
@@ -3132,6 +3201,7 @@ gaInvite({
 </style>
 <button id="gsbtn" aria-label="Botón de reposo" title="Reposo"></button>
 <div id="gsblk"><div class="h">Toca dos veces para encender</div></div>
+<div id="gsoff"></div>
 <script>
 (function(){
   /* --- Restablecer: pregunta 3 veces --- */
@@ -3157,10 +3227,12 @@ gaInvite({
   const btn=document.getElementById('gsbtn'),blk=document.getElementById('gsblk'),hint=blk.querySelector('.h');
   try{const y=parseFloat(localStorage.getItem('fp_sbtn_y'));if(y>=0)btn.style.top=y+'%'}catch(e){}
   let sy=null,st=0,moved=false;
-  btn.addEventListener('pointerdown',e=>{sy=e.clientY;st=btn.getBoundingClientRect().top;moved=false;btn.setPointerCapture(e.pointerId)});
+  let lp=0,longed=false;
+  btn.addEventListener('pointerdown',e=>{sy=e.clientY;st=btn.getBoundingClientRect().top;moved=false;longed=false;btn.setPointerCapture(e.pointerId);
+    clearTimeout(lp);lp=setTimeout(()=>{if(!moved&&sy!==null){longed=true;sy=null;powerMenu()}},600)});
   btn.addEventListener('pointermove',e=>{if(sy===null)return;const d=e.clientY-sy;if(Math.abs(d)>6)moved=true;if(!moved)return;
     const t=Math.max(40,Math.min(innerHeight-btn.offsetHeight-40,st+d));btn.style.top=(t/innerHeight*100)+'%'});
-  btn.addEventListener('pointerup',()=>{if(sy===null)return;sy=null;
+  btn.addEventListener('pointerup',()=>{clearTimeout(lp);if(longed||sy===null)return;sy=null;
     if(moved){try{localStorage.setItem('fp_sbtn_y',parseFloat(btn.style.top))}catch(e){}return}
     sleep()});
   function lockUI(){
@@ -3183,6 +3255,31 @@ gaInvite({
     t0=n;hint.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>hint.classList.remove('on'),1600);
   });
   window.gosSleep=sleep;
+  /* --- Mantener pulsado: Apagar / Reiniciar --- */
+  const PWI='<svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',RSI='<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
+  function powerMenu(){
+    if(document.getElementById('gspm'))return;
+    try{navigator.vibrate&&navigator.vibrate([10,40,20])}catch(e){}
+    const o=document.createElement('div');o.id='gspm';
+    o.innerHTML='<div class="c"><button class="off" data-a="off"><i>'+PWI+'</i>Apagar</button><button data-a="re"><i>'+RSI+'</i>Reiniciar</button><button class="cn" data-a="x">Cancelar</button></div>';
+    o.onclick=e=>{const b=e.target.closest('button');if(!b&&e.target!==o)return;o.remove();if(!b)return;if(b.dataset.a==='off')powerOff();else if(b.dataset.a==='re')restart()};
+    document.body.appendChild(o);
+  }
+  const OSN=()=>document.title||'el sistema';
+  const logo=()=>{const i=document.querySelector('#boot .boot-logo');return i?'<img src="'+i.src+'" alt="">':''};
+  function down(txt,then){
+    try{localStorage.setItem('fp_pinreq','1')}catch(e){}
+    try{typeof queueSync==='function'&&queueSync()}catch(e){}
+    lockUI();try{document.querySelectorAll('video,audio').forEach(m=>{try{m.pause()}catch(e){}})}catch(e){}
+    const o=document.getElementById('gsoff');o.innerHTML=logo()+'<div class="sp"></div><div class="tx">'+txt+'</div>';o.classList.add('on');btn.style.visibility='hidden';
+    setTimeout(then,1600);
+  }
+  function powerOff(){down('Apagando '+OSN()+'...',()=>{const o=document.getElementById('gsoff');
+    o.innerHTML='<button class="pw" title="Encender">'+PWI+'</button><div class="tx">Pulsa para iniciar</div>';
+    o.querySelector('.pw').onclick=()=>{o.innerHTML=logo()+'<div class="sp"></div><div class="tx">Iniciando '+OSN()+'...</div>';setTimeout(()=>location.reload(),700)};
+  })}
+  function restart(){down('Reiniciando '+OSN()+'...',()=>location.reload())}
+  window.gosPowerMenu=powerMenu;
   const vis=()=>{let ok=true;try{ok=!!cfg.setupV&&!(document.getElementById('gu-pick')||{}).hidden===false}catch(e){}if(!blk.classList.contains('on'))btn.style.display=ok?'':'none'};vis();setInterval(vis,1500);
 })();
 </script>

@@ -11,6 +11,13 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 2) · Cuenta de casa
+- **Galería** (GOS y FP): la app `photos` ahora se llama Galería, con logo `galeria-logo.png`. Fotos agrupadas por día; visor a pantalla completa con deslizar, doble toque y pellizco para ampliar, Fondo, Descargar (APK: `GaAndroid.saveStart`) y Borrar.
+- **Botón lateral, mantener pulsado**: menú Apagar / Reiniciar / Cancelar.
+  - Apagar: "Apagando..." y pantalla negra con botón de encendido (como OpenG). Al encender, el sistema se recarga.
+  - Reiniciar: "Reiniciando..." y recarga (se cierran todas las apps).
+  - Después de los dos, solo se desbloquea con PIN (`gos_pinreq`). Tras meter el PIN, Face ID vuelve a funcionar.
+
 ## 2026-12-23 (tarde) · Cuenta de casa
 - **App Monitor** (GOS y FP) para admins totales: no está en la Ga Store; se instala desde Administrar > Sistema > Monitor (con sesión de admin). Al instalar se manda una solicitud a GaelRR2014 y Admin_Gael (aviso push).
   - Al abrirla (`monitorGate` en `graphicalos.html`): esperando / "Su solicitud ha sido rechazada. Inténtelo de nuevo más tarde" / a los 10 minutos "¿Desea volver a intentarlo?" con "Enviar solicitud" o "Desinstalar aplicación". Si la aceptan, abre `monitor.html`.
