@@ -17,7 +17,7 @@ Formato:
   - Los dueños aceptan o rechazan en el monitor ("Solicitudes del Monitor") o en Administrar > Sistema > Solicitudes monitor.
   - SQL `monitor_permisos` ya ejecutado.
 - **Chat: Enviado y Visto.** Una marca = enviado, dos = visto; el texto sale en tu último mensaje. Se actualiza cada 3 s.
-  - Necesita el SQL `chat_visto.sql` (columna `read_at` y `chat_get_messages` devuelve `seen` y `seen_at`). **Pendiente de ejecutar**: Supabase pidió confirmar y se canceló. Sin el SQL sale siempre "Enviado".
+  - Necesita el SQL `chat_visto.sql` (columna `read_at` y `chat_get_messages` devuelve `seen` y `seen_at`). Ya ejecutado.
 - **Ajustes > Restablecer dispositivo** (GOS y FP): pregunta 3 veces y borra solo el perfil actual de ese dispositivo con sus datos (`GOS_USERS.wipeMe`). Si es el único perfil, el sistema vuelve a la bienvenida. La cuenta Ga en la nube no se borra.
 - **Botón lateral de reposo** (GOS y FP): botón colgante en el borde derecho (se puede mover arriba y abajo). Pone la pantalla en negro; dos toques la encienden en la pantalla de bloqueo.
 
