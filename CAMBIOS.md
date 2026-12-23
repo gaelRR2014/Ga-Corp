@@ -11,6 +11,15 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 · Cuenta de casa
+- **Ga Studio**: logo nuevo y arreglado el vídeo que se quedaba en negro con el tiempo parado (en el móvil): los vídeos van dentro de una caja invisible de la página y el tiempo lo lleva un reloj propio.
+- **Chat** (GOS, FP y OpenG): color de mis burbujas, de las suyas y fondo (colores, degradados o foto), para todos los chats y uno distinto por chat. Botón de paleta en cada chat. Código en `herramientas/comun/chat_look.html` (copiado dentro del Chat entre `CHATLOOK-START` y `CHATLOOK-END`). Se guarda en `chat_look_v1` del aparato.
+- **Fondos nuevos para usuarios nuevos**: GOS `walls/gos.jpg`, FP `fp-walls/7.jpg` (también en la lista de fondos), OpenG `walls/openg.jpg` (`w10`). Inicio y bloqueo.
+- **App Cámara** nueva (GOS y FP): `camarafoto.html` + `camarafoto-logo.png`. Fotos a la Galería, vídeos se descargan (APK: Descargas), cámara delantera/trasera, flash, temporizador, cuadrícula y zoom. La de seguridad ahora se llama "Cámara de seguridad". El botón de cámara del centro de control abre la nueva.
+- **Sin conexión**: Chat (lee los chats guardados, no envía; `gaChatCall` en `herramientas/comun/chat_cache.js`, copiado en GOS y OpenG), Future Rush solo Práctica contra bots, Paleocraft solo individual (bloque `OFFMODE` dentro de cada juego), Ga Store instala sin internet (se sube al volver).
+- **Face ID**: hasta 3 caras con nombre; al guardar pide frente, los dos lados, arriba y abajo (11 huellas); detector y puntos de la cara más precisos (`faceLandmark68Net`, 224 px). Ajustes > Face ID > Caras. Las caras antiguas se convierten solas.
+- Subido.
+
 ## 2026-12-21 · Cuenta de casa
 - **Futurepad en Administrar (GOS y FP) y en la terminal de OpenG**: ahora se elige OpenG, Graphical OS o Futurepad.
   - Lo mismo que en GOS (apps de cada cuenta, desinstalar, notas), pero sobre `state_fp`.

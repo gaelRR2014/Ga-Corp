@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cámara</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#wrap{position:absolute;inset:0;display:flex;flex-direction:column}
+#view{position:relative;flex:1;min-height:0;overflow:hidden;background:#000;touch-action:none}
+video#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+video#cam.mirror{transform:scaleX(-1)}
+#grid{position:absolute;inset:0;pointer-events:none;display:none;background:
+ linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.35) 33.3%,rgba(255,255,255,.35) 33.5%,transparent 33.6%,transparent 66.5%,rgba(255,255,255,.35) 66.6%,rgba(255,255,255,.35) 66.8%,transparent 66.9%),
+ linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.35) 33.3%,rgba(255,255,255,.35) 33.5%,transparent 33.6%,transparent 66.5%,rgba(255,255,255,.35) 66.6%,rgba(255,255,255,.35) 66.8%,transparent 66.9%)}
+#grid.on{display:block}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:110px;font-weight:200;text-shadow:0 4px 30px rgba(0,0,0,.6);pointer-events:none}
+#rec{position:absolute;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(255,40,60,.9);padding:5px 12px;border-radius:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#rec i{width:9px;height:9px;border-radius:50%;background:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#zoom{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:none;gap:6px;background:rgba(0,0,0,.4);padding:4px;border-radius:20px;backdrop-filter:blur(10px)}
+#zoom button{width:38px;height:38px;border-radius:50%;font-size:12px;font-weight:700;background:rgba(255,255,255,.08)}
+#zoom button.on{background:rgba(255,255,255,.9);color:#000}
+#msg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:14px;background:#0b0d16}
+#msg.on{display:flex}
+#msg img{width:92px;height:92px;border-radius:24px}
+#msg b{font-size:19px}#msg p{margin:0;opacity:.7;max-width:330px}
+#msg button{background:#2f7bff;padding:11px 22px;border-radius:14px;font-weight:700}
+.top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:linear-gradient(rgba(0,0,0,.55),transparent);z-index:2}
+.top .grp{display:flex;gap:8px}
+.ib{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.35);backdrop-filter:blur(10px);position:relative}
+.ib svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib.on{background:rgba(255,214,10,.95)}.ib.on svg{stroke:#000}
+.ib small{position:absolute;bottom:-2px;right:-2px;background:#ffd60a;color:#000;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px}
+.bar{flex:none;background:#000;padding:12px 0 calc(env(safe-area-inset-bottom) + 18px)}
+.modes{display:flex;justify-content:center;gap:24px;margin-bottom:14px;font-size:13px;font-weight:700;letter-spacing:.08em}
+.modes button{opacity:.55;text-transform:uppercase}.modes button.on{opacity:1;color:#ffd60a}
+.row{display:flex;align-items:center;justify-content:space-around;padding:0 28px}
+#last{width:54px;height:54px;border-radius:14px;background:#222 center/cover;border:2px solid rgba(255,255,255,.25)}
+#shot{width:78px;height:78px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;padding:0}
+#shot i{width:62px;height:62px;border-radius:50%;background:#fff;transition:transform .12s,border-radius .2s,background .2s}
+#shot:active i{transform:scale(.9)}
+#shot.video i{background:#ff3b30}
+#shot.recording i{width:30px;height:30px;border-radius:8px;background:#ff3b30}
+#flip{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center}
+#flip svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(20,20,28,.92);padding:9px 16px;border-radius:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;text-align:center;max-width:86vw}
+#toast.on{opacity:1}
+#pv{position:absolute;inset:0;background:#000;display:none;flex-direction:column;z-index:5}
+#pv.on{display:flex}
+#pv .media{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#pv img,#pv video{max-width:100%;max-height:100%}
+#pv .acts{display:flex;gap:10px;justify-content:center;padding:14px 14px calc(env(safe-area-inset-bottom) + 18px);flex-wrap:wrap}
+#pv .acts button{padding:11px 16px;border-radius:14px;background:rgba(255,255,255,.12);font-weight:600}
+#pv .acts button.pri{background:#2f7bff}
+@media (orientation:landscape) and (max-height:560px){
+ #wrap{flex-direction:row}.bar{width:150px;padding:0 10px;display:flex;flex-direction:column;justify-content:center}
+ .row{flex-direction:column-reverse;gap:22px;padding:0}.modes{flex-direction:column;gap:12px;align-items:center;margin:0 0 18px}
+ #toast{bottom:30px}
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="view">
+    <video id="cam" playsinline webkit-playsinline muted autoplay></video>
+    <div id="grid"></div><div id="flash"></div><div id="count"></div>
+    <div id="rec"><i></i><span id="recT">0:00</span></div>
+    <div id="zoom"></div>
+    <div class="top">
+      <div class="grp">
+        <button class="ib" id="bTorch" title="Flash"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button>
+        <button class="ib" id="bTimer" title="Temporizador"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></button>
+      </div>
+      <div class="grp">
+        <button class="ib" id="bGrid" title="Cuadrícula"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+      </div>
+    </div>
+    <div id="msg"><img src="camarafoto-logo.png" alt=""><b id="msgT">Cámara</b><p id="msgP">Pulsa el botón para usar la cámara.</p><button id="msgB">Activar cámara</button></div>
+  </div>
+  <div class="bar">
+    <div class="modes"><button data-m="photo" class="on">Foto</button><button data-m="video">Vídeo</button></div>
+    <div class="row">
+      <button id="last" title="Última foto"></button>
+      <button id="shot" title="Hacer foto"><i></i></button>
+      <button id="flip" title="Cambiar cámara"><svg viewBox="0 0 24 24"><path d="M20 7h-3l-2-3H9L7 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1z"/><path d="M9 13.5a3 3 0 0 0 5.6 1.5M15 12.5a3 3 0 0 0-5.6-1.5M14.6 15h1.4v1.4M9.4 11H8V9.6"/></svg></button>
+    </div>
+  </div>
+</div>
+<div id="pv"><div class="media" id="pvM"></div><div class="acts" id="pvA"></div></div>
+<div id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cam=$('cam');
+let stream=null,facing='environment',mode='photo',timer=0,torch=false,rec=null,recT0=0,recTick=0,zoomCaps=null,lastItem=null,busy=false;
+let tT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2400)}
+/* ---------- Galería del sistema ---------- */
+function galKey(){let p='';try{p=parent.location.pathname}catch(e){}return /futurepad|\/fp\b/i.test(p)?'fp_photos':'gos_photos'}
+function galList(){try{return JSON.parse(localStorage.getItem(galKey())||'[]')}catch(e){return []}}
+function galAdd(src,name){const l=galList();l.unshift({id:'p'+Date.now()+Math.random().toString(36).slice(2,6),src,name,t:Date.now()});
+  try{localStorage.setItem(galKey(),JSON.stringify(l));try{parent.postMessage({type:'gallery-changed'},'*')}catch(e){}return true}catch(e){return false}}
+function lastThumb(){const l=galList();if(l[0]){$('last').style.backgroundImage='url('+l[0].src+')'}}
+/* ---------- cámara ---------- */
+function showMsg(t,p,btn){$('msgT').textContent=t;$('msgP').textContent=p;$('msgB').textContent=btn||'Activar cámara';$('msg').classList.add('on')}
+async function start(){
+  stop();$('msg').classList.remove('on');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showMsg('Sin cámara','Este navegador no deja usar la cámara.','Reintentar');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  }catch(e){
+    try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}catch(e2){
+      showMsg('No se puede abrir la cámara',e2&&e2.name==='NotAllowedError'?'Tienes que dar permiso a la cámara. Pulsa el botón y acepta.':'Puede que otra app la esté usando, o que este aparato no tenga cámara.','Reintentar');return}
+  }
+  cam.srcObject=stream;cam.classList.toggle('mirror',facing==='user');
+  try{await cam.play()}catch(e){}
+  setupCaps();
+}
+function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function track(){return stream&&stream.getVideoTracks()[0]}
+function setupCaps(){
+  const t=track();let c={};try{c=t.getCapabilities?t.getCapabilities():{}}catch(e){}
+  $('bTorch').style.display=c.torch?'':'none';torch=false;$('bTorch').classList.remove('on');
+  const z=$('zoom');z.innerHTML='';zoomCaps=c.zoom||null;
+  if(zoomCaps&&zoomCaps.max>zoomCaps.min){
+    const opts=[zoomCaps.min,1,2,5].filter((v,i,a)=>v>=zoomCaps.min&&v<=zoomCaps.max&&a.indexOf(v)===i).slice(0,4);
+    opts.forEach((v,i)=>{const b=document.createElement('button');b.textContent=(Math.round(v*10)/10)+'x';if(i===0||v===1)b.classList.toggle('on',v===Math.max(zoomCaps.min,1));b.onclick=()=>{try{t.applyConstraints({advanced:[{zoom:v}]})}catch(e){}z.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};z.appendChild(b)});
+    z.style.display='flex';
+  }else z.style.display='none';
+}
+/* zoom con dos dedos */
+(function(){let d0=0,z0=1;const v=$('view');
+  v.addEventListener('touchstart',e=>{if(e.touches.length===2&&zoomCaps){d0=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);try{z0=track().getSettings().zoom||1}catch(x){z0=1}}},{passive:true});
+  v.addEventListener('touchmove',e=>{if(e.touches.length===2&&d0&&zoomCaps){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);const z=Math.max(zoomCaps.min,Math.min(zoomCaps.max,z0*d/d0));try{track().applyConstraints({advanced:[{zoom:z}]})}catch(x){}}},{passive:true});
+  v.addEventListener('touchend',()=>{d0=0});})();
+/* ---------- foto ---------- */
+function snap(){
+  const w=cam.videoWidth,h=cam.videoHeight;if(!w){toast('La cámara aún no está lista');return null}
+  const k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(cam,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.86);
+}
+async function countdown(){if(!timer)return;const e=$('count');e.style.display='flex';for(let i=timer;i>0;i--){e.textContent=i;await new Promise(r=>setTimeout(r,1000))}e.style.display='none'}
+async function takePhoto(){
+  if(busy)return;busy=true;await countdown();
+  const src=snap();busy=false;if(!src)return;
+  const f=$('flash');f.style.opacity='.85';setTimeout(()=>f.style.opacity='0',90);
+  const name='Foto '+new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  if(galAdd(src,name)){lastItem={kind:'photo',src,name};lastThumb();toast('Guardada en la Galería')}
+  else{lastItem={kind:'photo',src,name};$('last').style.backgroundImage='url('+src+')';toast('La Galería está llena. Toca la foto para descargarla.')}
+}
+/* ---------- vídeo ---------- */
+async function startRec(){
+  if(!window.MediaRecorder){toast('Este aparato no puede grabar vídeo');return}
+  await countdown();
+  let s=stream;try{const a=await navigator.mediaDevices.getUserMedia({audio:true});s=new MediaStream([...stream.getVideoTracks(),...a.getAudioTracks()]);s._audio=a}catch(e){toast('Se graba sin sonido')}
+  const types=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mt=types.find(t=>MediaRecorder.isTypeSupported(t))||'';const chunks=[];
+  rec=new MediaRecorder(s,mt?{mimeType:mt,videoBitsPerSecond:5e6}:undefined);
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{if(s._audio)s._audio.getTracks().forEach(t=>t.stop());const type=(rec.mimeType||mt||'video/webm').split(';')[0];const blob=new Blob(chunks,{type});rec=null;
+    $('shot').classList.remove('recording');$('rec').style.display='none';clearInterval(recTick);
+    lastItem={kind:'video',blob,url:URL.createObjectURL(blob),ext:/mp4/.test(type)?'mp4':'webm'};
+    const c=document.createElement('canvas');c.width=120;c.height=120;try{const x=c.getContext('2d'),w=cam.videoWidth,h=cam.videoHeight,k=Math.max(120/w,120/h);x.drawImage(cam,(120-w*k)/2,(120-h*k)/2,w*k,h*k);$('last').style.backgroundImage='url('+c.toDataURL('image/jpeg',.7)+')'}catch(e){}
+    openPreview()};
+  rec.start(500);recT0=Date.now();$('shot').classList.add('recording');$('rec').style.display='flex';
+  recTick=setInterval(()=>{const s=Math.floor((Date.now()-recT0)/1000);$('recT').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=300){toast('Máximo 5 minutos');stopRec()}},250);
+}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop()}
+/* ---------- guardar vídeo ---------- */
+async function download(blob,name){
+  const A=window.GaAndroid||(()=>{try{return parent.GaAndroid}catch(e){return null}})();
+  if(A&&A.saveStart){if(!A.saveStart(name,blob.type||'video/mp4'))throw new Error('No se ha podido guardar');
+    for(let i=0;i<blob.size;i+=196608){const u=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(blob.slice(i,i+196608))});if(!A.saveChunk(u.slice(u.indexOf(',')+1)))throw new Error('No se ha podido guardar')}
+    if(!A.saveEnd())throw new Error('No se ha podido guardar');toast('Guardado en Descargas');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Descargado')}
+function openPreview(){
+  if(!lastItem){const l=galList();if(!l[0]){toast('Aún no hay fotos');return}lastItem={kind:'photo',src:l[0].src,name:l[0].name}}
+  const m=$('pvM'),a=$('pvA');m.innerHTML='';a.innerHTML='';
+  if(lastItem.kind==='photo'){const i=document.createElement('img');i.src=lastItem.src;m.appendChild(i);
+    a.innerHTML='<button id="pvD">Descargar</button><button class="pri" id="pvC">Seguir</button>';
+    $('pvD').onclick=async()=>{try{const b=await (await fetch(lastItem.src)).blob();await download(b,(lastItem.name||'foto').replace(/[^\w\- ]+/g,'-')+'.jpg')}catch(e){toast(e.message)}};
+  }else{const v=document.createElement('video');v.src=lastItem.url;v.controls=true;v.playsInline=true;v.autoplay=true;m.appendChild(v);
+    a.innerHTML='<button id="pvX">Borrar</button><button class="pri" id="pvD">Guardar vídeo</button><button id="pvC">Seguir</button>';
+    $('pvX').onclick=()=>{URL.revokeObjectURL(lastItem.url);lastItem=null;$('last').style.backgroundImage='';lastThumb();closePreview()};
+    $('pvD').onclick=async()=>{try{await download(lastItem.blob,'video-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.'+lastItem.ext);closePreview()}catch(e){toast(e.message)}};}
+  $('pvC').onclick=closePreview;$('pv').classList.add('on')}
+function closePreview(){$('pv').classList.remove('on');$('pvM').innerHTML=''}
+/* ---------- botones ---------- */
+$('shot').onclick=()=>{if(!stream){start();return}if(mode==='photo')takePhoto();else if(rec)stopRec();else startRec()};
+$('flip').onclick=()=>{if(rec)return;facing=facing==='user'?'environment':'user';$('flip').firstChild.style.transform='rotate('+(facing==='user'?180:0)+'deg)';start()};
+$('last').onclick=openPreview;
+document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>{if(rec)return;mode=b.dataset.m;document.querySelectorAll('.modes button').forEach(x=>x.classList.toggle('on',x===b));$('shot').classList.toggle('video',mode==='video');$('shot').title=mode==='video'?'Grabar vídeo':'Hacer foto'});
+$('bGrid').onclick=()=>{$('grid').classList.toggle('on');$('bGrid').classList.toggle('on')};
+$('bTimer').onclick=()=>{timer=timer===0?3:timer===3?10:0;const b=$('bTimer');b.classList.toggle('on',!!timer);let s=b.querySelector('small');if(!s){s=document.createElement('small');b.appendChild(s)}s.textContent=timer?timer+'s':'';s.style.display=timer?'':'none';toast(timer?'Temporizador: '+timer+' segundos':'Sin temporizador')};
+$('bTorch').onclick=()=>{const t=track();if(!t)return;torch=!torch;try{t.applyConstraints({advanced:[{torch}]})}catch(e){}$('bTorch').classList.toggle('on',torch)};
+$('msgB').onclick=start;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(rec)stopRec();stop()}else if(!$('msg').classList.contains('on'))start()});
+addEventListener('pagehide',stop);
+lastThumb();start();
+</script>
+</body>
+</html>

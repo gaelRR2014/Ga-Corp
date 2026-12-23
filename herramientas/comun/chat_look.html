@@ -1,0 +1,93 @@
+<!--CHATLOOK-START: colores de las burbujas y fondo del Chat (para todos los chats y para cada chat). Original en herramientas/comun/chat_look.html -->
+<style>
+#screen-thread .msg.me{background:var(--bme,var(--grad))!important;color:var(--tme,#fff)!important}
+#screen-thread .msg.them{background:var(--bthem,var(--panel2))!important;color:var(--tthem,inherit)!important}
+#screen-thread .msg .t{color:inherit}
+#thread-body{background:var(--cbg,transparent);background-size:cover;background-position:center;background-attachment:local}
+.cl-btn{margin-left:auto;width:38px;height:38px;border-radius:12px;border:0;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;flex:none}
+.cl-btn:active{background:var(--panel2)}
+.cl-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cl-ov{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#cl-ov.on{display:flex}
+#cl-card{width:min(520px,100%);max-height:88vh;overflow:auto;background:var(--panel,#141830);border:1px solid var(--line,#262c52);border-radius:22px 22px 0 0;padding:16px 16px 22px;color:var(--text,#eef);font:14px system-ui,-apple-system,sans-serif}
+#cl-card h3{margin:0 0 10px;font-size:17px;display:flex;align-items:center;gap:8px}
+#cl-card h3 button{margin-left:auto;border:0;background:var(--panel2,#1b2040);color:inherit;border-radius:10px;width:32px;height:32px;font-size:18px;cursor:pointer}
+.cl-seg{display:flex;gap:4px;background:var(--panel2,#1b2040);border-radius:12px;padding:3px;margin-bottom:12px}
+.cl-seg button{flex:1;border:0;background:none;color:inherit;opacity:.7;padding:8px;border-radius:9px;font-weight:600;cursor:pointer}
+.cl-seg button.on{background:var(--grad);opacity:1;color:#fff}
+.cl-prev{border-radius:16px;padding:14px 12px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;border:1px solid var(--line,#262c52);background-size:cover;background-position:center;min-height:120px}
+.cl-prev .b{max-width:75%;padding:8px 12px;border-radius:16px;font-size:14px}
+.cl-prev .b.them{align-self:flex-start;border-bottom-left-radius:5px}
+.cl-prev .b.me{align-self:flex-end;border-bottom-right-radius:5px}
+.cl-lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.65;margin:12px 0 6px}
+.cl-sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cl-sw button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.2);cursor:pointer;padding:0}
+.cl-sw button.on{outline:2px solid #fff;outline-offset:2px}
+.cl-sw button.txt{width:auto;border-radius:10px;padding:0 10px;height:34px;background:var(--panel2,#1b2040);color:inherit;font-weight:600;font-size:12px}
+.cl-sw input[type=color]{-webkit-appearance:none;appearance:none;width:34px;height:34px;border:2px solid rgba(255,255,255,.35);padding:0;border-radius:50%;cursor:pointer;background:conic-gradient(#ff3b30,#ffcc00,#34c759,#00c7be,#007aff,#af52de,#ff3b30)}
+.cl-sw input[type=color]::-webkit-color-swatch-wrapper{padding:0}.cl-sw input[type=color]::-webkit-color-swatch{border:0;opacity:0}.cl-sw input[type=color]::-moz-color-swatch{border:0;opacity:0}
+.cl-foot{display:flex;gap:8px;margin-top:16px}
+.cl-foot button{flex:1;border:0;border-radius:12px;padding:11px;font-weight:700;cursor:pointer;background:var(--panel2,#1b2040);color:inherit}
+.cl-foot button.pri{background:var(--grad);color:#fff}
+</style>
+<div id="cl-ov"><div id="cl-card"></div></div>
+<input type="file" id="cl-file" accept="image/*" hidden>
+<script>
+(function(){
+  const K='chat_look_v1';
+  const COLS=['linear-gradient(135deg,#2f7bff,#8a4dff 55%,#ff4db8)','#2f7bff','#7c4dff','#ff4d8d','#ff7a1a','#22c55e','#14b8a6','#eab308','#ef4444','#1f2937','#ffffff','#e5e7eb'];
+  const BGS=['','#0b0d1a','#101828','#1e1b4b','#3b0764','#052e2b','#3f1d1d',
+    'linear-gradient(160deg,#0f2027,#203a43,#2c5364)','linear-gradient(160deg,#1a0b2e,#3a1c71,#d76d77)','linear-gradient(160deg,#000428,#004e92)',
+    'linear-gradient(160deg,#0b3d2e,#1d976c)','linear-gradient(160deg,#2b1055,#7597de)','linear-gradient(160deg,#141e30,#243b55)'];
+  const $=id=>document.getElementById(id);
+  const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{all:{},per:{}}}catch(e){return {all:{},per:{}}}};
+  const store=d=>{try{localStorage.setItem(K,JSON.stringify(d));return true}catch(e){return false}};
+  const keyOf=o=>o?String(o.id||o.username||''):'';
+  /* texto blanco o negro según el color de la burbuja */
+  function ink(c){const m=String(c||'').match(/#([0-9a-f]{6})/i);if(!m)return '#fff';const n=parseInt(m[1],16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>165?'#111':'#fff'}
+  const bgCss=v=>!v?'transparent':/^data:/.test(v)?'url("'+v+'")':v;
+  function lookFor(o){const d=load(),a=d.all||{},p=(d.per||{})[keyOf(o)]||{};return {me:p.me||a.me||'',them:p.them||a.them||'',bg:p.bg!==undefined&&p.bg!==null?p.bg:(a.bg||'')}}
+  function apply(){
+    const sc=$('screen-thread');if(!sc)return;const L=lookFor(window.__chatOther);
+    const set=(k,v)=>v?sc.style.setProperty(k,v):sc.style.removeProperty(k);
+    set('--bme',L.me);set('--tme',L.me?ink(L.me):'');set('--bthem',L.them);set('--tthem',L.them?ink(L.them):'');
+    set('--cbg',L.bg?bgCss(L.bg):'');
+  }
+  window.chatLookApply=apply;
+  /* botón en la cabecera de cada chat */
+  function addBtn(){const h=document.querySelector('#screen-thread .hdr');if(!h||h.querySelector('.cl-btn'))return;
+    const b=document.createElement('button');b.className='cl-btn';b.title='Colores y fondo';
+    b.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 22 9.8C22 6 17.5 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/></svg>';
+    b.onclick=()=>open('one');h.appendChild(b)}
+  let mode='one',draft=null;
+  function open(m){mode=m;const d=load();draft=JSON.parse(JSON.stringify(mode==='one'?((d.per||{})[keyOf(window.__chatOther)]||{}):(d.all||{})));render();$('cl-ov').classList.add('on')}
+  function close(){$('cl-ov').classList.remove('on')}
+  function render(){
+    const c=$('cl-card'),o=window.__chatOther,a=load().all||{};
+    const me=draft.me||(mode==='one'?a.me:'')||'',them=draft.them||(mode==='one'?a.them:'')||'',bg=(draft.bg!==undefined?draft.bg:(mode==='one'?a.bg:''))||'';
+    const sw=(arr,cur,k)=>'<div class="cl-sw">'+arr.map((v,i)=>'<button data-k="'+k+'" data-v="'+i+'" class="'+(v===cur?'on':'')+'" style="background:'+(v||'transparent')+'"></button>').join('')+'<input type="color" data-k="'+k+'"></div>';
+    c.innerHTML='<h3>Colores y fondo<button id="cl-x">×</button></h3>'+
+      (o?'<div class="cl-seg"><button data-m="one" class="'+(mode==='one'?'on':'')+'">Este chat</button><button data-m="all" class="'+(mode==='all'?'on':'')+'">Todos los chats</button></div>':'')+
+      '<div class="cl-prev" style="background:'+(bg?bgCss(bg):'var(--bg,#0b0d1a)')+';background-size:cover;background-position:center"><div class="b them" style="background:'+(them||'var(--panel2,#1b2040)')+';color:'+(them?ink(them):'inherit')+'">Hola, ¿qué tal?</div><div class="b me" style="background:'+(me||'var(--grad)')+';color:'+(me?ink(me):'#fff')+'">Genial, mira el fondo nuevo</div></div>'+
+      '<div class="cl-lbl">Mis mensajes</div>'+sw(COLS,me,'me')+
+      '<div class="cl-lbl">Sus mensajes</div>'+sw(COLS,them,'them')+
+      '<div class="cl-lbl">Fondo</div>'+sw(BGS,bg,'bg').replace('<input type="color" data-k="bg">','<input type="color" data-k="bg"><button class="txt" id="cl-photo">Foto</button>')+
+      '<div class="cl-foot">'+(mode==='one'?'<button id="cl-reset">Usar el de todos</button>':'<button id="cl-reset">Quitar</button>')+'<button class="pri" id="cl-ok">Guardar</button></div>'+
+      (mode==='one'?'<p style="opacity:.6;font-size:12px;margin:10px 0 0">Solo cambia este chat. Para cambiar todos, toca "Todos los chats".</p>':'<p style="opacity:.6;font-size:12px;margin:10px 0 0">Cambia todos los chats que no tengan colores propios.</p>');
+    c.querySelector('#cl-x').onclick=close;
+    c.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>open(b.dataset.m));
+    c.querySelectorAll('.cl-sw button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,arr=k==='bg'?BGS:COLS;draft[k]=arr[+b.dataset.v];render()});
+    c.querySelectorAll('.cl-sw input[type=color]').forEach(i=>i.onchange=()=>{draft[i.dataset.k]=i.value;render()});
+    c.querySelector('#cl-photo').onclick=()=>{const f=$('cl-file');f.value='';f.onchange=()=>{const fl=f.files[0];if(!fl)return;const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);draft.bg=cv.toDataURL('image/jpeg',.72);URL.revokeObjectURL(im.src);render()};im.src=URL.createObjectURL(fl)};f.click()};
+    c.querySelector('#cl-reset').onclick=()=>{draft={};save()};
+    c.querySelector('#cl-ok').onclick=save;
+  }
+  function save(){const d=load();d.all=d.all||{};d.per=d.per||{};
+    if(mode==='one'){const k=keyOf(window.__chatOther);if(Object.keys(draft).length)d.per[k]=draft;else delete d.per[k]}else d.all=draft;
+    if(!store(d)){alert('La foto es muy grande para guardarla. Prueba con otra.');return}
+    apply();close()}
+  $('cl-ov').addEventListener('click',e=>{if(e.target.id==='cl-ov')close()});
+  addBtn();apply();
+})();
+</script>
+<!--CHATLOOK-END-->

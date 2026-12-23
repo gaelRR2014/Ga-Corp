@@ -1,5 +1,5 @@
 /* ===== fondos de Futurepad: olas, 6 fotos del sistema, colores y foto propia ===== */
-const FPW=[1,2,3,4,5,6].map(n=>({src:'/fp-walls/'+n+'.jpg',th:'/fp-walls/t'+n+'.jpg'}));
+const FPW=[7,1,2,3,4,5,6].map(n=>({src:'/fp-walls/'+n+'.jpg',th:'/fp-walls/t'+n+'.jpg'}));
 const isFpw=s=>typeof s==='string'&&s.indexOf('/fp-walls/')===0;
 function curBg(t){
   if(t==='home')return cfg.wall<0&&cfg.wallImg?'url('+cfg.wallImg+') center/cover':cfg.wall===0?'var(--fpwall) center/cover':(w=>'linear-gradient(135deg,'+w[1]+','+w[2]+')')(WALLS[cfg.wall-1]||WALLS[0]);

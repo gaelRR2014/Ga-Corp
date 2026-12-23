@@ -18,7 +18,7 @@
 })();
 /* ===== sin conexión: aviso arriba y apps que necesitan internet ===== */
 (function(){
-  const NET=new Set(['browser','weather','gbank','chat','gabot','zaplink','gastore','store','gtransfer','llamadas','gamail','codeup','futurerush','aimusic','gaelix','camara','remotedesktop','worktm','monitor','zonacero','noticias','gastudio']);
+  const NET=new Set(['browser','weather','gbank','gabot','zaplink','gtransfer','llamadas','gamail','codeup','aimusic','gaelix','camara','remotedesktop','worktm','monitor','zonacero','noticias','gastudio']);
   window.gaNeedsNet=id=>navigator.onLine===false&&NET.has(id);
   const st=document.createElement('style');st.textContent=
    '#gaoff{position:fixed;left:50%;top:10px;transform:translate(-50%,-60px);z-index:2147483000;display:flex;align-items:center;gap:8px;padding:7px 15px;border-radius:20px;background:rgba(30,32,44,.78);color:#fff;font:600 13px system-ui,sans-serif;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .45s cubic-bezier(.2,1.2,.35,1);pointer-events:none}'+
@@ -40,7 +40,7 @@
   addEventListener('offline',upd);setTimeout(upd,1500);
   window.gaNoNet=name=>{
     const d=document.createElement('div');d.id='gaoffd';
-    d.innerHTML='<div><i>'+IC+'</i><b>Sin conexión</b><p>'+String(name||'Esta app').replace(/[<>&]/g,'')+' necesita internet.</p><small>Si es por el Wi-Fi, vuelve a activarlo en el centro de control. Sin internet puedes usar Geo Rush, Paleocraft, Notas, Calculadora, Reloj, Calendario, la galería, los archivos y los ajustes.</small><button>Vale</button></div>';
+    d.innerHTML='<div><i>'+IC+'</i><b>Sin conexión</b><p>'+String(name||'Esta app').replace(/[<>&]/g,'')+' necesita internet.</p><small>Si es por el Wi-Fi, vuelve a activarlo en el centro de control. Sin internet puedes usar Geo Rush, Paleocraft (individual), Future Rush (contra bots), la Ga Store, el Chat (solo ver tus chats), la Cámara, Notas, Calculadora, Reloj, Calendario, la galería, los archivos y los ajustes.</small><button>Vale</button></div>';
     d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove()};document.body.appendChild(d);
   };
 })();

@@ -74,8 +74,8 @@ s = s.replace("JSON.parse(localStorage.gos||'{}')", "JSON.parse(localStorage.fpa
 s = s.replace("'gos_", "'fp_").replace('localStorage.gosn', 'localStorage.fpn').replace("'gosn'", "'fpn'")
 R("const PER=['ga_sess_base','gbank_remote_account_id','gos',", "const PER=['ga_sess_base','gbank_remote_account_id','fpad',")
 R("let nm='Usuario';try{const c=JSON.parse(g('gos')||'{}');", "let nm='Usuario';try{const c=JSON.parse(g('fpad')||'{}');")
-R("const cfg=Object.assign({theme:'dark',acc:'#7aa7ff',wall:0,lock:0,rf:false,br:100,wifi:true,bt:true,air:false},S);",
-  "const cfg=Object.assign({theme:'dark',acc:'#7aa7ff',wall:0,lock:0,rf:false,br:100,wifi:true,bt:true,air:false,vol:80},S);")
+R("const cfg=Object.assign({theme:'dark',acc:'#7aa7ff',wall:-1,wallImg:'/walls/gos.jpg',lock:-1,lockImg:'/walls/gos.jpg',rf:false,br:100,wifi:true,bt:true,air:false},S);",
+  "const cfg=Object.assign({theme:'dark',acc:'#7aa7ff',wall:-1,wallImg:'/fp-walls/7.jpg',lock:-1,lockImg:'/fp-walls/7.jpg',rf:false,br:100,wifi:true,bt:true,air:false,vol:80},S);")
 
 # ---------- fondo por defecto: olas azules ----------
 R("const r=document.documentElement,w=WALLS[cfg.wall]||WALLS[0],ws=$('#wall').style,wimg=cfg.wall<0&&cfg.wallImg;",

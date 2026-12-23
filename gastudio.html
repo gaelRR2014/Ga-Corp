@@ -495,9 +495,17 @@ const VE=(()=>{
   function mkMedia(id,src,kind,file){
     return new Promise((ok,ko)=>{
       if(kind==='image'){const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{media[id]={el:im,kind,file,thumb:thumbOf(im,im.naturalWidth,im.naturalHeight)};ok(media[id])};im.onerror=()=>ko(new Error('No se ha podido abrir una imagen'));im.src=src;return}
-      const v=document.createElement('video');v.crossOrigin='anonymous';v.preload='auto';v.playsInline=true;v.muted=false;v.src=src;
-      v.onloadeddata=()=>{media[id]={el:v,kind,file,thumb:null};const done=()=>{media[id].thumb=thumbOf(v,v.videoWidth,v.videoHeight);ok(media[id])};if(v.duration>.5){v.currentTime=Math.min(.5,v.duration/3);v.onseeked=()=>{v.onseeked=null;done()}}else done()};
-      v.onerror=()=>ko(new Error('Este vídeo no se puede abrir aquí'))})}
+      /* en el móvil el vídeo solo pinta imágenes si está dentro de la página, así que se mete en una caja invisible */
+      const v=document.createElement('video');v.crossOrigin='anonymous';v.preload='auto';v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.muted=false;
+      HOLD().appendChild(v);v.src=src;try{v.load()}catch(e){}
+      let gone=false;const ready=()=>{if(gone)return;gone=true;clearTimeout(tm);media[id]={el:v,kind,file,thumb:null};
+        const done=()=>{media[id].thumb=thumbOf(v,v.videoWidth,v.videoHeight);ok(media[id])};
+        if(v.duration>.5){let ok2=false;v.onseeked=()=>{if(ok2)return;ok2=true;v.onseeked=null;done()};v.currentTime=Math.min(.5,v.duration/3);setTimeout(()=>{if(!ok2){ok2=true;done()}},2500)}else done()};
+      v.addEventListener('loadeddata',ready);v.addEventListener('canplay',ready);
+      /* si el aparato no avisa, se sigue igual cuando ya se sabe lo que dura */
+      const tm=setTimeout(()=>{if(v.readyState>=1&&isFinite(v.duration))ready();else if(!gone){gone=true;ko(new Error('Este vídeo no se puede abrir aquí'))}},8000);
+      v.onerror=()=>{if(!gone){gone=true;clearTimeout(tm);ko(new Error('Este vídeo no se puede abrir aquí'))}}})}
+  let hold=null;const HOLD=()=>{if(!hold){hold=document.createElement('div');hold.style.cssText='position:fixed;left:0;top:0;width:4px;height:4px;opacity:.01;pointer-events:none;overflow:hidden;z-index:-1';document.body.appendChild(hold)}return hold};
   function thumbOf(el,w,h){const c=document.createElement('canvas');c.height=60;c.width=Math.max(30,Math.round(60*w/Math.max(1,h)));try{c.getContext('2d').drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
   async function addFiles(files){
     if(!files||!files.length)return;push();toast('Cargando...');
@@ -554,17 +562,23 @@ const VE=(()=>{
   function startClip(i,local){
     Object.values(media).forEach(m=>{if(m.kind==='video'&&!m.el.paused)m.el.pause()});
     cur=i;const c=V.clips[i],m=media[c.id];if(!m)return;
-    if(m.kind==='video'){const v=m.el;route(v);setVol(v,c.vol);v.playbackRate=c.speed;v.currentTime=c.in+local*c.speed;v.play().catch(()=>{})}}
+    if(m.kind==='video'){const v=m.el;route(v);setVol(v,c.vol);try{v.playbackRate=c.speed}catch(e){}v.currentTime=c.in+local*c.speed;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{try{v.muted=true;v.play().catch(()=>{})}catch(e){}})}}
   function play(){if(!V.clips.length)return;if(t>=total()-.05)t=0;audioCtx();if(actx&&actx.state==='suspended')actx.resume();
     playing=true;$('vPlay').innerHTML=ICON.pause;const p=at(t);startClip(p.i,p.local);t0=t;wall=performance.now();
     if(music){route(music.el);setVol(music.el,V.music.vol);music.el.currentTime=(V.music.offset||0)+t;music.el.play().catch(()=>{})}
     loop()}
   function pause(){playing=false;cancelAnimationFrame(raf);$('vPlay').innerHTML=ICON.play;Object.values(media).forEach(m=>{if(m.kind==='video')m.el.pause()});if(music)music.el.pause()}
+  /* el tiempo lo lleva un reloj propio (así siempre avanza); el vídeo se va ajustando a ese tiempo */
   function loop(){raf=requestAnimationFrame(()=>{
-    if(!playing)return;const p=at(t),c=V.clips[cur];
-    if(c&&media[c.id]&&media[c.id].kind==='video'){const v=media[c.id].el;const local=(v.currentTime-c.in)/c.speed;t=p.start-(p.i===cur?0:0)+0;let a=0;for(let i=0;i<cur;i++)a+=cdur(V.clips[i]);t=a+clamp(local,0,cdur(c));
-      if(v.currentTime>=c.out-.03||v.ended){if(cur+1<V.clips.length){t=a+cdur(c);startClip(cur+1,0)}else return finish()}}
-    else{t=t0+(performance.now()-wall)/1000;const q=at(t);if(t>=total())return finish();if(q.i!==cur){startClip(q.i,q.local);t0=t;wall=performance.now()}}
+    if(!playing)return;
+    t=t0+(performance.now()-wall)/1000;
+    if(t>=total())return finish();
+    const q=at(t);
+    if(q.i!==cur)startClip(q.i,q.local);
+    else{const c=V.clips[cur],m=c&&media[c.id];
+      if(m&&m.kind==='video'){const v=m.el,want=c.in+q.local*c.speed;
+        if(v.paused&&!v.ended){const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
+        if(Math.abs(v.currentTime-want)>.35)v.currentTime=want}}
     if(music&&V.music){const mt=(V.music.offset||0)+t,fd=V.music.fade?clamp((total()-t)/2,0,1):1;setVol(music.el,V.music.vol*fd);if(Math.abs(music.el.currentTime-mt)>.35)music.el.currentTime=mt}
     frame();phUI();if(exporting)exporting.tick(t/total());loop()})}
   function finish(){t=total();frame();phUI();pause();if(exporting)exporting.done()}

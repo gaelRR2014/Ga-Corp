@@ -23,7 +23,7 @@ const CCT={
  torch:{n:'Linterna',h:()=>'<button class="ccb glass" data-id="torch" data-act="torch" title="Linterna">'+FI.torch+'</button>'},
  timer:{n:'Temporizador',h:()=>'<button class="ccb glass" data-id="timer" data-act="app:clock" title="Temporizador">'+FI.timer+'</button>'},
  calc:{n:'Calculadora',h:()=>'<button class="ccb glass" data-id="calc" data-act="app:calc" title="Calculadora">'+FI.calc+'</button>'},
- cam:{n:'Cámara',h:()=>'<button class="ccb glass" data-id="cam" data-act="app:camara" title="Cámara">'+FI.cam+'</button>'},
+ cam:{n:'Cámara',h:()=>'<button class="ccb glass" data-id="cam" data-act="app:camarafoto" title="Cámara">'+FI.cam+'</button>'},
  notes:{n:'Notas',h:()=>'<button class="ccb glass" data-id="notes" data-act="app:notes" title="Notas">'+FI.notes+'</button>'},
  silent:{n:'Silencio',h:()=>'<button class="ccb glass" data-id="silent" data-tg="silent" title="Silencio">'+FI.bell+'</button>'},
  bat:{n:'Batería',h:()=>'<div class="ccb glass cbat" data-id="bat"><span data-batp>100%</span><small style="font-weight:500;opacity:.7">Batería</small></div>'},
