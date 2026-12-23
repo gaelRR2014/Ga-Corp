@@ -11,6 +11,9 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 8) · Cuenta de casa
+- La APK (y la app abierta mucho rato) no se recarga al volver, así que nunca miraba si había versión nueva. Ahora, al volver a primer plano y cada 5 minutos, el sistema manda `ga-check` al service worker (y hace `registration.update()`), que baja la nueva con barra y avisa. Subido.
+
 ## 2026-12-23 (tarde, 7) · Cuenta de casa
 - **Actualizaciones con barra** (`sw.js` `checkNew`): al abrir desde la copia, se mira el ETag; si cambia, se baja la versión nueva por trozos y el sistema enseña "Actualización de ... · Descargando versión nueva... X%" con barra, y al acabar "Hay una versión nueva · Actualizar".
 - Las páginas viejas (sin este aviso) no contestan al `ga-ping` y el service worker las recarga solas una vez (`client.navigate`). Subido.

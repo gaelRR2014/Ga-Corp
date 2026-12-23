@@ -124,6 +124,8 @@ self.addEventListener('message', e => {
   const d = e.data || {}, src = e.source; if (!src || !src.url) return;
   const key = pageOf(src.url);
   if (d.type === 'ga-pong') { pongs[src.id] = 1; return; }
+  /* el sistema vuelve a primer plano (APK o app abierta mucho rato): mirar si hay versión nueva */
+  if (d.type === 'ga-check') { e.waitUntil(caches.open(CACHE).then(async c => { const m = await c.match(key); if (m) await checkNew(key, src.url, m, c); }).catch(() => {})); return; }
   if (d.type === 'ga-upd?') e.waitUntil(caches.open(CACHE).then(c => c.match(key + '?ga-nueva=1')).then(m => { if (m) src.postMessage({ type: 'ga-update' }); }));
   if (d.type === 'ga-upd-clear') e.waitUntil(caches.open(CACHE).then(c => c.delete(key + '?ga-nueva=1')));
 });
