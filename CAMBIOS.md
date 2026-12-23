@@ -11,6 +11,9 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 4) · Cuenta de casa
+- **Logo de arranque** (GOS y FP): solo sale la primera vez (sin `setupV`) y después de Apagar o Reiniciar (`gos_bootanim`). Al abrir normal no sale (clase `noboot` en `<html>`). Subido.
+
 ## 2026-12-23 (tarde, 3) · Cuenta de casa
 - **Apps preinstaladas para usuarios nuevos** (GOS y FP): solo Noticias + las del sistema (Cámara, Galería, Ajustes, Ga Store, Calculadora, Calendario, Archivos, Navegador, Clima, Reloj, Notas). Si `cfg.setupV` no existe y no hay `cfg.inst`, se pone `cfg.inst=['noticias']`. Los usuarios de antes no pierden apps.
 - **Administrar** solo aparece si la cuenta Ga es de admin (`adm:1`, `gaAdmCheck` con el RPC nuevo `ga_is_admin(p_id)`: dueños, `admin_staff` y `admin_pc_admins`). SQL ya ejecutado.
