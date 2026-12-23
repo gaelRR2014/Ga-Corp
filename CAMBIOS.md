@@ -11,6 +11,10 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 7) · Cuenta de casa
+- **Actualizaciones con barra** (`sw.js` `checkNew`): al abrir desde la copia, se mira el ETag; si cambia, se baja la versión nueva por trozos y el sistema enseña "Actualización de ... · Descargando versión nueva... X%" con barra, y al acabar "Hay una versión nueva · Actualizar".
+- Las páginas viejas (sin este aviso) no contestan al `ga-ping` y el service worker las recarga solas una vez (`client.navigate`). Subido.
+
 ## 2026-12-23 (tarde, 6) · Cuenta de casa
 - **Pantalla de bloqueo al instante** (GOS y FP): script justo después de `#lock` que pone fondo, hora y fecha antes de que cargue el resto (`gos_lockbg` guarda el degradado elegido). Fondo oscuro de reserva mientras carga la imagen. Ya no hay pantalla negra al abrir normal.
 - **Doble toque en la pantalla de bloqueo = reposo** (`gosSleep`). Un toque sigue abriendo el PIN (espera 0,3 s para distinguirlo).

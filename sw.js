@@ -32,36 +32,61 @@ const offlinePage = () => new Response(
   { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 /* espera la red unos segundos; si no contesta (o no hay red), usa la copia */
 function withTimeout(pr, ms) { return new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('lento')), ms); pr.then(r => { clearTimeout(t); ok(r); }, er => { clearTimeout(t); ko(er); }); }); }
-async function sameBody(a, b) {
-  const [x, y] = await Promise.all([a.arrayBuffer(), b.arrayBuffer()]);
-  if (x.byteLength !== y.byteLength) return false;
-  const p = new Uint8Array(x), q = new Uint8Array(y);
-  for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return false;
-  return true;
+async function tell(key, msg) {
+  for (const cl of await self.clients.matchAll({ type: 'window' })) if (pageOf(cl.url) === key) cl.postMessage(msg);
+}
+let checking = {};
+async function checkNew(key, url, old, c) {
+  if (checking[key]) return; checking[key] = 1;
+  try {
+    const r = await fetch(url, { cache: 'no-cache', credentials: 'same-origin' });
+    if (!r.ok || r.type !== 'basic') return;
+    const et = r.headers.get('etag'), oldEt = old.headers.get('etag');
+    if (et && oldEt && et === oldEt) { try { r.body.cancel(); } catch (x) {} return; }
+    /* se baja con progreso; el tamaño de la copia vieja sirve para calcular el % */
+    const oldBuf = await old.arrayBuffer(), total = Number(r.headers.get('content-length')) > oldBuf.byteLength * 0.8 ? Number(r.headers.get('content-length')) : oldBuf.byteLength;
+    const rd = r.body.getReader(), parts = []; let got = 0, last = 0, shown = false;
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      parts.push(value); got += value.length;
+      const now = Date.now();
+      if (now - last > 200) { last = now; if (!et || shown || got > 30000) { shown = true; tell(key, { type: 'ga-dl', p: Math.min(99, Math.round(got / total * 100)) }); } }
+    }
+    const buf = await new Blob(parts).arrayBuffer();
+    let same = buf.byteLength === oldBuf.byteLength;
+    if (same) { const p = new Uint8Array(buf), q = new Uint8Array(oldBuf); for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) { same = false; break; } }
+    if (same) { if (shown) tell(key, { type: 'ga-dl-none' }); return; }
+    const h = { 'Content-Type': r.headers.get('content-type') || 'text/html; charset=utf-8' }; if (et) h.ETag = et;
+    await c.put(key, new Response(buf, { headers: h }));
+    await c.put(key + '?ga-nueva=1', new Response('1'));
+    tellUpdate(key);
+  } finally { delete checking[key]; }
 }
 const pageOf = url => { try { const v = new URL(url); return new URL(PAGE(v.pathname), location.origin).href; } catch (x) { return ''; } };
+const pongs = {};
 async function tellUpdate(key) {
-  for (const cl of await self.clients.matchAll({ type: 'window' })) if (pageOf(cl.url) === key) cl.postMessage({ type: 'ga-update' });
+  const cls = (await self.clients.matchAll({ type: 'window' })).filter(cl => pageOf(cl.url) === key);
+  for (const cl of cls) { cl.postMessage({ type: 'ga-update' }); cl.postMessage({ type: 'ga-ping' }); }
+  await new Promise(ok => setTimeout(ok, 4000));
+  /* las páginas viejas no saben enseñar el aviso: se recargan solas para coger la versión nueva */
+  for (const cl of cls) if (!pongs[cl.id] && cl.navigate) { try { await cl.navigate(cl.url); } catch (x) {} }
 }
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (req.mode === 'navigate' && u.origin === location.origin) {
     /* abre al momento con la copia guardada; la versión nueva se baja por detrás
-       y, si ha cambiado, se avisa al sistema ("Hay una versión nueva · Actualizar") */
+       (con barra de progreso en el sistema) y luego sale "Hay una versión nueva · Actualizar" */
     const key = new URL(PAGE(u.pathname), location.origin).href;
     e.respondWith((async () => {
-      const c = await caches.open(CACHE), m = await c.match(key), old = m ? m.clone() : null;
-      const net = fetch(req, { cache: 'no-cache' }).then(async r => {
-        if (r.ok && r.type === 'basic') {
-          if (old && !(await sameBody(r.clone(), old))) { await c.put(key, r.clone()); await c.put(key + '?ga-nueva=1', new Response('1')); tellUpdate(key); }
-          else if (!m) await c.put(key, r.clone());
-        }
-        return r;
-      });
-      if (m) { await c.delete(key + '?ga-nueva=1'); e.waitUntil(net.catch(() => {})); return m; }
-      try { return await withTimeout(net, 60000); }
-      catch (x) { return offlinePage(); }
+      const c = await caches.open(CACHE), m = await c.match(key);
+      if (!m) {
+        const net = fetch(req).then(r => { if (r.ok && r.type === 'basic') c.put(key, r.clone()); return r; });
+        try { return await withTimeout(net, 60000); } catch (x) { return offlinePage(); }
+      }
+      await c.delete(key + '?ga-nueva=1');
+      e.waitUntil(checkNew(key, req.url, m.clone(), c).catch(() => {}));
+      return m;
     })());
     return;
   }
@@ -98,6 +123,7 @@ self.addEventListener('message', e => {
   if (e.data === 'ga-skip-waiting') self.skipWaiting();
   const d = e.data || {}, src = e.source; if (!src || !src.url) return;
   const key = pageOf(src.url);
+  if (d.type === 'ga-pong') { pongs[src.id] = 1; return; }
   if (d.type === 'ga-upd?') e.waitUntil(caches.open(CACHE).then(c => c.match(key + '?ga-nueva=1')).then(m => { if (m) src.postMessage({ type: 'ga-update' }); }));
   if (d.type === 'ga-upd-clear') e.waitUntil(caches.open(CACHE).then(c => c.delete(key + '?ga-nueva=1')));
 });
