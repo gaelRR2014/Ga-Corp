@@ -11,6 +11,10 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 12) · Cuenta de casa
+- **Acceso en mantenimiento con interruptores** (Administrar y terminal de OpenG, solo dueños): comando `acceso-mantenimiento` (en Administrar, botón en "Admins y seguridad"). Lista dueños (siempre entran), admins y usuarios añadidos; "Añadir usuario" deja entrar a cualquier cuenta Ga. Usa la tabla que ya existía `ga_maint_allow` (la mira `ga_maint_status`).
+- SQL `mantenimiento_permisos` ya ejecutado: `admin_maint_allow_list`, `admin_maint_allow_set`. Subido.
+
 ## 2026-12-23 (tarde, 11) · Cuenta de casa
 - Administrar (GOS y FP): "Instalar Monitor" y "Solicitudes del Monitor" están ahora en el menú principal (sección "Monitor de Ga Corporation"), sin entrar en ningún sistema. Se quitan de Sistema. El comando `monitor` funciona desde cualquier sitio. Subido.
 

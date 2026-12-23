@@ -4747,7 +4747,7 @@ function initTerminal(win){
   function chipList(){
     if(!token) return ['login', 'ayuda'];
     if(isPc()) return menu().map(m => m[0]).concat(['ayuda', 'limpiar', 'salir']);
-    if(!os) return ['openg', 'gos', 'futurepad'];
+    if(!os) return ['openg', 'gos', 'futurepad'].concat(isOwner() ? ['acceso-mantenimiento'] : []);
     if(!area) return ['aplicaciones', 'sistema', 'atrás', 'salir'];
     if(area === 'apps' && !app) return myAppKeys().concat(isApps() ? ['inicio', 'salir'] : ['atrás', 'salir']);
     return menu().map(m => m[0]).concat(NAV);
@@ -4823,7 +4823,7 @@ function initTerminal(win){
   function showMenu(){
     if(!token){ dim('Escribe: login'); return; }
     if(isPc()){ head('Admin de Paleocraft'); table(menu(), [['Comando', m => m[0] + (m[2].length ? ' ' + m[2].map(a => '<' + a[1] + '>').join(' ') : '')], ['Qué hace', m => m[1]]]); dim('Solo puedes usar estos comandos de Paleocraft.'); return; }
-    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG, Graphical OS o Futurepad'); if(isOwner()){ dim('Admins: admin total > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: confirmar · alertas · aprobar N · rechazar N · baneos · desbanear N'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
+    if(!os){ head('¿Qué sistema quieres controlar?'); dim('OpenG, Graphical OS o Futurepad'); if(isOwner()){ dim('Admins: admin total > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario · admins'); dim('Seguridad: confirmar · alertas · aprobar N · rechazar N · baneos · desbanear N · acceso-mantenimiento'); } if(isApps()) dim('Eres Admin apps: puedes administrar ' + (myAppKeys().map(k => APPN[k]).join(', ') || 'ninguna app') + '.'); return; }
     if(!area){ head(OSN[os] + ': ¿qué quieres controlar?'); dim('Aplicaciones (Chat, G Bank, GaBot, Notas, Paleocraft, Zona Cero) o Sistema (cuentas, usuarios, apps, contraseñas)'); return; }
     if(area === 'apps' && !app){ head(OSN[os] + ' · Aplicaciones'); dim(isApps() ? 'Elige una de tus apps: ' + myAppKeys().map(k => APPN[k]).join(', ') : 'Elige una app.'); return; }
     head(OSN[os] + ' · ' + (area === 'sistema' ? 'Sistema' : APPN[app]));
@@ -4839,6 +4839,34 @@ function initTerminal(win){
     else if(os) setNav(null, null, null);
     showMenu();
   }
+
+  /* ---------- quién puede entrar durante el mantenimiento (interruptores, solo dueños) ---------- */
+  (function(){ if(document.getElementById('mt-css')) return; const st = document.createElement('style'); st.id = 'mt-css';
+    st.textContent = '.mt-l{display:flex;flex-direction:column;gap:6px;margin:6px 0;max-width:460px}.mt-r{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.07)}.mt-r span{flex:1;min-width:0}.mt-r b{display:block}.mt-r small{opacity:.6;font-size:12px}.mt-sw{position:relative;width:46px;height:28px;border-radius:14px;border:0;background:rgba(255,255,255,.22);cursor:pointer;flex:none;transition:background .2s}.mt-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}.mt-sw.on{background:#34c759}.mt-sw.on i{left:21px}.mt-sw:disabled{opacity:.55;cursor:default}.mt-add{margin:4px 0 8px;padding:9px 16px;border-radius:12px;border:0;background:#7aa7ff;color:#0b1020;font-weight:700;cursor:pointer}';
+    document.head.appendChild(st); })();
+  const mtHtml = l => '<div class="mt-l">' + (l.length ? l.map(r => '<div class="mt-r"><span><b>' + esc(r.user) + '</b><small>' + esc(r.tipo) + (r.fijo ? ' · siempre puede entrar' : '') + '</small></span><button class="mt-sw' + (r.on ? ' on' : '') + '" data-mtu="' + esc(r.user) + '" data-on="' + (r.on ? 1 : 0) + '"' + (r.fijo ? ' disabled' : '') + ' aria-label="' + esc(r.user) + '"><i></i></button></div>').join('') : '<div class="mt-r"><span>No hay nadie</span></div>') + '</div>';
+  const mtPaint = l => document.querySelectorAll('.mt-l').forEach(x => { x.outerHTML = mtHtml(l); });
+  async function maintAccess(){
+    if(!isOwner()){ bad('Solo GaelRR2014 y Admin_Gael pueden elegir quién entra durante el mantenimiento.'); return; }
+    const l = await call('admin_maint_allow_list') || [];
+    head('Quién puede entrar durante el mantenimiento');
+    dim('Toca un interruptor: verde = puede entrar. Los dueños entran siempre.');
+    print(mtHtml(l));
+    print('<button class="mt-add" data-mtadd="1">Añadir usuario</button>');
+  }
+  document.addEventListener('click', async e => {
+    const s = e.target.closest('[data-mtu]'), a = e.target.closest('[data-mtadd]');
+    if(!s && !a) return;
+    e.stopPropagation();
+    try{
+      if(s){ if(s.disabled) return; const on = s.dataset.on !== '1'; s.disabled = true; s.classList.toggle('on', on);
+        mtPaint(await call('admin_maint_allow_set', { p_user: s.dataset.mtu, p_on: on }) || []); return; }
+      const u = String(await prompt('usuario Ga:', false, (await options(U)).slice(0, 40).concat('cancelar'))).trim();
+      if(!u || u === 'cancelar'){ dim('Cancelado.'); return; }
+      mtPaint(await call('admin_maint_allow_set', { p_user: u, p_on: true }) || []);
+      ok(u + ' ya puede entrar durante el mantenimiento.');
+    }catch(x){ bad(emsg(x)); try{ mtPaint(await call('admin_maint_allow_list') || []); }catch(y){} }
+  }, true);
 
   /* ---------- Monitor de Ga Corporation (app solo para admins totales, con permiso de los dueños) ---------- */
   async function monCmd(cmd){
@@ -5252,6 +5280,7 @@ function initTerminal(win){
       }
       if(/^(aprobar|rechazar|desbanear)$/i.test(line)){ bad('Escríbelo con el número. Ejemplo: ' + cmd + ' 12'); return; }
       if(/^(admin\s+(admin|total|apps)|borrar\s+admin)\b/i.test(line)){ bad('Escríbelo así: admin total > usuario · admin apps > usuario > chat, gbank · borrar admin > usuario'); return; }
+      if(cmd === 'acceso-mantenimiento' || /^acceso\s+mantenimiento$/i.test(line)){ await maintAccess(); return; }
       if(!os){
         const v = /^(1|openg)$/.test(cmd) ? 'openg' : /^(2|gos|graphical)$/.test(cmd) ? 'gos' : /^(3|fp|futurepad)$/.test(cmd) ? 'fp' : null;
         if(!v){ bad('Elige OpenG, Graphical OS o Futurepad.'); return; }
