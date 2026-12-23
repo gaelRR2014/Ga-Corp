@@ -6,7 +6,7 @@ let editing=false,nox=false,pi=0,pages=[],press=null,drag=null,edgeT=0,pt={x:0,y
 const PG=$('#pages'),DK=$('#dock'),ST=$('#strip');
 const DEF_INST=['gbank','chat','georush','gabot','zaplink','llamadas','gamail','gaelix','aimusic','gtransfer','camara','paleocraft','futurerush','zonacero','codeup','worktm','qrgen','writeg','pdfvisual','remotedesktop','noticias'];
 const inst=()=>Array.isArray(cfg.inst)?cfg.inst:DEF_INST;
-const vis=()=>APPS.filter(a=>!a.dl||inst().includes(a.id)).map(a=>a.id);
+const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))).map(a=>a.id);
 if(!cfg.dockV){cfg.dockV=1;cfg.dock=['chat','gamail','llamadas','gaelix','georush']}
 /* carpetas: cfg.folders = {f_xxx:{n:'Nombre',apps:[...]}}; su id ocupa una casilla como una app */
 const FOLD=()=>(cfg.folders&&typeof cfg.folders==='object')?cfg.folders:(cfg.folders={});
@@ -67,7 +67,7 @@ const wgs=()=>Array.isArray(cfg.wgs)?cfg.wgs:(cfg.wgs=[]);
 function loadPages(){
   const V=vis(),D=dockIds(),H=hidden(),IF=inFolders();
   let p=Array.isArray(cfg.pages)&&cfg.pages.length?cfg.pages.map(x=>(Array.isArray(x)?x:[]).map(i=>i&&okId(i)&&!D.includes(i)&&!H.includes(i)&&(isF(i)||!IF.has(i))?i:null)):null;
-  if(!p){const first=['photos','camara','browser','store','aimusic','set','files','clock','notes','calc','cal','weather'];p=[new Array(12).fill(null).concat(first.filter(i=>V.includes(i)&&!D.includes(i)))]}
+  if(!p){const first=['photos','camarafoto','browser','store','noticias','set','files','clock','notes','calc','cal','weather'];p=[new Array(12).fill(null).concat(first.filter(i=>V.includes(i)&&!D.includes(i)))]}
   const seen=new Set();p=p.map(pg=>pg.map(i=>{if(!i||seen.has(i))return null;seen.add(i);return i}));
   Object.keys(FOLD()).forEach(f=>{if(okId(f)&&!seen.has(f)&&!D.includes(f)){p[p.length-1].push(f);seen.add(f)}});
   V.forEach(i=>{if(!seen.has(i)&&!D.includes(i)&&!H.includes(i)&&!IF.has(i)){p[p.length-1].push(i);seen.add(i)}});

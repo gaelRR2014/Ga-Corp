@@ -51,6 +51,7 @@ s = re.sub(r"((?:SRC\.[a-z]+=|'[a-z]+': )')(PC[A-Za-z0-9+/=]{1000,})(')", recode
 
 # ---------- cabecera ----------
 R('<link rel="manifest" href="/gos.webmanifest">', '<link rel="manifest" href="/futurepad.webmanifest">')
+R('<meta name="apple-mobile-web-app-title" content="Graphical OS">', '<meta name="apple-mobile-web-app-title" content="Futurepad">')
 R('<meta name="theme-color" content="#05060b">', '<meta name="theme-color" content="#060a1c">')
 R('<title>Graphical OS</title>', '<title>Futurepad</title>')
 s = re.sub(r'<link rel="icon" type="image/png" href="data:image/png;base64,[A-Za-z0-9+/=]+">', '<link rel="icon" type="image/png" href="' + LOGO + '">', s, count=1)

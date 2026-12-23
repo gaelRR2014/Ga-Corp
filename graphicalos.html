@@ -2,6 +2,10 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="manifest" href="/gos.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Graphical OS">
 <meta name="theme-color" content="#05060b">
 <script>if("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
 <title>Graphical OS</title>
@@ -552,6 +556,8 @@ const $=s=>document.querySelector(s);
 let S={};try{S=JSON.parse(localStorage.gos||'{}')}catch(e){}
 const cfg=Object.assign({theme:'dark',acc:'#7aa7ff',wall:-1,wallImg:'/walls/gos.jpg',lock:-1,lockImg:'/walls/gos.jpg',rf:false,br:100,wifi:true,bt:true,air:false},S);
 const save=()=>{try{localStorage.gos=JSON.stringify(cfg)}catch(e){}queueSync()};
+/* usuarios nuevos: solo vienen las apps del sistema y Noticias */
+if(!cfg.setupV&&!Array.isArray(cfg.inst)){cfg.inst=['noticias'];cfg.newsInst=1;cfg.commsInst=1;try{localStorage.gos=JSON.stringify(cfg)}catch(e){}}
 if(!cfg.newsInst){cfg.newsInst=1;if(Array.isArray(cfg.inst)&&!cfg.inst.includes('noticias'))cfg.inst.push('noticias');try{localStorage.gos=JSON.stringify(cfg)}catch(e){}}
 if(!cfg.commsInst){cfg.commsInst=1;if(Array.isArray(cfg.inst))['llamadas','gamail'].forEach(x=>{if(!cfg.inst.includes(x))cfg.inst.push(x)});try{localStorage.gos=JSON.stringify(cfg)}catch(e){}}
 const WALLS=[['#0a0d24','#4d6bff','#c24bff','#00d4ff'],['#1a0b14','#ff6a5c','#ffb347','#ff3d8b'],['#041a18','#00c9a7','#2d8cff','#7bffd4']];
@@ -655,7 +661,7 @@ const APPS=[
  {id:'sekhmet',n:'Tumba de Sekhmet',w:1,dl:1,img:'sekhmet-logo.png'},  {id:'deadzone',n:'Dead Zone',w:1,dl:1,img:'deadzone-logo.png'},  {id:'gastudio',n:'Ga Studio',w:1,dl:1,img:'gastudio-logo.png'},
  {id:'camara',n:'Cámara de seguridad',w:1,dl:1,img:'camara-logo.png'},{id:'monitor',n:'Monitor',w:1,dl:1,img:'monitor-icon-192.png'},
  {id:'aimusic',n:'AI Music',w:1,dl:1,img:IMG.am},
- {id:'administrar',n:'Administrar',w:1,img:'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%235b6f95%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2346628f%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233d5a73%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpath%20d%3D%22M50%2018l27%2010v19c0%2017-11%2029-27%2035-16-6-27-18-27-35V28z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M38%2049l9%209%2016-18%22%20fill%3D%22none%22%20stroke%3D%22%2346628f%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E'},
+ {id:'administrar',n:'Administrar',w:1,adm:1,img:'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%235b6f95%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2346628f%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233d5a73%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpath%20d%3D%22M50%2018l27%2010v19c0%2017-11%2029-27%2035-16-6-27-18-27-35V28z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M38%2049l9%209%2016-18%22%20fill%3D%22none%22%20stroke%3D%22%2346628f%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E'},
  {id:'worktm',n:'Work TM',w:1,dl:1,img:IMG.wt}
 ];
 function mk(a){
@@ -1077,7 +1083,7 @@ let editing=false,nox=false,pi=0,pages=[],press=null,drag=null,edgeT=0,pt={x:0,y
 const PG=$('#pages'),DK=$('#dock');
 /* apps instalables desde la Ga Store: las que ya venían siguen instaladas por defecto */
 const inst=()=>Array.isArray(cfg.inst)?cfg.inst:['gbank','chat','georush','gabot','zaplink','llamadas','gamail','noticias'];
-const vis=()=>APPS.filter(a=>!a.dl||inst().includes(a.id)).map(a=>a.id);
+const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))).map(a=>a.id);
 /* dock propio (4 huecos) y apps quitadas de la pantalla de inicio (siguen en el cajón) */
 if(!cfg.dockV){cfg.dockV=1;cfg.dock=[APPS[2],APPS[1],APPS[3],APPS[0]].map(a=>a.id);if(Array.isArray(cfg.pages))cfg.pages=cfg.pages.map(p=>p.filter(i=>!cfg.dock.includes(i)));try{localStorage.gos=JSON.stringify(cfg)}catch(e){}}
 const dockIds=()=>(Array.isArray(cfg.dock)?cfg.dock:[]).filter(i=>vis().includes(i)).slice(0,4);
@@ -2078,6 +2084,15 @@ async function gaWatch(){
   if(d.notice_at&&d.notice_at!==ns){localStorage.setItem(nk,d.notice_at);if(ns!==null||Date.now()-Date.parse(d.notice_at)<3*864e5)notify('Ga Corporation',d.notice||'')}
 }
 setTimeout(gaWatch,5000);setInterval(gaWatch,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)gaWatch()});
+/* Administrar solo aparece en las cuentas de admins de Ga Corporation */
+let admChkUid=null;
+async function gaAdmCheck(){
+  const uid=cfg.uid;if(!uid){if(cfg.isAdm){cfg.isAdm=false;try{localStorage.gos=JSON.stringify(cfg)}catch(e){}try{pages=loadPages();render()}catch(e){}}return}
+  if(admChkUid===uid)return;
+  try{const r=await rpc('ga_is_admin',{p_id:uid});admChkUid=uid;const v=r===true;
+    if(!!cfg.isAdm!==v){cfg.isAdm=v;try{localStorage.gos=JSON.stringify(cfg)}catch(e){}try{pages=loadPages();render()}catch(e){}}}catch(e){}
+}
+setTimeout(gaAdmCheck,3000);setInterval(gaAdmCheck,15000);
 /* bloqueo */
 const L=$('#lock');let ly=null;
 L.addEventListener('pointerdown',e=>{ly=e.clientY;L.style.transition='none'});

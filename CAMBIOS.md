@@ -11,6 +11,12 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-23 (tarde, 3) · Cuenta de casa
+- **Apps preinstaladas para usuarios nuevos** (GOS y FP): solo Noticias + las del sistema (Cámara, Galería, Ajustes, Ga Store, Calculadora, Calendario, Archivos, Navegador, Clima, Reloj, Notas). Si `cfg.setupV` no existe y no hay `cfg.inst`, se pone `cfg.inst=['noticias']`. Los usuarios de antes no pierden apps.
+- **Administrar** solo aparece si la cuenta Ga es de admin (`adm:1`, `gaAdmCheck` con el RPC nuevo `ga_is_admin(p_id)`: dueños, `admin_staff` y `admin_pc_admins`). SQL ya ejecutado.
+- Etiquetas para iPhone (Añadir a pantalla de inicio) en los tres sistemas.
+- Subido.
+
 ## 2026-12-23 (tarde, 2) · Cuenta de casa
 - **Galería** (GOS y FP): la app `photos` ahora se llama Galería, con logo `galeria-logo.png`. Fotos agrupadas por día; visor a pantalla completa con deslizar, doble toque y pellizco para ampliar, Fondo, Descargar (APK: `GaAndroid.saveStart`) y Borrar.
 - **Botón lateral, mantener pulsado**: menú Apagar / Reiniciar / Cancelar.
