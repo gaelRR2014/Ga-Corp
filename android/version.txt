@@ -1,1 +1,1 @@
-1.16 · Se puede poner como pantalla de inicio (launcher) y abrir las apps de Android
+1.17 · Apps de Android en carpetas o en inicio, notificaciones de Android en el sistema y más rápido

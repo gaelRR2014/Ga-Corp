@@ -22,6 +22,8 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE && k.startsWith('ga-offline')) await caches.delete(k);
+  /* las APK y otros archivos no se guardan nunca (una copia vieja daba "el paquete no es válido") */
+  try { const c = await caches.open(CACHE); for (const r of await c.keys()) { const p = new URL(r.url).pathname; if (p.startsWith('/descargas/') || /\.(apk|zip|pdf)$/i.test(p)) await c.delete(r); } } catch (x) {}
   await self.clients.claim();
 })()));
 const offlinePage = () => new Response(
@@ -74,6 +76,9 @@ async function tellUpdate(key) {
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);
+  /* descargas (APK) y archivos que no son páginas: siempre directos de internet, sin copia */
+  if (u.origin === location.origin && (u.pathname.startsWith('/descargas/') || /\.(apk|zip|pdf)$/i.test(u.pathname))) return;
+  if (req.mode === 'navigate' && u.origin === location.origin && /\.[a-z0-9]{2,5}$/i.test(u.pathname) && !/\.html?$/i.test(u.pathname)) return;
   if (req.mode === 'navigate' && u.origin === location.origin) {
     /* abre al momento con la copia guardada; la versión nueva se baja por detrás
        (con barra de progreso en el sistema) y luego sale "Hay una versión nueva · Actualizar" */

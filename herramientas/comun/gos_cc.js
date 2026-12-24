@@ -235,7 +235,7 @@ addEventListener('pointerup',e=>{if(tpS&&e.clientY-tpS.y>36){if(tpS.x<innerWidth
 addEventListener('pointermove',e=>{if(tpS&&e.clientY-tpS.y>22){const l=tpS.x<innerWidth/2;tpS=null;if(l)ncp(true);else cc(true)}},true);
 /* deslizar hacia arriba sobre el panel lo cierra (no mientras se edita) */
 ['#cc','#ncp'].forEach(q=>{let y0=null;$(q).addEventListener('pointerdown',e=>{if(!e.target.closest('.c-sl')&&!ccEd())y0=e.clientY});$(q).addEventListener('pointerup',e=>{if(y0!=null&&y0-e.clientY>50&&!ccEd()){cc(false);ncp(false)}y0=null})});
-$('#ncclr').onclick=()=>{NT.length=0;renderNT();$('#bn').classList.remove('on')};
+$('#ncclr').onclick=()=>{NT.forEach(n=>{if(n.k)try{GaAndroid.dismissAndroidNotif(n.k)}catch(e){}});NT.length=0;renderNT();$('#bn').classList.remove('on')};
 
 /* pulsar dos veces en un hueco vacío de la pantalla de inicio: bloquea (como el botón del candado) */
 (function(){

@@ -11,6 +11,17 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-24 (4) · Cuenta de casa
+- **Carpetas en Graphical OS** (como las de Futurepad, mismo `cfg.folders`, ahora también se sincroniza): en modo editar, suelta una app en el centro de otra para hacer una carpeta (nombre automático: Android, IGames o Ga Corporation). Tocar la carpeta la abre; el nombre se cambia tocándolo; mantener pulsada una app la saca. Carpetas de 1 app se deshacen. Las carpetas no van al dock.
+- **Apps de Android como apps del sistema** (GOS y FP, APK como pantalla de inicio): ids `and:paquete/actividad` en `APPS` (`droidSync`), iconos guardados en la caché `ga-droid-icons`. Se mueven y se meten en carpetas como cualquier app. En otros dispositivos se guardan pero no se ven (`keepAnd`).
+- Al ponerlo como pantalla de inicio pregunta: apps de Android "En una carpeta" (carpeta `f_android`, las nuevas entran ahí) o "En la pantalla de inicio" (`cfg.droidMode`), y luego si quiere las notificaciones de Android.
+- **Notificaciones de Android** (APK 1.17): `GaNotifListener` (NotificationListenerService). Salen en el centro de notificaciones con el icono de la app; tocarlas abre la app; "Borrar" también las quita en Android.
+- Más rápido como launcher: no empieza en reposo, la web se queda preparada (`setRendererPriorityPolicy`, `setOffscreenPreRaster`).
+- Subido.
+
+## 2026-12-24 (3) · Cuenta de casa
+- Arreglo: "La aplicación no se ha instalado porque el paquete no es válido". El service worker guardaba y servía una copia de las APK al abrir `/descargas/...` como página. Ahora `sw.js` no toca nunca `/descargas/` ni `.apk/.zip/.pdf` (ni otras navegaciones a archivos que no son `.html`) y al activarse borra las copias que hubiera. Subido.
+
 ## 2026-12-24 (2) · Cuenta de casa
 - **APK 1.16: launcher.** `AndroidManifest.xml`: filtro HOME para poder elegir GOS, FP u OpenG como pantalla de inicio, y `<queries>` para ver las apps instaladas.
   - `MainActivity`: `isDefaultHome()`. Si es la pantalla de inicio predeterminada: Atrás manda `ga-back` (cierra lo abierto) y el botón de inicio manda `ga-home`.

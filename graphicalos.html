@@ -222,6 +222,16 @@ textarea{width:100%;height:60vh;border-radius:24px;border:0;padding:18px;backgro
 @keyframes wig{0%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}100%{transform:rotate(-2.2deg)}}
 .ed .pg .app:not(.dragging){animation:wig .3s ease-in-out infinite}.ed .pg .app:nth-child(2n):not(.dragging){animation-delay:-.15s}
 .app.dragging{opacity:.25}.app.tgt .ic{outline:2px solid var(--acc);outline-offset:3px}
+.app.mrg .ic{transform:scale(1.14);outline:3px solid rgba(255,255,255,.85);outline-offset:2px;transition:transform .15s}
+.ic.fold{display:grid!important;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);align-content:start;gap:5%;padding:9%;box-sizing:border-box;background:rgba(255,255,255,.24)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.25)}
+.ic.fold img,.ic.fold i{width:100%!important;height:100%!important;aspect-ratio:1;object-fit:cover;border-radius:24%!important;display:block;margin:0!important;padding:0!important;box-shadow:none!important}
+#gfold{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.35);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);opacity:0;transition:opacity .18s}
+#gfold.on{opacity:1}
+#gfold .gfn{width:min(80%,320px);text-align:center;font-weight:700;font-size:26px;font-family:inherit;color:#fff;background:transparent;border:0;outline:none;border-radius:12px;padding:6px}
+#gfold .gfn:focus{background:rgba(255,255,255,.12)}
+#gfold .gfc{width:min(86%,360px);max-height:62%;overflow:auto;border-radius:30px;padding:18px 10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.2)}
+#gfold .gfg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px}
+#gfold .gfh{font-size:12.5px;color:rgba(255,255,255,.6)}
 #ghost{position:absolute;z-index:20;pointer-events:none;transform:translate(-50%,-50%) scale(1.15);box-shadow:0 14px 30px rgba(0,0,0,.4)}
 #done{position:absolute;top:50px;right:18px;z-index:14;display:none;padding:8px 18px;border-radius:18px;font-weight:600;font-size:14px}
 #os.ed #done{display:block}
@@ -247,6 +257,16 @@ textarea{width:100%;height:60vh;border-radius:24px;border:0;padding:18px;backgro
 #dock.empty::after{content:"Arrastra aquí tus apps favoritas";font-size:12px;color:var(--sub)}
 #dock.over{outline:2px dashed var(--acc);outline-offset:3px}
 #dock .app.tgt .ic{outline:2px solid var(--acc);outline-offset:3px}
+.app.mrg .ic{transform:scale(1.14);outline:3px solid rgba(255,255,255,.85);outline-offset:2px;transition:transform .15s}
+.ic.fold{display:grid!important;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);align-content:start;gap:5%;padding:9%;box-sizing:border-box;background:rgba(255,255,255,.24)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.25)}
+.ic.fold img,.ic.fold i{width:100%!important;height:100%!important;aspect-ratio:1;object-fit:cover;border-radius:24%!important;display:block;margin:0!important;padding:0!important;box-shadow:none!important}
+#gfold{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.35);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);opacity:0;transition:opacity .18s}
+#gfold.on{opacity:1}
+#gfold .gfn{width:min(80%,320px);text-align:center;font-weight:700;font-size:26px;font-family:inherit;color:#fff;background:transparent;border:0;outline:none;border-radius:12px;padding:6px}
+#gfold .gfn:focus{background:rgba(255,255,255,.12)}
+#gfold .gfc{width:min(86%,360px);max-height:62%;overflow:auto;border-radius:30px;padding:18px 10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.2)}
+#gfold .gfg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px}
+#gfold .gfh{font-size:12.5px;color:rgba(255,255,255,.6)}
 .ed #dock .app:not(.dragging){animation:wig .3s ease-in-out infinite}
 .app .rm{display:none;position:absolute;top:-6px;left:calc(50% - 38px);width:22px;height:22px;border-radius:50%;background:rgba(40,44,60,.92);color:#fff;place-items:center;z-index:2;border:1px solid rgba(255,255,255,.5)}
 .app .rm svg{width:12px;height:12px}
@@ -706,6 +726,7 @@ function mk(a){
 
 let cur=null,sw=null;
 function openApp(id,el){
+  if(isAnd(id)){droidOpen(id);return}
   if(id==='llamadas'||id==='gbank')setTimeout(()=>setBadge(id,0),0);
   if(window.gaNeedsNet&&gaNeedsNet(id)){const z=APPS.find(x=>x.id===id);gaNoNet(z&&z.n);return}
   const wa=APPS.find(x=>x.id===id);if(wa&&wa.url&&gaNoFrame(wa.url)&&window.GaAndroid&&GaAndroid.openWeb&&GaAndroid.openWeb(wa.url))return;
@@ -1115,16 +1136,36 @@ let editing=false,nox=false,pi=0,pages=[],press=null,drag=null,edgeT=0,pt={x:0,y
 const PG=$('#pages'),DK=$('#dock');
 /* apps instalables desde la Ga Store: las que ya venían siguen instaladas por defecto */
 const inst=()=>Array.isArray(cfg.inst)?cfg.inst:['gbank','chat','georush','gabot','zaplink','llamadas','gamail','noticias'];
-const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))&&(!a.droid||window.__gaDroid)).map(a=>a.id);
+const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))&&(!a.droid||(window.__gaDroid&&(a.droid===2?!!cfg.droidMode:!cfg.droidMode)))).map(a=>a.id);
 /* dock propio (4 huecos) y apps quitadas de la pantalla de inicio (siguen en el cajón) */
 if(!cfg.dockV){cfg.dockV=1;cfg.dock=[APPS[2],APPS[1],APPS[3],APPS[0]].map(a=>a.id);if(Array.isArray(cfg.pages))cfg.pages=cfg.pages.map(p=>p.filter(i=>!cfg.dock.includes(i)));try{localStorage.gos=JSON.stringify(cfg)}catch(e){}}
-const dockIds=()=>(Array.isArray(cfg.dock)?cfg.dock:[]).filter(i=>vis().includes(i)).slice(0,4);
+/* carpetas: cfg.folders = {f_xxx:{n:'Nombre',apps:[...]}} (igual que en Futurepad); su id ocupa una casilla como una app */
+const FOLD=()=>(cfg.folders&&typeof cfg.folders==='object')?cfg.folders:(cfg.folders={});
+const isF=id=>typeof id==='string'&&id.indexOf('f_')===0;
+/* las apps de Android solo existen en el móvil donde es la pantalla de inicio: en otro sitio se guardan pero no se ven */
+const keepAnd=i=>typeof i==='string'&&i.indexOf('and:')===0&&!window.__gaDroid;
+function folderApps(id){const f=FOLD()[id];return f&&Array.isArray(f.apps)?f.apps.filter(a=>vis().includes(a)):[]}
+function inFolders(){const s=new Set();Object.keys(FOLD()).forEach(k=>(FOLD()[k].apps||[]).forEach(a=>s.add(a)));return s}
+const IGAMES=['georush','paleocraft','zonacero','futurerush','deadzone','sekhmet','camara'];
+function folderName(a,b){const an=x=>String(x).indexOf('and:')===0,ig=x=>IGAMES.includes(x);
+  if(an(a)&&an(b))return 'Android';if(ig(a)&&ig(b))return 'IGames';if(!an(a)&&!an(b))return 'Ga Corporation';return 'Carpeta'}
+/* carpetas con 1 app se deshacen; vacías desaparecen */
+function cleanFolders(){
+  const F=FOLD(),swap=(id,to)=>{pages.forEach(p=>{const k=p.indexOf(id);if(k>=0)p[k]=to});cfg.pages=(cfg.pages||[]).map(p=>(p||[]).map(x=>x===id?to:x))};
+  Object.keys(F).forEach(k=>{F[k].apps=(F[k].apps||[]).filter((a,i,l)=>(vis().includes(a)||keepAnd(a))&&l.indexOf(a)===i);const n=F[k].apps.length;
+    if(n===0){delete F[k];swap(k,null)}else if(n===1&&!keepAnd(F[k].apps[0])){const a=F[k].apps[0];delete F[k];swap(k,a)}});
+}
+const dockIds=()=>{const IF=inFolders();return (Array.isArray(cfg.dock)?cfg.dock:[]).filter(i=>vis().includes(i)&&!IF.has(i)).slice(0,4)};
 const hidden=()=>Array.isArray(cfg.hidden)?cfg.hidden:[];
 function loadPages(){
-  const V=vis(),D=dockIds(),H=hidden();
+  try{cleanFolders()}catch(e){}
+  const V=vis(),D=dockIds(),H=hidden(),IF=inFolders();
   /* cada página es una cuadrícula: la posición en el array es la casilla (4 columnas); null = casilla vacía */
-  const p=Array.isArray(cfg.pages)&&cfg.pages.length?cfg.pages.map(x=>(Array.isArray(x)?x:[]).map(i=>i&&V.includes(i)&&!D.includes(i)?i:null)):[[]];
-  const seen=new Set(p.flat().filter(Boolean));V.forEach(i=>{if(!seen.has(i)&&!D.includes(i)&&!H.includes(i)){p[p.length-1].push(i);seen.add(i)}});return p;
+  const ok=i=>i&&((isF(i)&&FOLD()[i])||keepAnd(i)||(V.includes(i)&&!D.includes(i)&&!IF.has(i)));
+  let p=Array.isArray(cfg.pages)&&cfg.pages.length?cfg.pages.map(x=>(Array.isArray(x)?x:[]).map(i=>ok(i)?i:null)):[[]];
+  const seen=new Set();p=p.map(pg=>pg.map(i=>{if(!i||seen.has(i))return null;seen.add(i);return i}));
+  Object.keys(FOLD()).forEach(f=>{if(!seen.has(f)){p[p.length-1].push(f);seen.add(f)}});
+  V.forEach(i=>{if(!seen.has(i)&&!D.includes(i)&&!H.includes(i)&&!IF.has(i)){p[p.length-1].push(i);seen.add(i)}});return p;
 }
 let ROWS=5,lossy=false;
 const rowsFor=h=>Math.max(3,Math.floor(h/82));
@@ -1174,7 +1215,34 @@ function gotoPage(n,anim){
   [...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i===pi));
 }
 const RM='<b class="rm" title="Quitar de inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg></b>';
-function mkHome(id){const a=APPS.find(x=>x.id===id);if(!a)return null;const d=mk(a);d.insertAdjacentHTML('beforeend',RM);return d}
+function mkHome(id){if(isF(id))return mkFolder(id);const a=APPS.find(x=>x.id===id);if(!a)return null;const d=mk(a);d.insertAdjacentHTML('beforeend',RM);return d}
+const miniIc=a=>a.img?'<img src="'+a.img+'" alt="">':'<i style="background:linear-gradient(145deg,'+a.c[0]+','+a.c[1]+')"></i>';
+function mkFolder(id){const f=FOLD()[id],l=folderApps(id);if(!f||!l.length)return null;const d=document.createElement('div');d.className='app folder';d.dataset.id=id;
+  d.innerHTML='<div class="ic fold">'+l.slice(0,9).map(x=>{const a=APPS.find(q=>q.id===x);return a?miniIc(a):''}).join('')+'</div><span>'+esc(f.n)+'</span>'+RM;
+  d.onclick=()=>{if(editing||nox)return;openFolder(id)};return d}
+/* abrir una carpeta: tocar una app la abre; mantenerla pulsada la saca de la carpeta; el nombre se cambia tocándolo */
+function openFolder(id){
+  closeFolder();const f=FOLD()[id];if(!f)return;
+  const o=document.createElement('div');o.id='gfold';o.dataset.id=id;
+  o.innerHTML='<input class="gfn" maxlength="24" spellcheck="false" aria-label="Nombre de la carpeta"><div class="gfc glass"><div class="gfg"></div></div><div class="gfh">Mantén pulsada una app para sacarla de la carpeta</div>';
+  o.querySelector('.gfn').value=f.n;const g=o.querySelector('.gfg');
+  folderApps(id).forEach(aid=>{const a=APPS.find(x=>x.id===aid);if(!a)return;const d=mk(a);d.onclick=null;d.oncontextmenu=e=>e.preventDefault();
+    let t=0,done=false,x0=0,y0=0;
+    d.addEventListener('pointerdown',e=>{done=false;x0=e.clientX;y0=e.clientY;clearTimeout(t);t=setTimeout(()=>{t=0;done=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}pullOut(aid,id)},520)});
+    d.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>12){clearTimeout(t);t=0;done=true}});
+    d.addEventListener('pointerup',()=>{if(t){clearTimeout(t);t=0}if(done)return;done=true;const ic=d.querySelector('.ic');openApp(aid,ic);setTimeout(()=>closeFolder(),60)});
+    d.addEventListener('pointercancel',()=>{clearTimeout(t);t=0;done=true});
+    g.appendChild(d)});
+  o.addEventListener('pointerdown',e=>e.stopPropagation());
+  o.onclick=e=>{if(e.target===o)closeFolder()};
+  $('#os').appendChild(o);requestAnimationFrame(()=>o.classList.add('on'));
+}
+function closeFolder(){const o=$('#gfold');if(!o)return;const v=o.querySelector('.gfn').value.trim()||'Carpeta',f=FOLD()[o.dataset.id];o.remove();if(f&&f.n!==v){f.n=v;render()}}
+function pullOut(aid,fid){
+  const f=FOLD()[fid];if(!f)return;closeFolder();f.apps=f.apps.filter(x=>x!==aid);
+  const p=pages[pi]||pages[pages.length-1],k=p.indexOf(null);if(k>=0)p[k]=aid;else p.push(aid);
+  cfg.pages=pages;cleanFolders();pages=loadPages();render();notify('Inicio',((APPS.find(a=>a.id===aid)||{}).n||'La app')+' ya no está en la carpeta');
+}
 function renderDock(){
   DK.innerHTML='';dockIds().forEach(id=>{const d=mkHome(id);if(d)DK.appendChild(d)});
   DK.classList.toggle('empty',!DK.children.length);
@@ -1201,6 +1269,11 @@ $('#addw').onclick=()=>{cfg.clk=Object.assign({},CK0,cfg.clk||{},{on:true,pg:pi,
 /* quitar de la pantalla de inicio (la app sigue en el cajón) */
 function clearSlot(id){pages.forEach(p=>{const k=p.indexOf(id);if(k>=0)p[k]=null})}
 function hideApp(id){
+  if(isF(id)){ // quitar una carpeta: sus apps vuelven a la pantalla de inicio
+    const l=(FOLD()[id]||{}).apps||[],p=pages.find(q=>q.includes(id))||pages[pages.length-1],k=p.indexOf(id);delete FOLD()[id];
+    if(k>=0)p[k]=l[0]||null;l.slice(k>=0?1:0).forEach(a=>{const h=p.indexOf(null);if(h>=0)p[h]=a;else p.push(a)});
+    cfg.pages=pages;pages=loadPages();render();notify('Inicio','Carpeta quitada. Sus apps están en la pantalla de inicio.');return;
+  }
   clearSlot(id);
   cfg.dock=dockIds().filter(i=>i!==id);
   cfg.hidden=hidden().filter(i=>i!==id).concat(id);
@@ -1239,7 +1312,7 @@ function moveDrag(){
   DK.classList.toggle('over',drag.dock);
   let best=null,bd=1e9;
   const cand=drag.dock?DK.querySelectorAll('.app:not(.dragging)'):ST.children[pi]?ST.children[pi].querySelectorAll('.app:not(.dragging)'):[];
-  document.querySelectorAll('.app.tgt').forEach(x=>x.classList.remove('tgt'));
+  document.querySelectorAll('.app.tgt').forEach(x=>x.classList.remove('tgt','mrg'));drag.merge=false;
   cand.forEach(x=>{const b=x.getBoundingClientRect(),d=Math.hypot(pt.x-(b.left+b.width/2),pt.y-(b.top+b.height/2));if(d<bd){bd=d;best=x}});
   if(drag.dock){drag.tgt=bd<120?best:null;if(drag.tgt)drag.tgt.classList.add('tgt');drag.slot=-1;drag.sph.style.display='none'}
   else{
@@ -1249,7 +1322,7 @@ function moveDrag(){
     let k=rw*4+c;const sp=wspan();
     if(sp&&pi===cfg.clk.pg&&rw>=cfg.clk.row&&rw<cfg.clk.row+sp)k=-1;   // encima del widget: no se puede
     drag.slot=k;drag.tgt=null;
-    if(k>=0){const o=(pages[pi]||[])[k];if(o&&o!==drag.id){const t=ST.children[pi]&&ST.children[pi].querySelector('.app[data-id="'+o+'"]');if(t){t.classList.add('tgt');drag.tgt=t}}
+    if(k>=0){const o=(pages[pi]||[])[k];if(o&&o!==drag.id){const t=ST.children[pi]&&ST.children[pi].querySelector('.app[data-id="'+o+'"]');if(t){t.classList.add('tgt');drag.tgt=t;const b=t.querySelector('.ic').getBoundingClientRect(),m=!isF(drag.id)&&Math.hypot(pt.x-(b.left+b.width/2),pt.y-(b.top+b.height/2))<b.width*0.42;drag.merge=m;t.classList.toggle('mrg',m)}else drag.merge=false}
       drag.sph.style.cssText='display:block;left:'+(c*lw)+'px;top:'+(rw*lh)+'px;width:'+lw+'px;height:'+lh+'px';}
     else drag.sph.style.display='none';
   }
@@ -1258,10 +1331,11 @@ function moveDrag(){
 }
 function endDrag(){
   if(drag.kind==='w'){drag.g.remove();drag.ph.remove();clearTimeout(edgeT);edgeT=0;cfg.clk.pg=pi;cfg.clk.row=drag.row;drag=null;render();return}
-  const {id,g,tgt,from}=drag,toDock=drag.dock,slot=drag.slot;g.remove();drag.sph.remove();clearTimeout(edgeT);edgeT=0;DK.classList.remove('over');drag=null;
+  const {id,g,tgt,from}=drag,toDock=drag.dock,slot=drag.slot,drag_merge=!!drag.merge&&!toDock;g.remove();drag.sph.remove();clearTimeout(edgeT);edgeT=0;DK.classList.remove('over');drag=null;
   document.querySelectorAll('.app.tgt').forEach(x=>x.classList.remove('tgt'));
   let D=dockIds();const fromPage=pages.findIndex(p=>p.includes(id)),fromIdx=fromPage>=0?pages[fromPage].indexOf(id):-1;
   clearSlot(id);D=D.filter(i=>i!==id);
+  if(toDock&&isF(id)){const p=fromPage>=0?pages[fromPage]:pages[pi];if(fromIdx>=0&&!p[fromIdx])p[fromIdx]=id;else p.push(id);cfg.dock=D;render();return}
   if(toDock){
     let k=D.length;
     if(tgt){k=D.indexOf(tgt.dataset.id);const b=tgt.getBoundingClientRect();if(pt.x>b.left+b.width/2)k++}
@@ -1274,6 +1348,11 @@ function endDrag(){
     const p=pages[pi]||(pages[pi]=[]);
     if(slot<0){ // no se puede soltar ahí: vuelve a donde estaba
       if(fromPage>=0&&!pages[fromPage][fromIdx])pages[fromPage][fromIdx]=id;else if(from==='dock')D.push(id);else p.push(id);
+    }else if(drag_merge&&!isF(id)&&p[slot]&&p[slot]!==id){
+      const o=p[slot];
+      if(isF(o)){FOLD()[o].apps=(FOLD()[o].apps||[]).filter(x=>x!==id).concat(id);cfg.dock=D;render();openFolder(o);return}
+      const fid='f_'+Date.now().toString(36);FOLD()[fid]={n:folderName(o,id),apps:[o,id]};p[slot]=fid;
+      cfg.dock=D;render();openFolder(fid);return;
     }else{
       const o=p[slot];
       if(o&&o!==id){ // ocupada: la otra app se cambia a la casilla de donde venía esta
@@ -1462,8 +1541,9 @@ setTimeout(runPollsSafe,3000);setInterval(runPollsSafe,5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)runPollsSafe()});
 function renderNT(){
   const l=$('#ncl');if(!l)return;
-  const ico=t=>{const a=APPS.find(x=>x.img&&(x.n===t||String(t).indexOf(x.n)===0));return '<img src="'+(a?a.img:IMG.logo)+'" alt="">'};
-  l.innerHTML=NT.length?NT.slice(0,60).map(n=>'<div class="n glass">'+ico(n.t)+'<div class="tx"><b>'+esc(n.t)+'</b>'+esc(n.m)+'</div><small>'+n.h+'</small></div>').join(''):'<p class="nc-empty">No hay notificaciones</p>';
+  const ico=(t,ic)=>{if(ic)return '<img src="'+ic+'" alt="">';const a=APPS.find(x=>x.img&&(x.n===t||String(t).indexOf(x.n)===0));return '<img src="'+(a?a.img:IMG.logo)+'" alt="">'};
+  l.innerHTML=NT.length?NT.slice(0,60).map(n=>'<div class="n glass"'+(n.k?' data-ak="'+esc(n.k)+'"':'')+'>'+ico(n.t,n.ic)+'<div class="tx"><b>'+esc(n.t)+'</b>'+esc(n.m)+'</div><small>'+n.h+'</small></div>').join(''):'<p class="nc-empty">No hay notificaciones</p>';
+  l.querySelectorAll('[data-ak]').forEach(x=>x.onclick=()=>{try{GaAndroid.openAndroidNotif(x.dataset.ak)}catch(e){}try{ncp(false)}catch(e){}});
   const c=$('#ncclr');if(c)c.style.visibility=NT.length?'':'hidden';
 }
 /* PIN */
@@ -2002,7 +2082,7 @@ window.GaSync=function(o){
 /*GASYNC-END*/
 /* sincronización de ajustes con la cuenta Ga (hueco propio, no pisa el de OpenG) */
 let syncT=0,noSync=false,pulled=false;/* pulled: hasta bajar lo guardado en la cuenta no se sube nada (si no, un dispositivo con datos viejos pisaba tu pantalla de bloqueo y el orden de las apps) */
-const snap=()=>({theme:cfg.theme,acc:cfg.acc,wall:cfg.wall,wallImg:cfg.wall<0?(cfg.wallImg||null):null,lock:cfg.lock,lockImg:cfg.lock<0?(cfg.lockImg||null):null,rf:cfg.rf,br:cfg.br,pages:cfg.pages,inst:cfg.inst,dock:cfg.dock,dockV:cfg.dockV,hidden:cfg.hidden,clk:cfg.clk,setupV:cfg.setupV,webs:cfg.webs||[],webEdits:cfg.webEdits||{},sess:appSess(),notes:LS.get('gos_notes',[]),pin:cfg.pin||null,eng:cfg.eng||null,wx:cfg.wx||null,commsInst:cfg.commsInst,newsInst:cfg.newsInst});
+const snap=()=>({theme:cfg.theme,acc:cfg.acc,wall:cfg.wall,wallImg:cfg.wall<0?(cfg.wallImg||null):null,lock:cfg.lock,lockImg:cfg.lock<0?(cfg.lockImg||null):null,rf:cfg.rf,br:cfg.br,pages:cfg.pages,inst:cfg.inst,dock:cfg.dock,dockV:cfg.dockV,hidden:cfg.hidden,clk:cfg.clk,setupV:cfg.setupV,webs:cfg.webs||[],webEdits:cfg.webEdits||{},sess:appSess(),notes:LS.get('gos_notes',[]),pin:cfg.pin||null,eng:cfg.eng||null,wx:cfg.wx||null,commsInst:cfg.commsInst,newsInst:cfg.newsInst,folders:cfg.folders||{},droidMode:cfg.droidMode||null,droidKnown:cfg.droidKnown||null});
 /* sin conexión: los cambios se quedan en el aparato y se suben al volver internet (ganan los tuyos) */
 const offDirty=v=>{try{v?localStorage.setItem('gos_sync_dirty','1'):localStorage.removeItem('gos_sync_dirty')}catch(e){}};
 function queueSync(){
@@ -2125,9 +2205,80 @@ async function gaAdmCheck(){
     if(!!cfg.isAdm!==v){cfg.isAdm=v;try{localStorage.gos=JSON.stringify(cfg)}catch(e){}try{pages=loadPages();render()}catch(e){}}}catch(e){}
 }
 setTimeout(gaAdmCheck,3000);setInterval(gaAdmCheck,15000);
-/* Apps de Android: solo salen si este sistema es la pantalla de inicio predeterminada (APK) */
+/* ===== Apps de Android: solo si este sistema es la pantalla de inicio predeterminada (APK) =====
+   cada app de Android es una app más del sistema (id 'and:paquete/actividad'): se puede mover, meter en carpetas... */
+const isAnd=i=>typeof i==='string'&&i.indexOf('and:')===0;
+const DPH='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" rx="2.4" fill="#3a3f52"/></svg>');
+const DICON={};let droidSig='';
+function droidRead(){let l=[];try{l=JSON.parse(GaAndroid.androidApps()||'[]')}catch(e){}return Array.isArray(l)?l:[]}
+function droidSync(force){
+  const on=!!window.__gaDroid,l=on?droidRead():[],sig=l.map(x=>x.p+'/'+x.a).join('|');
+  if(!force&&sig===droidSig)return false;droidSig=sig;
+  for(let k=APPS.length-1;k>=0;k--)if(isAnd(APPS[k].id))APPS.splice(k,1);
+  const ids=[];l.forEach(x=>{const id='and:'+x.p+'/'+x.a;ids.push(id);APPS.push({id,n:x.n,droid:2,img:DICON[id]||DPH,andP:x.p,andA:x.a})});
+  /* apps nuevas: si elegiste carpeta, entran en la carpeta Android */
+  if(on&&cfg.droidMode){const known=new Set(cfg.droidKnown||[]),nu=ids.filter(i=>!known.has(i));
+    if(nu.length&&cfg.droidMode==='folder'){const F=FOLD();if(!F.f_android)F.f_android={n:'Android',apps:[]};const inF=inFolders();F.f_android.apps=F.f_android.apps.concat(nu.filter(i=>!inF.has(i)))}
+    cfg.droidKnown=ids}
+  droidIcons();return true;
+}
+/* iconos: primero los guardados en el móvil; los que falten se piden a Android poco a poco */
+async function droidIcons(){
+  const l=APPS.filter(a=>isAnd(a.id)&&!DICON[a.id]);if(!l.length)return;
+  let C=null;try{C=await caches.open('ga-droid-icons')}catch(e){}
+  let k=0,changed=false;
+  const put=(a,u)=>{DICON[a.id]=u;a.img=u;changed=true;document.querySelectorAll('.app[data-id="'+(window.CSS&&CSS.escape?CSS.escape(a.id):a.id)+'"] .ic img').forEach(im=>im.src=u)};
+  for(const a of l){
+    const key='/ga-droid-icon/'+encodeURIComponent(a.id);let u='';
+    try{if(C){const r=await C.match(key);if(r)u=URL.createObjectURL(await r.blob())}}catch(e){}
+    if(!u){try{const d=GaAndroid.androidIcon(a.andP,a.andA)||'';if(d){u=d;if(C)C.put(key,await (await fetch(d)).blob()).catch(()=>{})}}catch(e){}}
+    if(u)put(a,u);
+    if(++k%6===0)await new Promise(r=>setTimeout(r,0));
+  }
+  if(changed&&document.querySelector('.ic.fold')){try{render(true)}catch(e){}}
+}
+function droidOpen(id){const a=APPS.find(x=>x.id===id);if(!a)return;try{if(!GaAndroid.openAndroidApp(a.andP,a.andA)){droidSync(true);pages=loadPages();render()}}catch(e){}}
+/* al ponerlo como pantalla de inicio: preguntar dónde van las apps y si quiere las notificaciones de Android */
+function gaAsk(title,text,opts){return new Promise(done=>{const o=document.createElement('div');o.id='gr-dlg';
+  o.innerHTML='<div class="c"><h3></h3><p></p><div class="r" style="flex-direction:column">'+opts.map((x,i)=>'<button data-k="'+i+'"'+(i===0?' style="background:#7aa7ff;color:#0b1020"':'')+'></button>').join('')+'</div></div>';
+  o.querySelector('h3').textContent=title;o.querySelector('p').textContent=text;o.querySelectorAll('button').forEach((b,i)=>b.textContent=opts[i]);
+  o.onclick=e=>{const b=e.target.closest('button');if(!b)return;o.remove();done(+b.dataset.k)};document.body.appendChild(o)})}
+let droidAsking=false;
+async function droidSetup(){
+  if(droidAsking)return;droidAsking=true;
+  try{
+    if(!cfg.droidMode){
+      const k=await gaAsk('Apps de Android','¿Dónde quieres las apps de Android?',['En una carpeta','En la pantalla de inicio']);
+      cfg.droidMode=k===0?'folder':'home';const ids=APPS.filter(a=>isAnd(a.id)).map(a=>a.id);
+      if(cfg.droidMode==='folder'){const inF=inFolders();FOLD().f_android={n:'Android',apps:ids.filter(i=>!inF.has(i))};cfg.pages=(cfg.pages||[]).map(p=>(p||[]).map(x=>isAnd(x)?null:x))}
+      cfg.droidKnown=ids;save();pages=loadPages();render();
+    }
+    if(!cfg.droidNotifAsked&&GaAndroid.hasNotifAccess&&!GaAndroid.hasNotifAccess()){
+      cfg.droidNotifAsked=1;save();
+      const k=await gaAsk('Notificaciones de Android','¿Quieres que las notificaciones de las apps de Android lleguen también a '+(document.title||'este sistema')+'? En la pantalla que se abre, activa '+(document.title||'el sistema')+'.',['Dar acceso','Ahora no']);
+      if(k===0)GaAndroid.openNotifAccess();
+    }
+  }catch(e){}
+  droidAsking=false;
+}
 function gaDroidCheck(){let v=false;try{v=!!(window.GaAndroid&&GaAndroid.isLauncher&&GaAndroid.isLauncher())}catch(e){}
-  if(v!==!!window.__gaDroid){window.__gaDroid=v;try{pages=loadPages();render()}catch(e){}}}
+  const was=!!window.__gaDroid;window.__gaDroid=v;
+  const ch=droidSync(v!==was);
+  if(ch||v!==was){try{pages=loadPages();render()}catch(e){}}
+  if(v&&(!cfg.droidMode||(!cfg.droidNotifAsked&&GaAndroid.hasNotifAccess&&!GaAndroid.hasNotifAccess())))setTimeout(droidSetup,v!==was?600:0);
+  if(v)droidNotifPull();
+}
+/* notificaciones de Android (si el sistema tiene acceso): salen en el centro de notificaciones */
+function droidNotifAdd(n,quiet){
+  if(!n||!n.key)return;for(let i=NT.length-1;i>=0;i--)if(NT[i].k===n.key)NT.splice(i,1);
+  const t=n.app||'Android',m=(n.title||'')+(n.text?(n.title?': ':'')+n.text:'');if(!m)return;
+  let ic='';try{ic=n.icon||''}catch(e){}
+  NT.unshift({t,m,h:new Date(n.time||Date.now()).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),k:n.key,ic});renderNT();
+  if(!quiet){const b=$('#bn');b.innerHTML='<b>'+esc(t)+'</b>'+esc(m);b.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),3200)}
+}
+window.gaAndroidNotif=n=>{try{droidNotifAdd(n)}catch(e){}};
+window.gaAndroidNotifGone=k=>{for(let i=NT.length-1;i>=0;i--)if(NT[i].k===k)NT.splice(i,1);try{renderNT()}catch(e){}};
+function droidNotifPull(){try{if(!GaAndroid.androidNotifs)return;const l=JSON.parse(GaAndroid.androidNotifs()||'[]');for(let i=NT.length-1;i>=0;i--)if(NT[i].k)NT.splice(i,1);l.reverse().forEach(n=>droidNotifAdd(n,true))}catch(e){}}
 gaDroidCheck();setTimeout(gaDroidCheck,1500);setInterval(gaDroidCheck,20000);addEventListener('ga-resume',gaDroidCheck);
 /* bloqueo */
 const L=$('#lock');let ly=null;
@@ -2379,7 +2530,7 @@ addEventListener('pointerup',e=>{if(tpS&&e.clientY-tpS.y>36){if(tpS.x<innerWidth
 addEventListener('pointermove',e=>{if(tpS&&e.clientY-tpS.y>22){const l=tpS.x<innerWidth/2;tpS=null;if(l)ncp(true);else cc(true)}},true);
 /* deslizar hacia arriba sobre el panel lo cierra (no mientras se edita) */
 ['#cc','#ncp'].forEach(q=>{let y0=null;$(q).addEventListener('pointerdown',e=>{if(!e.target.closest('.c-sl')&&!ccEd())y0=e.clientY});$(q).addEventListener('pointerup',e=>{if(y0!=null&&y0-e.clientY>50&&!ccEd()){cc(false);ncp(false)}y0=null})});
-$('#ncclr').onclick=()=>{NT.length=0;renderNT();$('#bn').classList.remove('on')};
+$('#ncclr').onclick=()=>{NT.forEach(n=>{if(n.k)try{GaAndroid.dismissAndroidNotif(n.k)}catch(e){}});NT.length=0;renderNT();$('#bn').classList.remove('on')};
 
 /* pulsar dos veces en un hueco vacío de la pantalla de inicio: bloquea (como el botón del candado) */
 (function(){
@@ -2817,7 +2968,7 @@ gaInvite({
   });
   window.gosSleep=sleep;
   /* al abrir normal: empieza con la pantalla en reposo (negra); dos toques la encienden en el bloqueo */
-  if(document.documentElement.classList.contains('noboot')){try{if(cfg.setupV){blk.style.transition='none';sleep();blk.offsetWidth;blk.style.transition=''}}catch(e){}const b=document.getElementById('boot');if(b)b.classList.add('hide')}
+  if(document.documentElement.classList.contains('noboot')){try{if(cfg.setupV&&!(window.GaAndroid&&GaAndroid.isLauncher&&GaAndroid.isLauncher())){blk.style.transition='none';sleep();blk.offsetWidth;blk.style.transition=''}}catch(e){}const b=document.getElementById('boot');if(b)b.classList.add('hide')}
   /* --- Mantener pulsado: Apagar / Reiniciar --- */
   const PWI='<svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',RSI='<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
   function powerMenu(){

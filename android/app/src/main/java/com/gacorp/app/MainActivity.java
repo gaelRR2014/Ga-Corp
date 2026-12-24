@@ -94,6 +94,10 @@ public class MainActivity extends Activity {
         }
         fullScreen();
 
+        /* más rápido al volver: la web se queda preparada y Android no la cierra tan fácil */
+        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        if (Build.VERSION.SDK_INT >= 23) web.getSettings().setOffscreenPreRaster(true);
+
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
@@ -315,6 +319,16 @@ public class MainActivity extends Activity {
         else moveTaskToBack(true);
     }
 
+    /** llega una notificación de Android: se la pasamos a la web */
+    static void pushAndroidNotif(String json) {
+        MainActivity a = current.get();
+        if (a != null) a.runOnUiThread(() -> a.js("window.gaAndroidNotif&&gaAndroidNotif(" + json + ")"));
+    }
+    static void goneAndroidNotif(String key) {
+        MainActivity a = current.get();
+        if (a != null) a.runOnUiThread(() -> a.js("window.gaAndroidNotifGone&&gaAndroidNotifGone(" + q(key) + ")"));
+    }
+
     /** ¿Este sistema es la pantalla de inicio predeterminada de Android? */
     boolean isDefaultHome() {
         try {
@@ -385,6 +399,22 @@ public class MainActivity extends Activity {
 
         /* ---- pantalla de inicio (launcher): apps de Android, solo si es la predeterminada ---- */
         @JavascriptInterface public boolean isLauncher() { return isDefaultHome(); }
+        /* notificaciones de Android dentro del sistema (hace falta que el usuario dé acceso) */
+        @JavascriptInterface public boolean hasNotifAccess() {
+            try {
+                String l = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+                return l != null && l.contains(getPackageName());
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public void openNotifAccess() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
+                catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception x) {} }
+            });
+        }
+        @JavascriptInterface public String androidNotifs() { return GaNotifListener.active(MainActivity.this); }
+        @JavascriptInterface public boolean openAndroidNotif(String key) { return GaNotifListener.open(key); }
+        @JavascriptInterface public void dismissAndroidNotif(String key) { GaNotifListener.dismiss(key); }
         @JavascriptInterface public void openLauncherSettings() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }

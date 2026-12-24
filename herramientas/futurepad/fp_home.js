@@ -6,11 +6,13 @@ let editing=false,nox=false,pi=0,pages=[],press=null,drag=null,edgeT=0,pt={x:0,y
 const PG=$('#pages'),DK=$('#dock'),ST=$('#strip');
 const DEF_INST=['gbank','chat','georush','gabot','zaplink','llamadas','gamail','gaelix','aimusic','gtransfer','camara','paleocraft','futurerush','zonacero','codeup','worktm','qrgen','writeg','pdfvisual','remotedesktop','noticias'];
 const inst=()=>Array.isArray(cfg.inst)?cfg.inst:DEF_INST;
-const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))&&(!a.droid||window.__gaDroid)).map(a=>a.id);
+const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))&&(!a.droid||(window.__gaDroid&&(a.droid===2?!!cfg.droidMode:!cfg.droidMode)))).map(a=>a.id);
 if(!cfg.dockV){cfg.dockV=1;cfg.dock=['chat','gamail','llamadas','gaelix','georush']}
 /* carpetas: cfg.folders = {f_xxx:{n:'Nombre',apps:[...]}}; su id ocupa una casilla como una app */
 const FOLD=()=>(cfg.folders&&typeof cfg.folders==='object')?cfg.folders:(cfg.folders={});
 const isF=id=>typeof id==='string'&&id.indexOf('f_')===0;
+/* las apps de Android solo existen en el dispositivo donde es la pantalla de inicio: en otro sitio se guardan pero no se ven */
+const keepAnd=i=>typeof i==='string'&&i.indexOf('and:')===0&&!window.__gaDroid;
 function folderApps(id){const f=FOLD()[id];return f&&Array.isArray(f.apps)?f.apps.filter(a=>vis().includes(a)):[]}
 function inFolders(){const s=new Set();Object.keys(FOLD()).forEach(k=>folderApps(k).forEach(a=>s.add(a)));return s}
 const okId=i=>isF(i)?folderApps(i).length>0:vis().includes(i);
@@ -18,7 +20,7 @@ const dockIds=()=>{const IF=inFolders();return (Array.isArray(cfg.dock)?cfg.dock
 /* carpetas con 1 app se deshacen; vacías desaparecen */
 function cleanFolders(){
   const F=FOLD(),swap=(id,to)=>{pages.forEach(p=>{const k=p.indexOf(id);if(k>=0)p[k]=to});if(Array.isArray(cfg.dock))cfg.dock=cfg.dock.map(x=>x===id?to:x).filter(Boolean)};
-  Object.keys(F).forEach(k=>{F[k].apps=(F[k].apps||[]).filter((a,i,l)=>vis().includes(a)&&l.indexOf(a)===i);const n=F[k].apps.length;if(n===0){delete F[k];swap(k,null)}else if(n===1){const a=F[k].apps[0];delete F[k];swap(k,a)}});
+  Object.keys(F).forEach(k=>{F[k].apps=(F[k].apps||[]).filter((a,i,l)=>(vis().includes(a)||keepAnd(a))&&l.indexOf(a)===i);const n=F[k].apps.length;if(n===0){delete F[k];swap(k,null)}else if(n===1&&!keepAnd(F[k].apps[0])){const a=F[k].apps[0];delete F[k];swap(k,a)}});
 }
 const hidden=()=>Array.isArray(cfg.hidden)?cfg.hidden:[];
 const SVI=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -66,10 +68,10 @@ if(!cfg.fpWg){cfg.fpWg=1;cfg.wgs=[{id:'w1',k:'clock',s:'s',pg:0,c:0,r:0},{id:'w2
 const wgs=()=>Array.isArray(cfg.wgs)?cfg.wgs:(cfg.wgs=[]);
 function loadPages(){
   const V=vis(),D=dockIds(),H=hidden(),IF=inFolders();
-  let p=Array.isArray(cfg.pages)&&cfg.pages.length?cfg.pages.map(x=>(Array.isArray(x)?x:[]).map(i=>i&&okId(i)&&!D.includes(i)&&!H.includes(i)&&(isF(i)||!IF.has(i))?i:null)):null;
+  let p=Array.isArray(cfg.pages)&&cfg.pages.length?cfg.pages.map(x=>(Array.isArray(x)?x:[]).map(i=>i&&((okId(i)&&!D.includes(i)&&!H.includes(i)&&(isF(i)||!IF.has(i)))||keepAnd(i)||(isF(i)&&FOLD()[i]))?i:null)):null;
   if(!p){const first=['photos','camarafoto','browser','store','noticias','set','files','clock','notes','calc','cal','weather'];p=[new Array(12).fill(null).concat(first.filter(i=>V.includes(i)&&!D.includes(i)))]}
   const seen=new Set();p=p.map(pg=>pg.map(i=>{if(!i||seen.has(i))return null;seen.add(i);return i}));
-  Object.keys(FOLD()).forEach(f=>{if(okId(f)&&!seen.has(f)&&!D.includes(f)){p[p.length-1].push(f);seen.add(f)}});
+  Object.keys(FOLD()).forEach(f=>{if(!seen.has(f)&&!D.includes(f)){p[p.length-1].push(f);seen.add(f)}});
   V.forEach(i=>{if(!seen.has(i)&&!D.includes(i)&&!H.includes(i)&&!IF.has(i)){p[p.length-1].push(i);seen.add(i)}});
   return p;
 }
@@ -104,7 +106,7 @@ function norm(){
 }
 const RM='<b class="rm" title="Quitar de inicio">'+FI.minus+'</b>';
 function mkHome(id){if(isF(id))return mkFolder(id);const a=APPS.find(x=>x.id===id);if(!a)return null;const d=mk(a);d.insertAdjacentHTML('beforeend',RM);return d}
-function mkFolder(id){const f=FOLD()[id];if(!f)return null;const d=document.createElement('div');d.className='app folder';d.dataset.id=id;
+function mkFolder(id){const f=FOLD()[id];if(!f||!folderApps(id).length)return null;const d=document.createElement('div');d.className='app folder';d.dataset.id=id;
   d.innerHTML='<div class="ic fold">'+folderApps(id).slice(0,9).map(a=>'<img src="'+appImg(a)+'" alt="">').join('')+'</div><span>'+esc(f.n)+'</span>'+RM;
   d.onclick=()=>{if(editing||nox)return;openFolder(id)};d.oncontextmenu=e=>e.preventDefault();return d}
 function renderDock(){
@@ -507,7 +509,7 @@ addEventListener('click',e=>{
 window.__fpReady=1;
 
 /* ===== carpetas: abrir, renombrar, varias páginas y sacar apps ===== */
-function folderName(a,b){const c=CATS.find(([n,l])=>l.includes(a)&&l.includes(b));return c?c[0]:'Carpeta'}
+function folderName(a,b){const an=x=>String(x).indexOf('and:')===0;if(an(a)&&an(b))return 'Android';const c=CATS.find(([n,l])=>l.includes(a)&&l.includes(b));return c?c[0]:'Carpeta'}
 function closeFolder(now){const o=$('#fold');if(!o)return;const inp=o.querySelector('.fn');if(inp&&FOLD()[o.dataset.id]){const v=inp.value.trim()||'Carpeta';if(FOLD()[o.dataset.id].n!==v){FOLD()[o.dataset.id].n=v;setTimeout(()=>render(true),0)}}
   if(now){o.remove();return}o.classList.remove('on');setTimeout(()=>o.remove(),260)}
 function openFolder(id,rename){
