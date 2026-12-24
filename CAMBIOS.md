@@ -11,6 +11,12 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-24 (5) · Cuenta de casa
+- **Ajustes (solo en la APK)**: "Úsanos como launcher predeterminado" (abre los ajustes de pantalla de inicio de Android) y "Permitir acceso a notificaciones" (abre el acceso a notificaciones), con su estado y la versión de la APK. GOS/FP en `B.set` (`#apks`), OpenG en Configuración > Sistema (`apkSetHtml`).
+- OpenG también enseña las notificaciones de Android (`gaAndroidNotif` usa `notifList`).
+- **Aviso de APK nueva (solo en la APK)**: GitHub escribe `descargas/version.json` al construir (`android.yml`); el sistema lo mira al abrir, al volver y cada hora, y si es mayor que `GaAndroid.version()` enseña "Nueva versión de la app" con Descargar / Ahora no.
+- APK 1.18. Subido.
+
 ## 2026-12-24 (4) · Cuenta de casa
 - **Carpetas en Graphical OS** (como las de Futurepad, mismo `cfg.folders`, ahora también se sincroniza): en modo editar, suelta una app en el centro de otra para hacer una carpeta (nombre automático: Android, IGames o Ga Corporation). Tocar la carpeta la abre; el nombre se cambia tocándolo; mantener pulsada una app la saca. Carpetas de 1 app se deshacen. Las carpetas no van al dock.
 - **Apps de Android como apps del sistema** (GOS y FP, APK como pantalla de inicio): ids `and:paquete/actividad` en `APPS` (`droidSync`), iconos guardados en la caché `ga-droid-icons`. Se mueven y se meten en carpetas como cualquier app. En otros dispositivos se guardan pero no se ven (`keepAnd`).

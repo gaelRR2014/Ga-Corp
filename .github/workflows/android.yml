@@ -56,6 +56,8 @@ jobs:
           cp android/app/build/outputs/apk/gos/release/app-gos-release.apk descargas/GraphicalOS.apk
           cp android/app/build/outputs/apk/openg/release/app-openg-release.apk descargas/OpenG.apk
           cp android/app/build/outputs/apk/futurepad/release/app-futurepad-release.apk descargas/Futurepad.apk
+          NOTES=$(sed -n '1p' android/version.txt | sed 's/^[^·]*·[[:space:]]*//' | tr -d '"\\')
+          printf '{"code":%s,"name":"1.%s","notes":"%s"}\n' "${{ github.run_number }}" "${{ github.run_number }}" "$NOTES" > descargas/version.json
           rm -f android/errores/build.log
           git config user.name "Ga Corporation (GitHub)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

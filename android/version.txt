@@ -1,1 +1,1 @@
-1.17 · Apps de Android en carpetas o en inicio, notificaciones de Android en el sistema y más rápido
+1.18 · Opciones de launcher y notificaciones en Ajustes, y aviso de APK nueva
