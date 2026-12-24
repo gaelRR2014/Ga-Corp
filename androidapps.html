@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apps de Android</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0b0d16;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{display:flex;flex-direction:column}
+  header{padding:14px 16px 8px}
+  h1{margin:0 0 10px;font-size:24px}
+  #q{width:100%;padding:11px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:15px inherit;font-family:inherit;outline:none}
+  #q::placeholder{color:rgba(255,255,255,.45)}
+  #g{flex:1;overflow:auto;padding:12px 10px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:14px 6px;align-content:start}
+  .a{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:#fff;font:12.5px inherit;font-family:inherit;padding:4px 2px;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .a:active{background:rgba(255,255,255,.08)}
+  .a i{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.08);display:block;background-size:cover;background-position:center}
+  .a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .msg{margin:40px 24px;text-align:center;line-height:1.5;opacity:.85}
+  .msg b{display:block;font-size:18px;margin-bottom:6px}
+  .msg button{margin-top:14px;padding:11px 18px;border-radius:14px;border:0;background:#7aa7ff;color:#0b1020;font:700 15px inherit;font-family:inherit}
+</style>
+</head>
+<body>
+<header><h1>Apps de Android</h1><input id="q" type="search" placeholder="Buscar app" autocomplete="off"></header>
+<div id="g"></div>
+<script>
+/* Lista las apps instaladas en el móvil y las abre. Solo funciona en la APK puesta como pantalla de inicio. */
+(function(){
+  const g = document.getElementById('g'), q = document.getElementById('q');
+  let A = null; try{ A = window.GaAndroid || (parent && parent.GaAndroid) || null; }catch(e){}
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function msg(t, s, btn){
+    g.style.display = 'block';
+    g.innerHTML = '<div class="msg"><b>' + esc(t) + '</b>' + esc(s) + (btn ? '<br><button id="ls">Elegir pantalla de inicio</button>' : '') + '</div>';
+    const b = document.getElementById('ls'); if(b) b.onclick = () => { try{ A.openLauncherSettings(); }catch(e){} };
+  }
+  if(!A || !A.androidApps){ msg('Solo en la app de Android', 'Instala la APK y ponla como pantalla de inicio para ver aquí las apps del móvil.'); q.style.display = 'none'; return; }
+  let apps = [];
+  function load(){
+    let on = false; try{ on = A.isLauncher(); }catch(e){}
+    if(!on){ msg('Pon el sistema como pantalla de inicio', 'Las apps de Android solo salen si eliges este sistema como pantalla de inicio predeterminada.', true); q.style.display = 'none'; apps = []; return; }
+    q.style.display = '';
+    try{ apps = JSON.parse(A.androidApps() || '[]'); }catch(e){ apps = []; }
+    draw();
+  }
+  const icons = {};
+  function draw(){
+    const t = q.value.trim().toLowerCase();
+    const l = apps.filter(a => !t || a.n.toLowerCase().includes(t));
+    g.style.display = '';
+    if(!l.length){ g.innerHTML = '<div class="msg" style="grid-column:1/-1">No hay apps' + (t ? ' con ese nombre' : '') + '.</div>'; return; }
+    g.innerHTML = l.map(a => '<button class="a" data-p="' + esc(a.p) + '" data-c="' + esc(a.a) + '"><i></i><span>' + esc(a.n) + '</span></button>').join('');
+    /* iconos poco a poco para que no se trabe */
+    const bs = [...g.querySelectorAll('.a')]; let k = 0;
+    (function next(){
+      const end = Math.min(bs.length, k + 8);
+      for(; k < end; k++){
+        const b = bs[k], key = b.dataset.p + '/' + b.dataset.c;
+        if(!(key in icons)){ try{ icons[key] = A.androidIcon(b.dataset.p, b.dataset.c) || ''; }catch(e){ icons[key] = ''; } }
+        if(icons[key]) b.querySelector('i').style.backgroundImage = 'url(' + icons[key] + ')';
+      }
+      if(k < bs.length) setTimeout(next, 16);
+    })();
+  }
+  g.addEventListener('click', e => {
+    const b = e.target.closest('.a'); if(!b) return;
+    try{ if(!A.openAndroidApp(b.dataset.p, b.dataset.c)) load(); }catch(x){}
+  });
+  q.addEventListener('input', draw);
+  addEventListener('visibilitychange', () => { if(!document.hidden) load(); });
+  load();
+})();
+</script>
+</body>
+</html>

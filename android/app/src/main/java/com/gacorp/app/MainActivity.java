@@ -4,7 +4,13 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.Base64;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -186,7 +192,10 @@ public class MainActivity extends Activity {
             return;
         }
         String app = i.getStringExtra(Ga.EXTRA_APP);
-        if (app != null && !app.isEmpty()) js("window.gaNativeOpen&&gaNativeOpen(" + q(app) + ")");
+        if (app != null && !app.isEmpty()) { js("window.gaNativeOpen&&gaNativeOpen(" + q(app) + ")"); return; }
+        /* botón de inicio de Android (cuando este sistema es la pantalla de inicio) */
+        if (Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_HOME))
+            js("try{dispatchEvent(new Event('ga-home'))}catch(e){}");
     }
 
     /** durante la llamada la app se ve aunque el móvil esté bloqueado (como una llamada normal) */
@@ -300,8 +309,19 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        /* como pantalla de inicio no hay nada detrás: Atrás solo cierra lo que esté abierto dentro del sistema */
+        if (isDefaultHome()) { js("try{dispatchEvent(new Event('ga-back'))}catch(e){}"); return; }
         if (web != null && web.canGoBack()) web.goBack();
         else moveTaskToBack(true);
+    }
+
+    /** ¿Este sistema es la pantalla de inicio predeterminada de Android? */
+    boolean isDefaultHome() {
+        try {
+            Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            ResolveInfo r = getPackageManager().resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY);
+            return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
+        } catch (Exception e) { return false; }
     }
 
     @Override
@@ -362,6 +382,58 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> setRequestedOrientation(o));
         }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+
+        /* ---- pantalla de inicio (launcher): apps de Android, solo si es la predeterminada ---- */
+        @JavascriptInterface public boolean isLauncher() { return isDefaultHome(); }
+        @JavascriptInterface public void openLauncherSettings() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
+                catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception x) {} }
+            });
+        }
+        @JavascriptInterface public String androidApps() {
+            if (!isDefaultHome()) return "[]";
+            try {
+                PackageManager pm = getPackageManager();
+                Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                List<ResolveInfo> l = pm.queryIntentActivities(i, 0);
+                List<String[]> out = new ArrayList<>();
+                for (ResolveInfo r : l) {
+                    if (r.activityInfo == null || getPackageName().equals(r.activityInfo.packageName)) continue;
+                    out.add(new String[]{ r.activityInfo.packageName, r.activityInfo.name, String.valueOf(r.loadLabel(pm)) });
+                }
+                out.sort((a, b) -> a[2].compareToIgnoreCase(b[2]));
+                org.json.JSONArray j = new org.json.JSONArray();
+                for (String[] x : out) {
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("p", x[0]); o.put("a", x[1]); o.put("n", x[2]); j.put(o);
+                }
+                return j.toString();
+            } catch (Exception e) { return "[]"; }
+        }
+        @JavascriptInterface public String androidIcon(String pkg, String act) {
+            if (!isDefaultHome()) return "";
+            try {
+                Drawable d = getPackageManager().getActivityIcon(new ComponentName(pkg, act));
+                int s = 112;
+                Bitmap b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
+                d.setBounds(0, 0, s, s); d.draw(c);
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.PNG, 100, o);
+                return "data:image/png;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public boolean openAndroidApp(String pkg, String act) {
+            if (!isDefaultHome()) return false;
+            try {
+                Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setComponent(new ComponentName(pkg, act))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                startActivity(i);
+                return true;
+            } catch (Exception e) { return false; }
+        }
         /** la web pregunta si hay que abrir directamente la llamada que se acaba de contestar */
         @JavascriptInterface public boolean takeCall() { boolean c = pendingCall; pendingCall = false; return c; }
         /** la llamada ha terminado: el móvil vuelve a su bloqueo normal */

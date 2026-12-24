@@ -922,7 +922,7 @@ const APPS=[
  {id:'calc',n:'Calculadora',img:IMG.calc2},
  {id:'notes',n:'Notas',img:IMG.notes2},
  {id:'clock',n:'Reloj',img:IMG.clock2},
- {id:'photos',n:'Galería',img:'galeria-logo.png'},{id:'camarafoto',n:'Cámara',w:1,img:'camarafoto-logo.png'},
+ {id:'photos',n:'Galería',img:'galeria-logo.png'},{id:'camarafoto',n:'Cámara',w:1,img:'camarafoto-logo.png'},{id:'androidapps',n:'Apps de Android',w:1,droid:1,img:'androidapps-logo.png'},
  {id:'cal',n:'Calendario',img:IMG.cal2},
  {id:'weather',n:'Clima',img:IMG.wx},
  {id:'browser',n:'Navegador',img:IMG.br},
@@ -1249,8 +1249,8 @@ function webApp(id,b){
   if(id==='monitor')return monitorGate(b);
   b.innerHTML='<iframe sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-pointer-lock allow-downloads allow-popups allow-popups-to-escape-sandbox" allow="autoplay; microphone; camera; fullscreen; gamepad; clipboard-write; screen-wake-lock" allowfullscreen></iframe>';
   const fr=b.firstChild;
-  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'||id==='noticias'||id==='sekhmet'||id==='deadzone'||id==='gastudio'||id==='camarafoto'){
-    const names=id==='camarafoto'?['camarafoto.html']:id==='gastudio'?['gastudio.html']:id==='deadzone'?['deadzone.html']:id==='sekhmet'?['sekhmet.html']:id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='noticias'?['noticias.html']:id==='camara'?['camara.html']:['gamail.html'];
+  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'||id==='noticias'||id==='sekhmet'||id==='deadzone'||id==='gastudio'||id==='camarafoto'||id==='androidapps'){
+    const names=id==='androidapps'?['androidapps.html']:id==='camarafoto'?['camarafoto.html']:id==='gastudio'?['gastudio.html']:id==='deadzone'?['deadzone.html']:id==='sekhmet'?['sekhmet.html']:id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='noticias'?['noticias.html']:id==='camara'?['camara.html']:['gamail.html'];
     const msg=t=>{fr.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#0b0e14;color:#e8edf5;font:15px system-ui">'+t+'</body>'};
     msg(id==='camarafoto'?'Abriendo la cámara…':id==='gastudio'?'Cargando Ga Studio…':id==='deadzone'?'Cargando Dead Zone…':id==='sekhmet'?'Cargando Tumba de Sekhmet…':id==='zonacero'?'Cargando Zona Cero…':id==='gaelix'?'Cargando Gaelix…':id==='noticias'?'Cargando Noticias…':id==='camara'?'Cargando Cámara…':'Cargando GaMail…');
     (async()=>{/* solo dice 'no se encuentra' si la web responde que no existe; si falla la conexión un momento, lo abre igual */let found=null,miss=0;for(const n of names){let st=0;for(let k=0;k<2&&!st;k++){try{st=(await fetch(n,{method:'HEAD',cache:'no-store'})).status}catch(e){await new Promise(r=>setTimeout(r,600))}}if(st>=200&&st<400){found=n;break}if(st===404)miss++}if(!found&&miss<names.length&&id!=='gamail')found=names[0];
@@ -1443,7 +1443,7 @@ let editing=false,nox=false,pi=0,pages=[],press=null,drag=null,edgeT=0,pt={x:0,y
 const PG=$('#pages'),DK=$('#dock'),ST=$('#strip');
 const DEF_INST=['gbank','chat','georush','gabot','zaplink','llamadas','gamail','gaelix','aimusic','gtransfer','camara','paleocraft','futurerush','zonacero','codeup','worktm','qrgen','writeg','pdfvisual','remotedesktop','noticias'];
 const inst=()=>Array.isArray(cfg.inst)?cfg.inst:DEF_INST;
-const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))).map(a=>a.id);
+const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))&&(!a.droid||window.__gaDroid)).map(a=>a.id);
 if(!cfg.dockV){cfg.dockV=1;cfg.dock=['chat','gamail','llamadas','gaelix','georush']}
 /* carpetas: cfg.folders = {f_xxx:{n:'Nombre',apps:[...]}}; su id ocupa una casilla como una app */
 const FOLD=()=>(cfg.folders&&typeof cfg.folders==='object')?cfg.folders:(cfg.folders={});
@@ -2715,6 +2715,10 @@ async function gaAdmCheck(){
     if(!!cfg.isAdm!==v){cfg.isAdm=v;try{localStorage.fpad=JSON.stringify(cfg)}catch(e){}try{pages=loadPages();render()}catch(e){}}}catch(e){}
 }
 setTimeout(gaAdmCheck,3000);setInterval(gaAdmCheck,15000);
+/* Apps de Android: solo salen si este sistema es la pantalla de inicio predeterminada (APK) */
+function gaDroidCheck(){let v=false;try{v=!!(window.GaAndroid&&GaAndroid.isLauncher&&GaAndroid.isLauncher())}catch(e){}
+  if(v!==!!window.__gaDroid){window.__gaDroid=v;try{pages=loadPages();render()}catch(e){}}}
+gaDroidCheck();setTimeout(gaDroidCheck,1500);setInterval(gaDroidCheck,20000);addEventListener('ga-resume',gaDroidCheck);
 /* bloqueo */
 const L=$('#lock');let ly=null;
 L.addEventListener('pointerdown',e=>{ly=e.clientY;L.style.transition='none'});
@@ -3352,6 +3356,11 @@ gaInvite({
   })}
   function restart(){down('Reiniciando '+OSN()+'...',()=>location.reload())}
   window.gosPowerMenu=powerMenu;
+  /* como pantalla de inicio de Android: Atrás cierra lo abierto; Inicio vuelve al inicio */
+  addEventListener('ga-back',()=>{const m=document.getElementById('gspm');if(m){m.remove();return}
+    if(blk.classList.contains('on'))return;try{cc(false)}catch(e){}try{ncp(false)}catch(e){}try{closeApp()}catch(e){}});
+  addEventListener('ga-home',()=>{const m=document.getElementById('gspm');if(m)m.remove();
+    if(blk.classList.contains('on'))return;try{cc(false)}catch(e){}try{ncp(false)}catch(e){}try{closeApp()}catch(e){}});
   const vis=()=>{let ok=true;try{ok=!!cfg.setupV&&!(document.getElementById('gu-pick')||{}).hidden===false}catch(e){}if(!blk.classList.contains('on'))btn.style.display=ok?'':'none'};vis();setInterval(vis,1500);
 })();
 </script>

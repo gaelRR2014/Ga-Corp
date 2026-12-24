@@ -6,7 +6,7 @@ let editing=false,nox=false,pi=0,pages=[],press=null,drag=null,edgeT=0,pt={x:0,y
 const PG=$('#pages'),DK=$('#dock'),ST=$('#strip');
 const DEF_INST=['gbank','chat','georush','gabot','zaplink','llamadas','gamail','gaelix','aimusic','gtransfer','camara','paleocraft','futurerush','zonacero','codeup','worktm','qrgen','writeg','pdfvisual','remotedesktop','noticias'];
 const inst=()=>Array.isArray(cfg.inst)?cfg.inst:DEF_INST;
-const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))).map(a=>a.id);
+const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))&&(!a.droid||window.__gaDroid)).map(a=>a.id);
 if(!cfg.dockV){cfg.dockV=1;cfg.dock=['chat','gamail','llamadas','gaelix','georush']}
 /* carpetas: cfg.folders = {f_xxx:{n:'Nombre',apps:[...]}}; su id ocupa una casilla como una app */
 const FOLD=()=>(cfg.folders&&typeof cfg.folders==='object')?cfg.folders:(cfg.folders={});

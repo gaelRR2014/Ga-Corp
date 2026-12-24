@@ -11,6 +11,13 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-24 (2) · Cuenta de casa
+- **APK 1.16: launcher.** `AndroidManifest.xml`: filtro HOME para poder elegir GOS, FP u OpenG como pantalla de inicio, y `<queries>` para ver las apps instaladas.
+  - `MainActivity`: `isDefaultHome()`. Si es la pantalla de inicio predeterminada: Atrás manda `ga-back` (cierra lo abierto) y el botón de inicio manda `ga-home`.
+  - Puente nuevo: `GaAndroid.isLauncher()`, `androidApps()`, `androidIcon(p, a)`, `openAndroidApp(p, a)`, `openLauncherSettings()`. Las de apps solo funcionan si es la predeterminada.
+- **App "Apps de Android"** (`androidapps.html`, logo `androidapps-logo.png`) en GOS y FP: solo aparece si el sistema es la pantalla de inicio predeterminada (`window.__gaDroid`, `gaDroidCheck`). Lista, busca y abre las apps del móvil.
+- OpenG puede ser pantalla de inicio, pero todavía no tiene la app "Apps de Android".
+
 ## 2026-12-24 · Cuenta de casa
 - Al abrir normal (GOS y FP), el sistema empieza en reposo: pantalla negra; dos toques la encienden en la pantalla de bloqueo. La primera vez y tras Apagar/Reiniciar sigue saliendo el logo de arranque. Subido.
 
