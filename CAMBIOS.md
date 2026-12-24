@@ -11,6 +11,9 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-24 (6) · Cuenta de casa
+- La pantalla negra al abrir (reposo) ahora solo sale en la web. En la APK (sea o no la pantalla de inicio) se abre directo. Subido.
+
 ## 2026-12-24 (5) · Cuenta de casa
 - **Ajustes (solo en la APK)**: "Úsanos como launcher predeterminado" (abre los ajustes de pantalla de inicio de Android) y "Permitir acceso a notificaciones" (abre el acceso a notificaciones), con su estado y la versión de la APK. GOS/FP en `B.set` (`#apks`), OpenG en Configuración > Sistema (`apkSetHtml`).
 - OpenG también enseña las notificaciones de Android (`gaAndroidNotif` usa `notifList`).

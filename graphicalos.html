@@ -2995,7 +2995,7 @@ gaInvite({
   });
   window.gosSleep=sleep;
   /* al abrir normal: empieza con la pantalla en reposo (negra); dos toques la encienden en el bloqueo */
-  if(document.documentElement.classList.contains('noboot')){try{if(cfg.setupV&&!(window.GaAndroid&&GaAndroid.isLauncher&&GaAndroid.isLauncher())){blk.style.transition='none';sleep();blk.offsetWidth;blk.style.transition=''}}catch(e){}const b=document.getElementById('boot');if(b)b.classList.add('hide')}
+  if(document.documentElement.classList.contains('noboot')){try{if(cfg.setupV&&!window.GaAndroid&&!/GaAndroid/.test(navigator.userAgent)){blk.style.transition='none';sleep();blk.offsetWidth;blk.style.transition=''}}catch(e){}const b=document.getElementById('boot');if(b)b.classList.add('hide')}
   /* --- Mantener pulsado: Apagar / Reiniciar --- */
   const PWI='<svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',RSI='<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
   function powerMenu(){
