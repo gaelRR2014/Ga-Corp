@@ -11,6 +11,9 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-24 · Cuenta de casa
+- Al abrir normal (GOS y FP), el sistema empieza en reposo: pantalla negra; dos toques la encienden en la pantalla de bloqueo. La primera vez y tras Apagar/Reiniciar sigue saliendo el logo de arranque. Subido.
+
 ## 2026-12-23 (tarde, 13) · Cuenta de casa
 - Acceso en mantenimiento: ahora solo Admin_Gael (`mod_owner()`) entra siempre; a GaelRR2014 se le puede quitar con su interruptor (va por `ga_maint_allow`). SQL ya ejecutado. Subido.
 
