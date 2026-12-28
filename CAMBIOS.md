@@ -11,6 +11,13 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-28 · Cuenta de casa
+- **Marea Alta** (juego nuevo, `marea-alta.html`, web corta `/marea`): battle royale 3D original en un solo HTML, con motor propio en WebGL 2, bots, construcción, taquilla y bailes.
+- **Online con Supabase**: tablas `ma_players`, `ma_friends` y `ma_rooms`, y funciones `ma_*`. El SQL ya está aplicado (copia en `herramientas/marea-alta/marea-alta.sql`). La partida va por canales de Realtime `marea:CÓDIGO`.
+- No está metido en OpenG, Graphical OS ni Futurepad.
+- Pendiente: probar el online con dos aparatos de verdad (solo se ha probado con un servidor simulado).
+- Subido.
+
 ## 2026-12-24 (6) · Cuenta de casa
 - La pantalla negra al abrir (reposo) ahora solo sale en la web. En la APK (sea o no la pantalla de inicio) se abre directo. Subido.
 

@@ -30,6 +30,7 @@ Este repositorio es de **Gael**. Aquí trabajan **dos cuentas de Claude**: la de
 | `futurepad.html` | **Futurepad**, el sistema para tablet. Web: `/futurepad` y `/fp`. **Se construye solo, no lo edites a mano** (mira más abajo) |
 | `monitor.html` | Monitor del admin: uso, dinero e interruptor de **mantenimiento** |
 | `gaelix.html`, `gamail.html`, `camara.html`, `noticias.html`, `sekhmet.html`, `deadzone.html`, `CodeUP.html`, `Zona_Cero.html` | Webs y apps sueltas |
+| `marea-alta.html` | **Marea Alta**, juego battle royale con online (`ma_*` en Supabase). Web: `/marea` |
 | `sw.js` | Service worker: notificaciones push y **modo sin conexión** |
 | `vercel.json` | Rutas de la web |
 | `descargas/` | APKs de OpenG y Graphical OS |
