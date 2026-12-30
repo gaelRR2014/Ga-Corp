@@ -6186,6 +6186,25 @@ window.addEventListener('load', ()=>{
   setTimeout(()=>{ document.getElementById('boot').classList.add('hide'); }, 1000);
 });
 
+window.__ogReady = 1;
+})();
+</script>
+<script>/* red de seguridad: si OpenG no ha podido arrancar, en vez de quedarse en negro se ofrece arreglarlo */
+(function(){
+  function fix(){
+    if(window.__ogReady){ const b = document.getElementById('boot'); if(b && !b.classList.contains('hide') && document.readyState === 'complete') setTimeout(() => b.classList.add('hide'), 4000); return; }
+    const b = document.getElementById('boot'); if(b) b.classList.add('hide');
+    if(document.getElementById('og-fail')) return;
+    const o = document.createElement('div'); o.id = 'og-fail';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,6,12,.92);font-family:system-ui,sans-serif';
+    o.innerHTML = '<div style="width:min(360px,92vw);padding:22px 20px;border-radius:24px;background:rgba(40,40,52,.9);border:1px solid rgba(255,255,255,.14);color:#fff;text-align:center"><h3 style="margin:0 0 8px;font-size:19px">No se ha podido iniciar</h3><p style="margin:0 0 18px;font-size:14.5px;line-height:1.45;opacity:.8">Algo guardado en este dispositivo no está bien. Prueba Reintentar. Si sigue igual, pulsa Reparar: se restablece el aspecto de OpenG (fondo, iconos y ventanas) y no se borran tus cuentas ni tus archivos.</p><div style="display:flex;gap:10px"><button data-k="0" style="flex:1;padding:12px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;font:600 15px system-ui">Reintentar</button><button data-k="1" style="flex:1;padding:12px;border-radius:14px;border:0;background:#7aa7ff;color:#0b1020;font:700 15px system-ui">Reparar</button></div></div>';
+    o.onclick = async e => { const x = e.target.closest('button'); if(!x) return;
+      try{ const c = await caches.open('ga-offline-v1'); for(const r of await c.keys()) if(/\/(openg)?$/.test(new URL(r.url).pathname) || /openg/.test(r.url)) await c.delete(r); }catch(err){}
+      if(x.dataset.k === '1'){ try{ localStorage.removeItem('openg_v1'); localStorage.removeItem('openg_sync_dirty'); }catch(err){} }
+      location.reload(); };
+    document.body.appendChild(o);
+  }
+  setTimeout(fix, 7000);
 })();
 </script>
 <script>/* Monitor de Ga Corporation: cuenta conectados y tiempo de uso (monitor.html) */

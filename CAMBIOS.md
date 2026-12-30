@@ -11,6 +11,12 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-30 (2) · Cuenta de casa
+- **Monitor** (`monitor.html`, el de la web y la app Monitor de los sistemas): nueva sección "Acceso en mantenimiento" (solo dueños) con los mismos interruptores que Administrar y la terminal (`admin_maint_allow_list/set`) y "Añadir" usuario Ga.
+- **OpenG: red de seguridad al iniciar**: `window.__ogReady` al final del script principal. Si a los 7 s no ha arrancado, sale "No se ha podido iniciar" con Reintentar (borra la copia guardada de la página) / Reparar (además borra `openg_v1`, el aspecto). Si arrancó pero el logo de inicio sigue, se quita.
+- GOS/FP: "Reintentar" y "Reparar" también borran la copia guardada de la página (por si la copia estaba mal).
+- Subido.
+
 ## 2026-12-30 · Cuenta de casa
 - **Arreglo de la pantalla en negro al iniciar** (GOS y FP). Si había carpetas guardadas o sincronizadas rotas (`null`, sin apps...) o páginas que no eran listas, un error en `inFolders`/`loadPages`/`gaDroidCheck` paraba el arranque antes de `const L` y se quedaba en negro.
   - `FOLD()` limpia las carpetas rotas (GOS y `fp_home.js`).

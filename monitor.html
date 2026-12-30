@@ -181,13 +181,20 @@ body.notown .own{display:none!important}
 
   <h2 class="own">Mantenimiento <span class="sp"></span><span class="pill" id="mtp">Cargando…</span></h2>
   <div class="glass mtc own" id="mtc">
-    <div class="mtrow"><div><b>Pantalla de mantenimiento</b><div class="sub">Los demás ven un aviso y no pueden entrar. Tú sí puedes.</div></div>
+    <div class="mtrow"><div><b>Pantalla de mantenimiento</b><div class="sub">Los demás ven un aviso y no pueden entrar. Solo entra quien tenga acceso (más abajo).</div></div>
       <button class="mtsw" id="mtsw" role="switch" aria-checked="false" aria-label="Encender mantenimiento"><i></i></button></div>
     <label class="mtl">Mensaje para los usuarios</label><input class="mti" id="mtmsg" maxlength="300" placeholder="Estamos mejorando el sistema. Vuelve en un rato.">
     <label class="mtl">Cuándo vuelve (opcional)</label><input class="mti" id="mtun" maxlength="60" placeholder="Por ejemplo: a las 18:00">
     <label class="mtl">Sistemas</label>
     <div class="mtos"><label><input type="checkbox" value="openg" checked> OpenG</label><label><input type="checkbox" value="gos" checked> Graphical OS</label><label><input type="checkbox" value="futurepad" checked> Futurepad</label></div>
     <div class="mtrow" style="margin-top:14px"><span class="sub" id="mtinfo"></span><button class="btn pri" id="mtsave">Guardar</button></div>
+  </div>
+
+  <h2 class="own">Acceso en mantenimiento <span class="sp"></span><span class="pill" id="maP">Cargando…</span></h2>
+  <div class="glass mtc own" id="maC"><div class="sub">Quién puede entrar mientras el mantenimiento está encendido. Verde = puede entrar. Admin_Gael entra siempre.</div>
+    <div id="maL" style="margin-top:10px"></div>
+    <div class="mtrow" style="margin-top:12px;gap:8px"><input class="mti" id="maU" maxlength="40" placeholder="Usuario Ga para añadir" style="flex:1;margin:0"><button class="btn pri" id="maAdd">Añadir</button></div>
+    <div class="sub" id="maI" style="margin-top:6px"></div>
   </div>
 
   <h2>Sistemas y webs <span class="sp"></span><span class="pill" id="selp" style="display:none"></span></h2>
@@ -299,7 +306,7 @@ async function start(){
   await load(true);
   let own=true;try{const st=await rpc('admin_mon_status',{p_token:token});own=!!(st&&st.owner)}catch(e){}
   document.body.classList.toggle('notown',!own);
-  if(own){mtLoad();apLoad();mrLoad()}
+  if(own){mtLoad();apLoad();mrLoad();maLoad()}
   $('#login').style.display='none';$('#app').style.display='block';
   clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible')load()},20000);
   clearInterval(apTimer);apTimer=setInterval(()=>{if(document.visibilityState==='visible'&&token&&!document.body.classList.contains('notown')){apLoad();mrLoad()}},5000);
@@ -344,6 +351,20 @@ async function mrLoad(){
     b.disabled=true;try{await rpc('admin_mon_decide',{p_token:token,p_user:b.dataset.mr,p_ok:b.dataset.ok==='1'})}catch(e){alert(errMsg(e))}mrLoad();
   });
 }
+
+/* ---------- acceso en mantenimiento (interruptores) ---------- */
+function maPaint(l){
+  l=Array.isArray(l)?l:[];const n=l.filter(x=>x.on).length;$('#maP').textContent=n+' con acceso';$('#maP').className='pill'+(n?' on':'');
+  $('#maL').innerHTML=l.length?l.map(x=>'<div class="mtrow" style="border-top:1px solid rgba(255,255,255,.08);padding:10px 0"><div><b>'+esc(x.user)+'</b><div class="sub">'+esc(x.tipo)+(x.fijo?' · siempre puede entrar':'')+'</div></div>'
+    +'<button class="mtsw'+(x.on?' on':'')+'" role="switch" aria-checked="'+(!!x.on)+'" aria-label="'+esc(x.user)+'" data-ma="'+esc(x.user)+'"'+(x.fijo?' disabled style="opacity:.55"':'')+'><i></i></button></div>').join(''):'<div class="sub">No hay nadie.</div>';
+  document.querySelectorAll('[data-ma]').forEach(b=>b.onclick=async()=>{if(b.disabled)return;const on=!b.classList.contains('on');b.disabled=true;b.classList.toggle('on',on);
+    try{maPaint(await rpc('admin_maint_allow_set',{p_token:token,p_user:b.dataset.ma,p_on:on}))}catch(e){$('#maI').textContent=errMsg(e);maLoad()}});
+}
+async function maLoad(){try{maPaint(await rpc('admin_maint_allow_list',{p_token:token}))}catch(e){$('#maP').textContent=/admin_maint_allow/.test(e.message||'')?'Falta el SQL':'Error'}}
+$('#maAdd').onclick=async()=>{const u=$('#maU').value.trim();if(!u)return;const b=$('#maAdd');b.disabled=true;$('#maI').textContent='';
+  try{maPaint(await rpc('admin_maint_allow_set',{p_token:token,p_user:u,p_on:true}));$('#maU').value='';$('#maI').textContent=u+' ya puede entrar durante el mantenimiento.'}
+  catch(e){$('#maI').textContent=/NOT_FOUND/.test(e.message||'')?'No existe esa cuenta Ga.':errMsg(e)}finally{b.disabled=false}};
+$('#maU').onkeydown=e=>{if(e.key==='Enter')$('#maAdd').click()};
 
 /* ---------- mantenimiento ---------- */
 function mtPaint(m){
