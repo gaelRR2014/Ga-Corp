@@ -11,6 +11,13 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-30 (6) · Cuenta de casa
+- **Cambio con un toque**: al pulsar el icono de "Cambio entre sistemas" (o el botón del centro de control, el panel rápido o Ajustes) ya no se abre la app: se cambia directamente con la animación. `window.gaSwitchNow()` en `herramientas/comun/switch_now.js`, copiado junto a `switch_anim.js` en `graphicalos.html` y `openg.html` (marcas `GASWITCH`) con `python3 herramientas/comun/swa_build.py`; luego construir Futurepad.
+  - `openApp('cambio')` llama a `gaSwitchNow()`. OpenG → Futurepad, Futurepad → OpenG. En Graphical OS sale un aviso: solo puede usar Graphical OS.
+  - APK: abre la APK del otro si está instalada; si no, la web. Sigue mandando `fromLauncher` para preguntar por el inicio.
+  - `cambio.html` se queda, pero ya no se abre desde los sistemas.
+- Subido.
+
 ## 2026-12-30 (5) · Cuenta de casa
 - **Cambiar el inicio predeterminado al cambiar de sistema** (`herramientas/comun/home_ask.js`, copiado en `graphicalos.html` y `openg.html` entre las marcas `GAHOME`; Futurepad lo recibe con el build).
   - Si "Cambio entre sistemas" se usa desde el sistema que es el inicio predeterminado, la sesión lleva `fromLauncher`. El sistema nuevo pregunta "¿Quieres que X sea tu inicio?" y, si dice que sí, abre la pantalla de Android para elegirlo (`openLauncherSettings`).

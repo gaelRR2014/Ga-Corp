@@ -1,9 +1,15 @@
-# Copia switch_anim.js dentro de cambio.html, entre las marcas SWA.
-import os, re
+# Copia las animaciones de cambio (switch_anim.js) y el cambio con un toque (switch_now.js)
+# dentro de cambio.html (marcas SWA) y de graphicalos.html y openg.html (marcas GASWITCH).
+# Después hay que construir Futurepad: python3 herramientas/futurepad/fp_build.py
+import os
 R = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(R))
-js = open(os.path.join(R, 'switch_anim.js'), encoding='utf-8').read()
-p = os.path.join(ROOT, 'cambio.html'); h = open(p, encoding='utf-8').read()
-a, b = '<script type="text/plain" id="swa">/*SWA*/', '/*SWA-FIN*/</script>'
-i, j = h.index(a) + len(a), h.index(b)
-h = h[:i] + '\n' + js.replace('</script', '<\\/script') + '\n' + h[j:]
-open(p, 'w', encoding='utf-8').write(h); print('cambio.html: animaciones copiadas')
+rd = lambda n: open(os.path.join(R, n), encoding='utf-8').read().strip()
+anim, now = rd('switch_anim.js'), rd('switch_now.js')
+def put(f, a, b, txt):
+    p = os.path.join(ROOT, f); h = open(p, encoding='utf-8').read()
+    i, j = h.index(a) + len(a), h.index(b)
+    h = h[:i] + '\n' + txt.replace('</script', '<\\/script') + '\n' + h[j:]
+    open(p, 'w', encoding='utf-8').write(h); print(f, 'ok')
+put('cambio.html', '<script type="text/plain" id="swa">/*SWA*/', '/*SWA-FIN*/</script>', anim)
+for f in ('graphicalos.html', 'openg.html'):
+    put(f, '/*GASWITCH*/', '/*GASWITCH-FIN*/', anim + '\n' + now)
