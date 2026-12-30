@@ -85,6 +85,12 @@ self.addEventListener('fetch', e => {
     const key = new URL(PAGE(u.pathname), location.origin).href;
     e.respondWith((async () => {
       const c = await caches.open(CACHE), m = await c.match(key);
+      /* viene de Cambiar de sistema: primero la versión de internet, así no hay que volver a actualizar */
+      if (m && u.searchParams.has('ga-fresh')) {
+        try { const r = await withTimeout(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 8000);
+          if (r.ok && r.type === 'basic') { const buf = await r.clone().arrayBuffer(); const h = { 'Content-Type': r.headers.get('content-type') || 'text/html; charset=utf-8' }; const et = r.headers.get('etag'); if (et) h.ETag = et;
+            await c.put(key, new Response(buf, { headers: h })); await c.delete(key + '?ga-nueva=1'); return r; } } catch (x) {}
+      }
       if (!m) {
         const net = fetch(req).then(r => { if (r.ok && r.type === 'basic') c.put(key, r.clone()); return r; });
         try { return await withTimeout(net, 60000); } catch (x) { return offlinePage(); }

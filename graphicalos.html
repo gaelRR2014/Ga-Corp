@@ -18,7 +18,7 @@ var hideT=0;
 function prog(p){try{if(sessionStorage.getItem('ga_upd_no'))return}catch(e){}var d=box();if(!d)return;clearTimeout(hideT);
 d.querySelector('[data-t]').textContent='Descargando versión nueva... '+p+'%';d.querySelector('[data-b]').innerHTML='';d.querySelector('[data-bar]').style.display='';d.querySelector('[data-bar] i').style.width=p+'%';
 hideT=setTimeout(function(){var x=document.getElementById('ga-upd');if(x&&!x.dataset.ready)x.remove()},15000)}
-function ready(){try{if(sessionStorage.getItem('ga_upd_no'))return}catch(e){}var d=box();if(!d)return;clearTimeout(hideT);d.dataset.ready='1';
+function ready(){if(window.__gaArrived&&Date.now()-window.__gaArrived<30000){var c0=SW.controller;if(c0)c0.postMessage({type:'ga-upd-clear'});setTimeout(function(){location.reload()},150);return}try{if(sessionStorage.getItem('ga_upd_no'))return}catch(e){}var d=box();if(!d)return;clearTimeout(hideT);d.dataset.ready='1';
 d.querySelector('[data-t]').textContent='Hay una versión nueva';d.querySelector('[data-bar] i').style.width='100%';setTimeout(function(){var b=d.querySelector('[data-bar]');if(b)b.style.display='none'},400);
 d.querySelector('[data-b]').innerHTML='<button data-y style="border:0;border-radius:999px;padding:8px 14px;background:#7aa7ff;color:#0b1020;font:700 13.5px system-ui,sans-serif">Actualizar</button><button data-n aria-label="Cerrar" style="border:0;border-radius:50%;width:32px;height:32px;background:rgba(255,255,255,.12);color:#fff;font:600 15px system-ui,sans-serif">\u00d7</button>';
 d.querySelector('[data-y]').onclick=function(){var c=SW.controller;if(c)c.postMessage({type:'ga-upd-clear'});d.remove();setTimeout(function(){location.reload()},150)};
@@ -2370,12 +2370,17 @@ window.gaSwitchNow=function(){try{
   const go=()=>{if(done)return;done=true;
     try{if(A&&A.isGaInstalled&&A.openGaSystem&&A.isGaInstalled(to)&&A.openGaSystem(to,JSON.stringify(s||{})))return}catch(e){}
     try{if(s)localStorage.setItem('ga_switch',JSON.stringify(Object.assign({t:Date.now()},s)))}catch(e){}
-    location.href=SYS[to].url};
+    location.href=SYS[to].url+'?ga-fresh=1'};
   const L=here==='openg'?[1,3]:[5,6];
   const sys=k=>({name:SYS[k].n,img:SYS[k].img,c1:SYS[k].c1,c2:SYS[k].c2});
   try{gaSwitchAnim(L[Math.floor(Math.random()*L.length)],sys(here),sys(to),go,true)}catch(e){go()}
   setTimeout(go,4000);return true;
 }catch(e){return false}};
+/* al llegar de otro sistema: si hay una versión nueva, se pone sola (sin volver a pulsar Actualizar) */
+window.gaArrived=function(){window.__gaArrived=Date.now();try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c){c.postMessage({type:'ga-upd?'});c.postMessage({type:'ga-check'})}}catch(e){}};
+(function(){let w=false;try{w=/[?&]ga-fresh=1/.test(location.search)||!!localStorage.getItem('ga_switch')}catch(e){}
+  if(/[?&]ga-fresh=1/.test(location.search))try{history.replaceState(history.state,'',location.pathname+location.search.replace(/[?&]ga-fresh=1/,'').replace(/^&/,'?')+location.hash)}catch(e){}
+  if(w){window.__gaArrived=Date.now();try{sessionStorage.removeItem('gos_picked');sessionStorage.removeItem('fp_picked')}catch(e){}addEventListener('load',()=>setTimeout(window.gaArrived,800))}})();
 /*GASWITCH-FIN*/
 /*GAHOME*/
 /* Al cambiar de sistema desde el que era el inicio predeterminado: pregunta si el nuevo debe ser el inicio. (copiado en GOS y OpenG, marcas GAHOME) */
@@ -2395,7 +2400,12 @@ window.gaAskHome=function(){try{
 window.gaMarkHome=function(s){try{if(s&&s.fromLauncher){localStorage.setItem('ga_ask_home',String(Date.now()));setTimeout(window.gaAskHome,1800)}}catch(e){}};
 setTimeout(window.gaAskHome,2500);
 /*GAHOME-FIN*/
-window.gaImportSession=s=>{try{gaMarkHome(s);if(!s||!s.uid||cfg.uid===s.uid)return;cfg.uid=s.uid;cfg.user=s.user||s.username||cfg.user;if(!cfg.setupV)cfg.setupV=1;
+/* busca en este aparato el usuario que tiene esa cuenta Ga */
+window.gaFindUser=uid=>{try{const U=window.GOS_USERS;if(!U)return null;const me=U.me().id;for(const u of U.users()){if(u.id===me)continue;let sn={};try{sn=JSON.parse(localStorage.getItem('gos_user_'+u.id)||'{}')}catch(e){}let c={};try{c=JSON.parse(sn.fpad||sn.gos||'{}')}catch(e){}if(c.uid===uid)return u.id}}catch(e){}return null};
+window.gaImportSession=s=>{try{gaMarkHome(s);if(window.gaArrived)gaArrived();if(!s||!s.uid||cfg.uid===s.uid)return;
+  /* este sistema ya tiene sus usuarios: no se pisa nada. Si uno de ellos es esa cuenta, se pasa a él (con su bloqueo y Face ID) */
+  if(cfg.setupV&&cfg.uid){const id=gaFindUser(s.uid);if(id&&window.GOS_USERS)GOS_USERS.switchTo(id);return}
+cfg.uid=s.uid;cfg.user=s.user||s.username||cfg.user;if(!cfg.setupV)cfg.setupV=1;
   if(s.username)localStorage.setItem('gos_ga_user',String(s.username).toLowerCase());if(s.token)localStorage.setItem('ga_svc_token',s.token);
   noSync=true;save();noSync=false;setTimeout(()=>location.reload(),300)}catch(e){}};
 /* en la web: viene de otro sistema en la misma pestaña */

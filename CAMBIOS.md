@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-30 (7) · Cuenta de casa
+- **Al cambiar de sistema ya no hay que volver a actualizar**:
+  - Web: se llega con `?ga-fresh=1` y `sw.js` baja esa página primero de internet (8 s como mucho; si no, la copia). Luego se quita `?ga-fresh=1` de la dirección.
+  - APK (o si el aviso ya estaba): al llegar (`gaArrived()`), si sale "Hay una versión nueva" en los 30 s siguientes, se pone sola sin pulsar Actualizar (`ready()` del aviso en GOS y OpenG).
+- **Futurepad/GOS ya no pisan el usuario al llegar de OpenG**: si el sistema ya está configurado, no se cambia la cuenta. Si uno de los usuarios del aparato tiene esa cuenta Ga, se pasa a él (`gaFindUser` + `GOS_USERS.switchTo`), con su bloqueo y Face ID. Si no, sale "¿Quién eres?" como al abrir normal (se borra `gos_picked` al llegar).
+- OpenG igual: si ya tiene cuenta y perfil, no se pisan.
+- Subido.
+
 ## 2026-12-30 (6) · Cuenta de casa
 - **Cambio con un toque**: al pulsar el icono de "Cambio entre sistemas" (o el botón del centro de control, el panel rápido o Ajustes) ya no se abre la app: se cambia directamente con la animación. `window.gaSwitchNow()` en `herramientas/comun/switch_now.js`, copiado junto a `switch_anim.js` en `graphicalos.html` y `openg.html` (marcas `GASWITCH`) con `python3 herramientas/comun/swa_build.py`; luego construir Futurepad.
   - `openApp('cambio')` llama a `gaSwitchNow()`. OpenG → Futurepad, Futurepad → OpenG. En Graphical OS sale un aviso: solo puede usar Graphical OS.
