@@ -161,7 +161,9 @@
   const here = /futurepad/i.test(title) ? 'futurepad' : /graphical/i.test(title) ? 'gos' : 'openg';
   const apk = !!(A && A.isGaInstalled);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const session = () => { try{ return P.gaExportSession ? P.gaExportSession() : null; }catch(e){ return null; } };
+  const session = () => { try{ const s = P.gaExportSession ? P.gaExportSession() : null;
+    /* si este sistema es el inicio predeterminado, el nuevo preguntará si quiere serlo */
+    if(s && A && A.isLauncher && A.isLauncher()) s.fromLauncher = 1; return s; }catch(e){ return null; } };
   const has = os => { try{ return apk && A.isGaInstalled(os); }catch(e){ return false; } };
 
   /* el sistema (la página de fuera) es el que cambia de dirección */

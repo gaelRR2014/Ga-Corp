@@ -11,6 +11,12 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-30 (5) · Cuenta de casa
+- **Cambiar el inicio predeterminado al cambiar de sistema** (`herramientas/comun/home_ask.js`, copiado en `graphicalos.html` y `openg.html` entre las marcas `GAHOME`; Futurepad lo recibe con el build).
+  - Si "Cambio entre sistemas" se usa desde el sistema que es el inicio predeterminado, la sesión lleva `fromLauncher`. El sistema nuevo pregunta "¿Quieres que X sea tu inicio?" y, si dice que sí, abre la pantalla de Android para elegirlo (`openLauncherSettings`).
+  - Solo en la APK, y solo si el nuevo no es ya el inicio. Necesita la APK 2.00 (abrir una APK desde otra).
+- Subido.
+
 ## 2026-12-30 (4) · Cuenta de casa
 - **Animaciones al cambiar de sistema** (`herramientas/comun/switch_anim.js`, `window.gaSwitchAnim`). Van copiadas dentro de `cambio.html` entre las marcas `SWA`: si cambias `switch_anim.js`, ejecuta `python3 herramientas/comun/swa_build.py`.
   - De OpenG a Futurepad: al azar entre 1 Portal y 3 Partículas (Gael no quiere la 2 Cristal).
