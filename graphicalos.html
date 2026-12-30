@@ -1165,9 +1165,10 @@ const PG=$('#pages'),DK=$('#dock');
 const inst=()=>Array.isArray(cfg.inst)?cfg.inst:['gbank','chat','georush','gabot','zaplink','llamadas','gamail','noticias'];
 const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))&&(!a.droid||(window.__gaDroid&&(a.droid===2?!!cfg.droidMode:!cfg.droidMode)))).map(a=>a.id);
 /* dock propio (4 huecos) y apps quitadas de la pantalla de inicio (siguen en el cajón) */
-if(!cfg.dockV){cfg.dockV=1;cfg.dock=[APPS[2],APPS[1],APPS[3],APPS[0]].map(a=>a.id);if(Array.isArray(cfg.pages))cfg.pages=cfg.pages.map(p=>p.filter(i=>!cfg.dock.includes(i)));try{localStorage.gos=JSON.stringify(cfg)}catch(e){}}
+if(!cfg.dockV){cfg.dockV=1;cfg.dock=[APPS[2],APPS[1],APPS[3],APPS[0]].map(a=>a.id);if(Array.isArray(cfg.pages))cfg.pages=cfg.pages.map(p=>(Array.isArray(p)?p:[]).filter(i=>!cfg.dock.includes(i)));try{localStorage.gos=JSON.stringify(cfg)}catch(e){}}
 /* carpetas: cfg.folders = {f_xxx:{n:'Nombre',apps:[...]}} (igual que en Futurepad); su id ocupa una casilla como una app */
-const FOLD=()=>(cfg.folders&&typeof cfg.folders==='object')?cfg.folders:(cfg.folders={});
+/* carpetas guardadas o sincronizadas pueden venir rotas (null, sin apps...): se limpian para que no se quede la pantalla en negro */
+const FOLD=()=>{let F=cfg.folders;if(!F||typeof F!=='object'||Array.isArray(F))F=cfg.folders={};for(const k of Object.keys(F)){const f=F[k];if(!f||typeof f!=='object'||!Array.isArray(f.apps)||!f.apps.length){delete F[k];continue}f.apps=f.apps.filter(a=>typeof a==='string');if(typeof f.n!=='string')f.n='Carpeta'}return F};
 const isF=id=>typeof id==='string'&&id.indexOf('f_')===0;
 /* las apps de Android solo existen en el móvil donde es la pantalla de inicio: en otro sitio se guardan pero no se ven */
 const keepAnd=i=>typeof i==='string'&&i.indexOf('and:')===0&&!window.__gaDroid;
@@ -2288,7 +2289,8 @@ async function droidSetup(){
   }catch(e){}
   droidAsking=false;
 }
-function gaDroidCheck(){let v=false;try{v=!!(window.GaAndroid&&GaAndroid.isLauncher&&GaAndroid.isLauncher())}catch(e){}
+function gaDroidCheck(){try{gaDroidCheck2()}catch(e){console.warn('droid',e)}}
+function gaDroidCheck2(){let v=false;try{v=!!(window.GaAndroid&&GaAndroid.isLauncher&&GaAndroid.isLauncher())}catch(e){}
   const was=!!window.__gaDroid;window.__gaDroid=v;
   const ch=droidSync(v!==was);
   if(ch||v!==was){try{pages=loadPages();render()}catch(e){}}
@@ -2306,7 +2308,7 @@ function droidNotifAdd(n,quiet){
 window.gaAndroidNotif=n=>{try{droidNotifAdd(n)}catch(e){}};
 window.gaAndroidNotifGone=k=>{for(let i=NT.length-1;i>=0;i--)if(NT[i].k===k)NT.splice(i,1);try{renderNT()}catch(e){}};
 function droidNotifPull(){try{if(!GaAndroid.androidNotifs)return;const l=JSON.parse(GaAndroid.androidNotifs()||'[]');for(let i=NT.length-1;i>=0;i--)if(NT[i].k)NT.splice(i,1);l.reverse().forEach(n=>droidNotifAdd(n,true))}catch(e){}}
-gaDroidCheck();setTimeout(gaDroidCheck,1500);setInterval(gaDroidCheck,20000);addEventListener('ga-resume',gaDroidCheck);
+setTimeout(gaDroidCheck,0);setTimeout(gaDroidCheck,1500);setInterval(gaDroidCheck,20000);addEventListener('ga-resume',gaDroidCheck);
 /* bloqueo */
 const L=$('#lock');let ly=null;
 L.addEventListener('pointerdown',e=>{ly=e.clientY;L.style.transition='none'});
@@ -2578,8 +2580,9 @@ window.__fpReady=1;paintToggles();paintBattery();try{paintCC()}catch(e){}
 let hy=null;
 $('#hb').addEventListener('pointerdown',e=>hy=e.clientY);
 addEventListener('pointerup',e=>{if(hy!==null){if(hy-e.clientY>30||Math.abs(hy-e.clientY)<6)closeApp();hy=null}});
-pages=loadPages();render(true);
-apply();
+/* si algo guardado está roto, no se queda en negro: se arregla la pantalla de inicio */
+try{pages=loadPages();render(true)}catch(e){console.warn('inicio',e);try{cfg.folders={};cfg.pages=null;pages=loadPages();render(true)}catch(x){}}
+apply();window.__gosReady=1;
 pullSync();
 /* ===== Bienvenida: iniciar sesión o crear cuenta Ga Corporation (igual que OpenG, en vertical) ===== */
 const GW=(function(){
@@ -2994,8 +2997,13 @@ gaInvite({
     t0=n;hint.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>hint.classList.remove('on'),1600);
   });
   window.gosSleep=sleep;
+  /* red de seguridad: si el sistema no ha podido arrancar, en vez de quedarse en negro se ofrece arreglarlo */
+  setTimeout(()=>{if(window.__gosReady)return;blk.classList.remove('on');const b=document.getElementById('boot');if(b)b.classList.add('hide');
+    const o=document.createElement('div');o.id='gr-dlg';o.innerHTML='<div class="c"><h3>No se ha podido iniciar</h3><p>Algo guardado en este dispositivo no está bien. Pulsa Reparar: se ordena la pantalla de inicio y no se borra nada más.</p><div class="r"><button data-k="0">Reintentar</button><button data-k="1" style="background:#7aa7ff;color:#0b1020">Reparar</button></div></div>';
+    o.onclick=e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.k==='1'){try{const c=JSON.parse(localStorage.gos||'{}');delete c.folders;delete c.pages;delete c.dock;localStorage.gos=JSON.stringify(c)}catch(err){}}location.reload()};
+    document.body.appendChild(o)},6000);
   /* al abrir normal: empieza con la pantalla en reposo (negra); dos toques la encienden en el bloqueo */
-  if(document.documentElement.classList.contains('noboot')){try{if(cfg.setupV&&!window.GaAndroid&&!/GaAndroid/.test(navigator.userAgent)){blk.style.transition='none';sleep();blk.offsetWidth;blk.style.transition=''}}catch(e){}const b=document.getElementById('boot');if(b)b.classList.add('hide')}
+  if(document.documentElement.classList.contains('noboot')){try{if(cfg.setupV&&!window.GaAndroid&&!/GaAndroid/.test(navigator.userAgent)&&window.__gosReady){blk.style.transition='none';sleep();blk.offsetWidth;blk.style.transition='';hint.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>hint.classList.remove('on'),4000)}}catch(e){}const b=document.getElementById('boot');if(b)b.classList.add('hide')}
   /* --- Mantener pulsado: Apagar / Reiniciar --- */
   const PWI='<svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',RSI='<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
   function powerMenu(){

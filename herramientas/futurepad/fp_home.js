@@ -9,7 +9,8 @@ const inst=()=>Array.isArray(cfg.inst)?cfg.inst:DEF_INST;
 const vis=()=>APPS.filter(a=>(!a.dl||inst().includes(a.id))&&(!a.adm||(cfg.isAdm&&cfg.uid))&&(!a.droid||(window.__gaDroid&&(a.droid===2?!!cfg.droidMode:!cfg.droidMode)))).map(a=>a.id);
 if(!cfg.dockV){cfg.dockV=1;cfg.dock=['chat','gamail','llamadas','gaelix','georush']}
 /* carpetas: cfg.folders = {f_xxx:{n:'Nombre',apps:[...]}}; su id ocupa una casilla como una app */
-const FOLD=()=>(cfg.folders&&typeof cfg.folders==='object')?cfg.folders:(cfg.folders={});
+/* carpetas guardadas o sincronizadas pueden venir rotas (null, sin apps...): se limpian para que no se quede la pantalla en negro */
+const FOLD=()=>{let F=cfg.folders;if(!F||typeof F!=='object'||Array.isArray(F))F=cfg.folders={};for(const k of Object.keys(F)){const f=F[k];if(!f||typeof f!=='object'||!Array.isArray(f.apps)||!f.apps.length){delete F[k];continue}f.apps=f.apps.filter(a=>typeof a==='string');if(typeof f.n!=='string')f.n='Carpeta'}return F};
 const isF=id=>typeof id==='string'&&id.indexOf('f_')===0;
 /* las apps de Android solo existen en el dispositivo donde es la pantalla de inicio: en otro sitio se guardan pero no se ven */
 const keepAnd=i=>typeof i==='string'&&i.indexOf('and:')===0&&!window.__gaDroid;

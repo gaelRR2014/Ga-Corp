@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-30 · Cuenta de casa
+- **Arreglo de la pantalla en negro al iniciar** (GOS y FP). Si había carpetas guardadas o sincronizadas rotas (`null`, sin apps...) o páginas que no eran listas, un error en `inFolders`/`loadPages`/`gaDroidCheck` paraba el arranque antes de `const L` y se quedaba en negro.
+  - `FOLD()` limpia las carpetas rotas (GOS y `fp_home.js`).
+  - `gaDroidCheck` va en `try` y ya no se llama antes de tiempo; el primer `loadPages/render` va en `try` y, si falla, se rehace sin carpetas.
+  - `window.__gosReady` marca que el sistema ha arrancado. Si a los 6 s no ha arrancado, sale "No se ha podido iniciar" con Reintentar / Reparar (Reparar borra solo carpetas, páginas y dock).
+  - En la web, la pantalla negra del principio enseña "Toca dos veces para encender" durante 4 s.
+- Subido.
+
 ## 2026-12-28 · Cuenta de casa
 - **Marea Alta** (juego nuevo, `marea-alta.html`, web corta `/marea`): battle royale 3D original en un solo HTML, con motor propio en WebGL 2, bots, construcción, taquilla y bailes.
 - **Online con Supabase**: tablas `ma_players`, `ma_friends` y `ma_rooms`, y funciones `ma_*`. El SQL ya está aplicado (copia en `herramientas/marea-alta/marea-alta.sql`). La partida va por canales de Realtime `marea:CÓDIGO`.
