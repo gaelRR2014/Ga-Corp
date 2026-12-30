@@ -36,11 +36,12 @@ const CCT={
  weather:{n:'Clima',h:()=>'<button class="ccb glass" data-id="weather" data-act="app:weather" title="Clima">'+CFI.cloud+'</button>'},
  llamadas:{n:'Llamadas',h:()=>'<button class="ccb glass" data-id="llamadas" data-act="app:llamadas" title="Llamadas">'+CFI.phone+'</button>'},
  browser:{n:'Navegador',h:()=>'<button class="ccb glass" data-id="browser" data-act="app:browser" title="Navegador">'+CFI.globe+'</button>'},
- gabot:{n:'GaBot',h:()=>'<button class="ccb glass" data-id="gabot" data-act="app:gabot" title="GaBot">'+CFI.bot+'</button>'}
+ gabot:{n:'GaBot',h:()=>'<button class="ccb glass" data-id="gabot" data-act="app:gabot" title="GaBot">'+CFI.bot+'</button>'},
+ swos:{n:'Cambiar de sistema',h:()=>'<button class="ccb glass" data-id="swos" data-act="app:cambio" title="Cambiar de sistema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px"><rect x="3" y="4" width="10" height="8" rx="2"/><rect x="11" y="12" width="10" height="8" rx="2"/><path d="M17 4h2a2 2 0 0 1 2 2v2M7 20H5a2 2 0 0 1-2-2v-2"/></svg></button>'}
 };
-const CC_DEF=['conn','mus','rot','dark','slb','slv','dnd','torch','timer','calc','cam','notes','silent','bat','lk','set'];
+const CC_DEF=['conn','mus','rot','dark','slb','slv','dnd','torch','timer','calc','cam','notes','silent','bat','lk','swos','set'];
 const CC_FIX=['set'];   // Ajustes siempre está (para poder volver a editar)
-function ccOrder(){let o=Array.isArray(cfg.ccOrder)?cfg.ccOrder.filter((k,i,l)=>CCT[k]&&l.indexOf(k)===i):CC_DEF.slice();CC_FIX.forEach(k=>{if(!o.includes(k))o.push(k)});return o}
+function ccOrder(){if(Array.isArray(cfg.ccOrder)&&!cfg.ccSwAdd){cfg.ccSwAdd=1;if(!cfg.ccOrder.includes('swos'))cfg.ccOrder.push('swos')}let o=Array.isArray(cfg.ccOrder)?cfg.ccOrder.filter((k,i,l)=>CCT[k]&&l.indexOf(k)===i):CC_DEF.slice();CC_FIX.forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 const ccEd=()=>$('#cc').classList.contains('ed');
 function buildCC(){
   const c=$('#cc');

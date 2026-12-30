@@ -120,6 +120,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String u) {
                 super.onPageFinished(v, u);
+                deliverSession();
                 String js = updJs();
                 if (js != null) v.evaluateJavascript(js, null);
             }
@@ -159,6 +160,7 @@ public class MainActivity extends Activity {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
         });
 
+        pendingSession = getIntent().getStringExtra("ga_session");
         String app = getIntent().getStringExtra(Ga.EXTRA_APP);
         if (getIntent().getBooleanExtra("ga_call", false)) startCallMode();
         String url = BuildConfig.START_URL + (app != null && !app.isEmpty() ? "?app=" + Uri.encode(app) : "");
@@ -195,6 +197,9 @@ public class MainActivity extends Activity {
             js("window.gaNativeCall&&gaNativeCall()");
             return;
         }
+        /* viene de otro sistema de Ga Corporation (botón Cambiar de sistema): seguir con la misma cuenta Ga */
+        String ses = i.getStringExtra("ga_session");
+        if (ses != null) { pendingSession = ses; deliverSession(); }
         String app = i.getStringExtra(Ga.EXTRA_APP);
         if (app != null && !app.isEmpty()) { js("window.gaNativeOpen&&gaNativeOpen(" + q(app) + ")"); return; }
         /* botón de inicio de Android (cuando este sistema es la pantalla de inicio) */
@@ -329,6 +334,23 @@ public class MainActivity extends Activity {
         if (a != null) a.runOnUiThread(() -> a.js("window.gaAndroidNotifGone&&gaAndroidNotifGone(" + q(key) + ")"));
     }
 
+    /* ---- cambiar entre los sistemas de Ga Corporation (APK a APK) ---- */
+    private String pendingSession;
+    static String pkgOf(String os) {
+        if ("openg".equals(os)) return "com.gacorp.openg";
+        if ("futurepad".equals(os) || "fp".equals(os)) return "com.gacorp.futurepad";
+        if ("gos".equals(os)) return "com.gacorp.graphicalos";
+        return null;
+    }
+    /** pasa a la web la cuenta Ga que llega de otro sistema (espera a que la web esté lista) */
+    void deliverSession() {
+        final String s = pendingSession;
+        if (s == null || web == null) return;
+        pendingSession = null;
+        try { new org.json.JSONObject(s); } catch (Exception e) { return; }
+        js("(function t(n){if(window.gaImportSession)gaImportSession(" + s + ");else if(n<40)setTimeout(function(){t(n+1)},300)})(0)");
+    }
+
     /** ¿Este sistema es la pantalla de inicio predeterminada de Android? */
     boolean isDefaultHome() {
         try {
@@ -399,6 +421,25 @@ public class MainActivity extends Activity {
 
         /* ---- pantalla de inicio (launcher): apps de Android, solo si es la predeterminada ---- */
         @JavascriptInterface public boolean isLauncher() { return isDefaultHome(); }
+        /* cambiar a otro sistema: ¿tiene su APK? y abrirla pasándole la cuenta Ga */
+        @JavascriptInterface public boolean isGaInstalled(String os) {
+            String p = pkgOf(os);
+            if (p == null) return false;
+            if (p.equals(getPackageName())) return true;
+            try { getPackageManager().getPackageInfo(p, 0); return true; } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public boolean openGaSystem(String os, String session) {
+            String p = pkgOf(os);
+            if (p == null || p.equals(getPackageName())) return false;
+            try {
+                Intent i = getPackageManager().getLaunchIntentForPackage(p);
+                if (i == null) return false;
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                if (session != null && !session.isEmpty()) i.putExtra("ga_session", session);
+                startActivity(i);
+                return true;
+            } catch (Exception e) { return false; }
+        }
         /* notificaciones de Android dentro del sistema (hace falta que el usuario dé acceso) */
         @JavascriptInterface public boolean hasNotifAccess() {
             try {

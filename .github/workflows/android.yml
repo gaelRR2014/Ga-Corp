@@ -41,11 +41,12 @@ jobs:
             openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in ga.keystore -out ga.keystore.enc -pass env:KEYSTORE_PASS
             echo "NEWKEY=1" >> "$GITHUB_ENV"
           fi
+      - name: Versión (la primera palabra de android/version.txt, por ejemplo 2.00)
+        run: echo "GA_VERSION_NAME=$(sed -n '1p' android/version.txt | awk '{print $1}')" >> "$GITHUB_ENV"
       - name: Construir
         env:
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           GA_VERSION_CODE: ${{ github.run_number }}
-          GA_VERSION_NAME: 1.${{ github.run_number }}
         run: |
           cd android
           set -o pipefail
@@ -57,14 +58,14 @@ jobs:
           cp android/app/build/outputs/apk/openg/release/app-openg-release.apk descargas/OpenG.apk
           cp android/app/build/outputs/apk/futurepad/release/app-futurepad-release.apk descargas/Futurepad.apk
           NOTES=$(sed -n '1p' android/version.txt | sed 's/^[^·]*·[[:space:]]*//' | tr -d '"\\')
-          printf '{"code":%s,"name":"1.%s","notes":"%s"}\n' "${{ github.run_number }}" "${{ github.run_number }}" "$NOTES" > descargas/version.json
+          printf '{"code":%s,"name":"%s","notes":"%s"}\n' "${{ github.run_number }}" "$GA_VERSION_NAME" "$NOTES" > descargas/version.json
           rm -f android/errores/build.log
           git config user.name "Ga Corporation (GitHub)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A descargas
           git rm -q --cached --ignore-unmatch android/errores/build.log
           if [ "${NEWKEY:-}" = "1" ]; then git add -f android/ga.keystore.enc; fi
-          git commit -m "APKs de Android v1.${{ github.run_number }} (construidas por GitHub)" || exit 0
+          git commit -m "APKs de Android v${GA_VERSION_NAME} (construidas por GitHub)" || exit 0
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
       - name: Guardar el error
         if: failure()

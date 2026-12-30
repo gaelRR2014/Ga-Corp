@@ -1,1 +1,1 @@
-1.18 · Opciones de launcher y notificaciones en Ajustes, y aviso de APK nueva
+2.00 · Versión 2.00: cambiar de sistema de APK a APK con la misma cuenta Ga

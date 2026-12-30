@@ -11,6 +11,17 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-30 (3) · Cuenta de casa
+- **App "Cambio entre sistemas"** (`cambio.html`, logo `cambio-logo.png`, en la Ga Store de los tres). Reglas: desde OpenG → OpenG y Futurepad; desde Futurepad → OpenG y Futurepad; desde Graphical OS → solo Graphical OS. En la APK: "Abrir" abre la APK del otro sistema si está instalada; si no, "Instalar APK" o "Abrir web". En la web: abre la web del otro en la misma pestaña.
+  - La app pide al sistema que cambie de dirección con `postMessage({type:'ga-goto'})` (el iframe está en sandbox).
+- **Seguir con la misma cuenta Ga**: `window.gaExportSession()` / `gaImportSession()` en GOS/FP y OpenG. En la web va por `localStorage.ga_switch` (dura 2 min); de APK a APK va en el extra `ga_session` del intent. OpenG sigue pidiendo la contraseña en su pantalla de bloqueo.
+- Botón "Cambiar de sistema": centro de control de Futurepad (`swos` en `fp_cc.js`, se añade solo una vez a los que ya tenían orden), panel rápido de OpenG (`qp-swos`) y Ajustes (Futurepad y OpenG > Sistema). En Graphical OS no, porque solo puede usar Graphical OS.
+- **APK 1.19**: `isGaInstalled(os)`, `openGaSystem(os, sesión)`, `<queries>` con los tres paquetes, y entrega de la sesión al abrir (`deliverSession`).
+- Las actualizaciones ya saltan directamente a la última (web y APK); no hacía falta cambiar nada.
+- **Versión 2.00** en los tres sistemas y en la APK. La versión de la APK es ahora la primera palabra de `android/version.txt` (el workflow la lee); las siguientes: 2.01, 2.02...
+- **Animación de actualización** (`herramientas/comun/update_splash.js`, copiado en `graphicalos.html` y `openg.html`): sale una vez tras actualizar (`gos_seen_ver` / `fp_seen_ver` / `openg_seen_ver` distinto de `2.00`), 5 s, con logo, nombre y versión. A usuarios nuevos no. Esa vez no empieza en reposo.
+- Subido.
+
 ## 2026-12-30 (2) · Cuenta de casa
 - **Monitor** (`monitor.html`, el de la web y la app Monitor de los sistemas): nueva sección "Acceso en mantenimiento" (solo dueños) con los mismos interruptores que Administrar y la terminal (`admin_maint_allow_list/set`) y "Añadir" usuario Ga.
 - **OpenG: red de seguridad al iniciar**: `window.__ogReady` al final del script principal. Si a los 7 s no ha arrancado, sale "No se ha podido iniciar" con Reintentar (borra la copia guardada de la página) / Reparar (además borra `openg_v1`, el aspecto). Si arrancó pero el logo de inicio sigue, se quita.

@@ -979,7 +979,7 @@ const APPS=[
  {id:'zonacero',n:'Zona Cero',w:1,dl:1,img:IMG.zc},
  {id:'gaelix',n:'Gaelix',w:1,dl:1,img:'gaelix-logo.png'},
  {id:'noticias',n:'Noticias',w:1,dl:1,img:'noticias-logo.png'},
- {id:'sekhmet',n:'Tumba de Sekhmet',w:1,dl:1,img:'sekhmet-logo.png'},  {id:'deadzone',n:'Dead Zone',w:1,dl:1,img:'deadzone-logo.png'},  {id:'gastudio',n:'Ga Studio',w:1,dl:1,img:'gastudio-logo.png'},
+ {id:'sekhmet',n:'Tumba de Sekhmet',w:1,dl:1,img:'sekhmet-logo.png'},  {id:'deadzone',n:'Dead Zone',w:1,dl:1,img:'deadzone-logo.png'},  {id:'gastudio',n:'Ga Studio',w:1,dl:1,img:'gastudio-logo.png'},{id:'cambio',n:'Cambio entre sistemas',w:1,dl:1,img:'cambio-logo.png'},
  {id:'camara',n:'Cámara de seguridad',w:1,dl:1,img:'camara-logo.png'},{id:'monitor',n:'Monitor',w:1,dl:1,img:'monitor-icon-192.png'},
  {id:'aimusic',n:'AI Music',w:1,dl:1,img:IMG.am},
  {id:'administrar',n:'Administrar',w:1,adm:1,img:'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%235b6f95%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2346628f%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233d5a73%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpath%20d%3D%22M50%2018l27%2010v19c0%2017-11%2029-27%2035-16-6-27-18-27-35V28z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M38%2049l9%209%2016-18%22%20fill%3D%22none%22%20stroke%3D%22%2346628f%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E'},
@@ -1051,7 +1051,8 @@ function bgMenu(src){
 }
 const B={
  set(b){
-  b.innerHTML='<div class="sec glass"><div class="row"><span>Modo</span><div class="seg"><button data-t="dark">Oscuro</button><button data-t="light">Claro</button></div></div><div class="row"><span>Color</span><div id="sw"></div></div><div class="row"><span>Fondo de inicio</span><div id="wp"></div></div><div class="row"><span>Fondo de bloqueo</span><div id="lp"></div></div><div class="row"><span>Código PIN<small id="pn"></small></span><button id="pb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Face ID<small id="fn"></small></span><button id="fb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Refracción líquida<small>Experimental, solo Chrome</small></span><button class="tg" id="rf"></button></div></div>'+(window.GaAndroid&&GaAndroid.isLauncher?'<div class="sec glass" id="apks"></div>':'')+'<button class="btn" id="rs" style="background:rgba(255,69,58,.85);color:#fff">Restablecer dispositivo</button>';
+  b.innerHTML='<div class="sec glass"><div class="row"><span>Modo</span><div class="seg"><button data-t="dark">Oscuro</button><button data-t="light">Claro</button></div></div><div class="row"><span>Color</span><div id="sw"></div></div><div class="row"><span>Fondo de inicio</span><div id="wp"></div></div><div class="row"><span>Fondo de bloqueo</span><div id="lp"></div></div><div class="row"><span>Código PIN<small id="pn"></small></span><button id="pb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Face ID<small id="fn"></small></span><button id="fb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Refracción líquida<small>Experimental, solo Chrome</small></span><button class="tg" id="rf"></button></div></div>'+(/futurepad/i.test(document.title)?'<div class="sec glass"><div class="row"><span>Cambiar de sistema<small>Pasa a OpenG con tu misma cuenta Ga</small></span><button id="swos" style="padding:8px 14px;border-radius:12px;background:var(--acc,#7aa7ff);color:#fff">Abrir</button></div></div>':'')+(window.GaAndroid&&GaAndroid.isLauncher?'<div class="sec glass" id="apks"></div>':'')+'<button class="btn" id="rs" style="background:rgba(255,69,58,.85);color:#fff">Restablecer dispositivo</button>';
+  {const sw=b.querySelector('#swos');if(sw)sw.onclick=()=>{try{closeApp()}catch(e){}setTimeout(()=>openApp('cambio',document.getElementById('os')),350)}}
   /* solo en la APK: ponerlo como pantalla de inicio y dar acceso a las notificaciones de Android */
   const apks=b.querySelector('#apks');
   if(apks){const OSN=document.title||'el sistema';
@@ -1121,7 +1122,7 @@ const B={
   b.querySelector('#s2').onclick=()=>{ms=0;if(sw)t0=Date.now();paint()};
  },
  about(b){
-  b.innerHTML='<div class="sec glass" style="padding:22px;line-height:1.6"><b style="font-size:20px">Futurepad</b><br>Versión 1.11<br><span style="color:var(--sub)">Un sistema operativo móvil con cristal líquido, hecho en un solo archivo.</span></div>';
+  b.innerHTML='<div class="sec glass" style="padding:22px;line-height:1.6"><b style="font-size:20px">Futurepad</b><br>Versión 2.00<br><span style="color:var(--sub)">Un sistema operativo móvil con cristal líquido, hecho en un solo archivo.</span></div>';
  }
 };
 /* Ga Store */
@@ -1154,7 +1155,7 @@ const STORE=[
  {id:'gaelix',t:'app',g:'Social',d:'La red social de Ga Corporation: fotos, vídeos, amigos, mensajes y directos. 15,00 € de G Bank, un solo pago.'},
  {id:'noticias',t:'app',g:'Noticias',d:'Las novedades de OpenG, Futurepad y Futurepad, escritas por Ga Corporation. Te avisa cuando hay una nueva.'},
  {id:'deadzone',t:'game',g:'Supervivencia',dev:'IGames',d:'Supervivencia zombi en 3D en una ciudad en ruinas. Juega online gratis con tus amigos usando códigos de mundo.'},
- {id:'gastudio',t:'app',g:'Creatividad',d:'Editor de vídeo e imagen: recorta, ajusta, filtros, texto, dibujo, clips, velocidad y música. Tus proyectos se guardan en tu cuenta Ga.'},
+ {id:'cambio',t:'app',g:'Utilidades',d:'Pasa de un sistema de Ga Corporation a otro con tu misma cuenta Ga. Instala o abre sus apps y sus webs.'},{id:'gastudio',t:'app',g:'Creatividad',d:'Editor de vídeo e imagen: recorta, ajusta, filtros, texto, dibujo, clips, velocidad y música. Tus proyectos se guardan en tu cuenta Ga.'},
  {id:'sekhmet',t:'game',g:'Plataformas',d:'Plataformas y acertijos en una pirámide egipcia: rescata a Maribel, vence al faraón y crea tus propios mundos.'},
  {id:'zonacero',t:'game',g:'Shooter',d:'Shooter táctico en 3D: 10 biomas, 1000 misiones, 100 armas y 150 bases.'},
  {id:'worktm',t:'app',g:'Trabajo',d:'Elige un oficio y haz misiones diarias para ganar dinero de G Bank (hasta 2 € cada una).'},
@@ -1297,8 +1298,8 @@ function webApp(id,b){
   if(id==='monitor')return monitorGate(b);
   b.innerHTML='<iframe sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-pointer-lock allow-downloads allow-popups allow-popups-to-escape-sandbox" allow="autoplay; microphone; camera; fullscreen; gamepad; clipboard-write; screen-wake-lock" allowfullscreen></iframe>';
   const fr=b.firstChild;
-  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'||id==='noticias'||id==='sekhmet'||id==='deadzone'||id==='gastudio'||id==='camarafoto'||id==='androidapps'){
-    const names=id==='androidapps'?['androidapps.html']:id==='camarafoto'?['camarafoto.html']:id==='gastudio'?['gastudio.html']:id==='deadzone'?['deadzone.html']:id==='sekhmet'?['sekhmet.html']:id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='noticias'?['noticias.html']:id==='camara'?['camara.html']:['gamail.html'];
+  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'||id==='noticias'||id==='sekhmet'||id==='deadzone'||id==='gastudio'||id==='camarafoto'||id==='androidapps'||id==='cambio'){
+    const names=id==='cambio'?['cambio.html']:id==='androidapps'?['androidapps.html']:id==='camarafoto'?['camarafoto.html']:id==='gastudio'?['gastudio.html']:id==='deadzone'?['deadzone.html']:id==='sekhmet'?['sekhmet.html']:id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='noticias'?['noticias.html']:id==='camara'?['camara.html']:['gamail.html'];
     const msg=t=>{fr.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#0b0e14;color:#e8edf5;font:15px system-ui">'+t+'</body>'};
     msg(id==='camarafoto'?'Abriendo la cámara…':id==='gastudio'?'Cargando Ga Studio…':id==='deadzone'?'Cargando Dead Zone…':id==='sekhmet'?'Cargando Tumba de Sekhmet…':id==='zonacero'?'Cargando Zona Cero…':id==='gaelix'?'Cargando Gaelix…':id==='noticias'?'Cargando Noticias…':id==='camara'?'Cargando Cámara…':'Cargando GaMail…');
     (async()=>{/* solo dice 'no se encuentra' si la web responde que no existe; si falla la conexión un momento, lo abre igual */let found=null,miss=0;for(const n of names){let st=0;for(let k=0;k<2&&!st;k++){try{st=(await fetch(n,{method:'HEAD',cache:'no-store'})).status}catch(e){await new Promise(r=>setTimeout(r,600))}}if(st>=200&&st<400){found=n;break}if(st===404)miss++}if(!found&&miss<names.length&&id!=='gamail')found=names[0];
@@ -2528,7 +2529,7 @@ B.set=function(b){
   const a=document.createElement('div');a.className='sec glass';a.style.padding='16px';
   a.innerHTML='<div class="sth">Cuenta Ga Corporation</div><div id="acb"></div>';b.prepend(a);B.acct(a.querySelector('#acb'));
   const ab=document.createElement('div');ab.className='sec glass';ab.style.cssText='padding:18px;line-height:1.6';
-  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:64px;height:64px;border-radius:50%;filter:drop-shadow(0 0 12px rgba(90,170,255,.4))"><div><b>Futurepad</b><br><span style="color:var(--sub);font-size:14px">Versión 1.3 · Ga Corporation</span></div></div>';
+  ab.innerHTML='<div class="sth">Acerca de</div><div style="display:flex;align-items:center;gap:14px"><img src="'+IMG.logo+'" style="width:64px;height:64px;border-radius:50%;filter:drop-shadow(0 0 12px rgba(90,170,255,.4))"><div><b>Futurepad</b><br><span style="color:var(--sub);font-size:14px">Versión 2.00 · Ga Corporation</span></div></div>';
   const sy=document.createElement('div');sy.className='sec glass';sy.style.cssText='padding:18px;line-height:1.5';
   sy.innerHTML='<div class="sth">Sistema</div><div style="color:var(--sub);font-size:14px;margin-bottom:12px">Instala Futurepad como aplicación en tu tablet Android, con avisos y tonos propios aunque esté cerrada. Lo de dentro se actualiza solo.</div><a href="/descargas/Futurepad.apk" download="Futurepad.apk" style="display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--acc,#7aa7ff);color:#fff;font-weight:600;text-decoration:none">Descargar APK</a>';
   b.appendChild(sy);
@@ -2767,6 +2768,16 @@ async function gaAdmCheck(){
     if(!!cfg.isAdm!==v){cfg.isAdm=v;try{localStorage.fpad=JSON.stringify(cfg)}catch(e){}try{pages=loadPages();render()}catch(e){}}}catch(e){}
 }
 setTimeout(gaAdmCheck,3000);setInterval(gaAdmCheck,15000);
+/* ===== Cambio entre sistemas: pasar la cuenta Ga de un sistema a otro ===== */
+/* la app Cambio entre sistemas pide cambiar de dirección (a otro sistema o a una APK) */
+addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||!d||d.type!=='ga-goto'||typeof d.url!=='string'||!/^\/[a-z0-9\/._-]*$/i.test(d.url))return;location.href=d.url});
+
+window.gaExportSession=()=>{if(!cfg.uid)return null;let t='',u='';try{t=localStorage.getItem('ga_svc_token')||'';u=localStorage.getItem('fp_ga_user')||''}catch(e){}return {uid:cfg.uid,user:cfg.user||'',username:u,token:t}};
+window.gaImportSession=s=>{try{if(!s||!s.uid||cfg.uid===s.uid)return;cfg.uid=s.uid;cfg.user=s.user||s.username||cfg.user;if(!cfg.setupV)cfg.setupV=1;
+  if(s.username)localStorage.setItem('fp_ga_user',String(s.username).toLowerCase());if(s.token)localStorage.setItem('ga_svc_token',s.token);
+  noSync=true;save();noSync=false;setTimeout(()=>location.reload(),300)}catch(e){}};
+/* en la web: viene de otro sistema en la misma pestaña */
+try{const w=JSON.parse(localStorage.getItem('ga_switch')||'null');if(w){localStorage.removeItem('ga_switch');if(Date.now()-(w.t||0)<120000)setTimeout(()=>gaImportSession(w),400)}}catch(e){}
 /* ===== Apps de Android: solo si este sistema es la pantalla de inicio predeterminada (APK) =====
    cada app de Android es una app más del sistema (id 'and:paquete/actividad'): se puede mover, meter en carpetas... */
 const isAnd=i=>typeof i==='string'&&i.indexOf('and:')===0;
@@ -2894,11 +2905,12 @@ const CCT={
  weather:{n:'Clima',h:()=>'<button class="ccb glass" data-id="weather" data-act="app:weather" title="Clima">'+CFI.cloud+'</button>'},
  llamadas:{n:'Llamadas',h:()=>'<button class="ccb glass" data-id="llamadas" data-act="app:llamadas" title="Llamadas">'+CFI.phone+'</button>'},
  browser:{n:'Navegador',h:()=>'<button class="ccb glass" data-id="browser" data-act="app:browser" title="Navegador">'+CFI.globe+'</button>'},
- gabot:{n:'GaBot',h:()=>'<button class="ccb glass" data-id="gabot" data-act="app:gabot" title="GaBot">'+CFI.bot+'</button>'}
+ gabot:{n:'GaBot',h:()=>'<button class="ccb glass" data-id="gabot" data-act="app:gabot" title="GaBot">'+CFI.bot+'</button>'},
+ swos:{n:'Cambiar de sistema',h:()=>'<button class="ccb glass" data-id="swos" data-act="app:cambio" title="Cambiar de sistema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px"><rect x="3" y="4" width="10" height="8" rx="2"/><rect x="11" y="12" width="10" height="8" rx="2"/><path d="M17 4h2a2 2 0 0 1 2 2v2M7 20H5a2 2 0 0 1-2-2v-2"/></svg></button>'}
 };
-const CC_DEF=['conn','mus','rot','dark','slb','slv','dnd','torch','timer','calc','cam','notes','silent','bat','lk','set'];
+const CC_DEF=['conn','mus','rot','dark','slb','slv','dnd','torch','timer','calc','cam','notes','silent','bat','lk','swos','set'];
 const CC_FIX=['set'];   // Ajustes siempre está (para poder volver a editar)
-function ccOrder(){let o=Array.isArray(cfg.ccOrder)?cfg.ccOrder.filter((k,i,l)=>CCT[k]&&l.indexOf(k)===i):CC_DEF.slice();CC_FIX.forEach(k=>{if(!o.includes(k))o.push(k)});return o}
+function ccOrder(){if(Array.isArray(cfg.ccOrder)&&!cfg.ccSwAdd){cfg.ccSwAdd=1;if(!cfg.ccOrder.includes('swos'))cfg.ccOrder.push('swos')}let o=Array.isArray(cfg.ccOrder)?cfg.ccOrder.filter((k,i,l)=>CCT[k]&&l.indexOf(k)===i):CC_DEF.slice();CC_FIX.forEach(k=>{if(!o.includes(k))o.push(k)});return o}
 const ccEd=()=>$('#cc').classList.contains('ed');
 function buildCC(){
   const c=$('#cc');
@@ -3362,6 +3374,68 @@ gaInvite({
   create:()=>GW.open('reg',{fromSet:true})
 });
 </script>
+<script>
+/* Ga Corporation: pantalla de "sistema actualizado" (máx. 5 s) con el nombre del sistema y la versión.
+   Se copia dentro de graphicalos.html (y de ahí a futurepad.html) y de openg.html.
+   window.gaUpdateSplash({name, ver, img, c1, c2}) la enseña; sale sola o tocando. */
+(function(){
+  if(window.gaUpdateSplash) return;
+  const CSS = `
+#ga-ups{position:fixed;inset:0;z-index:2147483300;overflow:hidden;background:#04050b;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;animation:gu-out .6s 4.4s ease-in forwards;cursor:pointer}
+#ga-ups *{box-sizing:border-box}
+#ga-ups .bg{position:absolute;inset:-20%;background:radial-gradient(circle at 50% 46%,var(--c1) 0%,transparent 38%),radial-gradient(circle at 30% 70%,var(--c2) 0%,transparent 42%),radial-gradient(circle at 75% 25%,var(--c2) 0%,transparent 35%);opacity:0;filter:blur(40px);animation:gu-bg 4.4s ease-out forwards}
+#ga-ups .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(circle at 50% 50%,#000 0%,transparent 65%);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0%,transparent 65%);opacity:0;transform:perspective(600px) rotateX(55deg) translateY(30%) scale(1.6);animation:gu-grid 4.4s ease-out forwards}
+#ga-ups .ring{position:absolute;left:50%;top:44%;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;border:2px solid var(--c1);opacity:0;animation:gu-ring 1.8s .5s ease-out forwards}
+#ga-ups .ring.r2{animation-delay:.9s;border-color:var(--c2)}
+#ga-ups .ring.r3{animation-delay:1.3s}
+#ga-ups .ray{position:absolute;left:50%;top:44%;width:2px;height:46vmax;margin-left:-1px;transform-origin:50% 0;background:linear-gradient(var(--c1),transparent 70%);opacity:0;animation:gu-ray 2.6s ease-out forwards}
+#ga-ups .dot{position:absolute;left:50%;top:44%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--c1);opacity:0;animation:gu-dot 2.4s ease-out forwards}
+#ga-ups .box{position:relative;display:flex;flex-direction:column;align-items:center;transform:translateY(-3vh)}
+#ga-ups .logo{width:min(30vmin,150px);height:min(30vmin,150px);border-radius:24%;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 20px 60px rgba(0,0,0,.5),0 0 80px var(--c1);opacity:0;transform:scale(.4) rotate(-12deg);filter:blur(12px);animation:gu-logo 1.1s .35s cubic-bezier(.2,1.4,.4,1) forwards;object-fit:cover}
+#ga-ups .shine{position:absolute;top:0;left:50%;width:min(30vmin,150px);height:min(30vmin,150px);margin-left:calc(min(30vmin,150px) / -2);border-radius:24%;overflow:hidden;pointer-events:none}
+#ga-ups .shine::after{content:"";position:absolute;top:-50%;left:-120%;width:60%;height:200%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);transform:rotate(20deg);animation:gu-shine 1s 1.3s ease-in-out forwards}
+#ga-ups .name{margin-top:26px;font-size:min(11vw,64px);font-weight:800;letter-spacing:.02em;display:flex;white-space:pre}
+#ga-ups .name span{display:inline-block;opacity:0;transform:translateY(40px) scale(.8);filter:blur(8px);animation:gu-let .7s cubic-bezier(.2,1.3,.4,1) forwards}
+#ga-ups .ver{margin-top:6px;font-size:min(17vw,104px);font-weight:900;line-height:1;background:linear-gradient(100deg,#fff 0%,var(--c1) 40%,#fff 50%,var(--c2) 60%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transform:scale(1.8);filter:blur(14px);animation:gu-ver .8s 2s cubic-bezier(.2,1.2,.4,1) forwards,gu-sweep 2s 2.4s linear forwards}
+#ga-ups .tag{margin-top:14px;font-size:min(4.2vw,17px);letter-spacing:.32em;text-transform:uppercase;opacity:0;animation:gu-tag .7s 2.7s ease-out forwards}
+#ga-ups .bar{margin-top:20px;width:min(54vw,260px);height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;animation:gu-tag .4s 2.8s ease-out forwards}
+#ga-ups .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c1),var(--c2));animation:gu-fill 1.3s 2.9s ease-in-out forwards}
+@keyframes gu-bg{0%{opacity:0;transform:scale(.6)}30%{opacity:.9}100%{opacity:.75;transform:scale(1.05)}}
+@keyframes gu-grid{0%{opacity:0}40%{opacity:1}100%{opacity:.7;transform:perspective(600px) rotateX(55deg) translateY(20%) scale(1.6)}}
+@keyframes gu-ring{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(5)}}
+@keyframes gu-ray{0%{opacity:0;height:0}30%{opacity:.7}100%{opacity:0;height:46vmax}}
+@keyframes gu-dot{0%{opacity:0;transform:rotate(var(--a)) translateY(0)}20%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(var(--d))}}
+@keyframes gu-logo{to{opacity:1;transform:scale(1) rotate(0);filter:blur(0)}}
+@keyframes gu-shine{to{left:160%}}
+@keyframes gu-let{to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes gu-ver{to{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes gu-sweep{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes gu-tag{to{opacity:.85}}
+@keyframes gu-fill{to{width:100%}}
+@keyframes gu-out{to{opacity:0;transform:scale(1.08);visibility:hidden}}
+`;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  window.gaUpdateSplash = function(o){
+    o = o || {};
+    if(document.getElementById('ga-ups') || !document.body) return;
+    if(!document.getElementById('ga-ups-css')){ const st = document.createElement('style'); st.id = 'ga-ups-css'; st.textContent = CSS; document.head.appendChild(st); }
+    const d = document.createElement('div'); d.id = 'ga-ups';
+    d.style.setProperty('--c1', o.c1 || '#7aa7ff'); d.style.setProperty('--c2', o.c2 || '#b07aff');
+    let fx = '<div class="bg"></div><div class="grid"></div><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>';
+    for(let i = 0; i < 16; i++) fx += '<div class="ray" style="transform:rotate(' + (i * 22.5) + 'deg);animation-delay:' + (0.4 + (i % 4) * 0.08) + 's"></div>';
+    for(let i = 0; i < 26; i++) fx += '<div class="dot" style="--a:' + (i * 137.5 % 360) + 'deg;--d:' + (22 + (i * 7 % 20)) + 'vmin;animation-delay:' + (0.6 + (i % 6) * 0.07) + 's"></div>';
+    const name = String(o.name || 'Ga Corporation');
+    const letters = [...name].map((ch, i) => '<span style="animation-delay:' + (1.15 + i * 0.06).toFixed(2) + 's">' + esc(ch) + '</span>').join('');
+    d.innerHTML = fx + '<div class="box">' + (o.img ? '<img class="logo" src="' + esc(o.img) + '" alt=""><div class="shine"></div>' : '') +
+      '<div class="name">' + letters + '</div><div class="ver">' + esc(o.ver || '') + '</div><div class="tag">' + esc(o.tag || 'Sistema actualizado') + '</div><div class="bar"><i></i></div></div>';
+    const end = () => { if(d.parentNode) d.remove(); };
+    d.addEventListener('click', end);
+    d.addEventListener('animationend', e => { if(e.animationName === 'gu-out') end(); });
+    setTimeout(end, 5200);
+    document.body.appendChild(d);
+  };
+})();
+</script>
 <!-- ===== Restablecer dispositivo y botón lateral de reposo ===== -->
 <style>
 #gr-dlg{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:grIn .18s ease}
@@ -3459,8 +3533,13 @@ gaInvite({
     const o=document.createElement('div');o.id='gr-dlg';o.innerHTML='<div class="c"><h3>No se ha podido iniciar</h3><p>Algo guardado en este dispositivo no está bien. Pulsa Reparar: se ordena la pantalla de inicio y no se borra nada más.</p><div class="r"><button data-k="0">Reintentar</button><button data-k="1" style="background:#7aa7ff;color:#0b1020">Reparar</button></div></div>';
     o.onclick=async e=>{const x=e.target.closest('button');if(!x)return;try{const c=await caches.open('ga-offline-v1');for(const r of await c.keys()){const p=new URL(r.url).pathname;if(/^\/(gos|graphicalos|fp|futurepad)/.test(p))await c.delete(r)}}catch(err){}if(x.dataset.k==='1'){try{const c=JSON.parse(localStorage.fpad||'{}');delete c.folders;delete c.pages;delete c.dock;localStorage.fpad=JSON.stringify(c)}catch(err){}}location.reload()};
     document.body.appendChild(o)},6000);
+  /* después de actualizar: animación con el nombre y la versión (una sola vez) */
+  const GA_VER='2.00';let upSplash=false;
+  try{const sv=localStorage.getItem('fp_seen_ver');if(sv!==GA_VER){localStorage.setItem('fp_seen_ver',GA_VER);
+    if(cfg.setupV&&window.__gosReady&&window.gaUpdateSplash){upSplash=true;const fp=/futurepad/i.test(document.title);
+      setTimeout(()=>gaUpdateSplash({name:fp?'Futurepad':'Futurepad',ver:GA_VER,img:fp?'fp-icon-192.png':'gos-icon-192.png',c1:fp?'#2fd6b0':'#ff8a3d',c2:fp?'#4f8bff':'#ff4f9a'}),50)}}}catch(e){}
   /* al abrir normal: empieza con la pantalla en reposo (negra); dos toques la encienden en el bloqueo */
-  if(document.documentElement.classList.contains('noboot')){try{if(cfg.setupV&&!window.GaAndroid&&!/GaAndroid/.test(navigator.userAgent)&&window.__gosReady){blk.style.transition='none';sleep();blk.offsetWidth;blk.style.transition='';hint.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>hint.classList.remove('on'),4000)}}catch(e){}const b=document.getElementById('boot');if(b)b.classList.add('hide')}
+  if(document.documentElement.classList.contains('noboot')){try{if(cfg.setupV&&!upSplash&&!window.GaAndroid&&!/GaAndroid/.test(navigator.userAgent)&&window.__gosReady){blk.style.transition='none';sleep();blk.offsetWidth;blk.style.transition='';hint.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>hint.classList.remove('on'),4000)}}catch(e){}const b=document.getElementById('boot');if(b)b.classList.add('hide')}
   /* --- Mantener pulsado: Apagar / Reiniciar --- */
   const PWI='<svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',RSI='<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
   function powerMenu(){
