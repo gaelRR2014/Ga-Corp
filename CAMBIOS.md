@@ -11,6 +11,13 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-30 (4) · Cuenta de casa
+- **Animaciones al cambiar de sistema** (`herramientas/comun/switch_anim.js`, `window.gaSwitchAnim`). Van copiadas dentro de `cambio.html` entre las marcas `SWA`: si cambias `switch_anim.js`, ejecuta `python3 herramientas/comun/swa_build.py`.
+  - De OpenG a Futurepad: al azar entre 1 Portal y 3 Partículas (Gael no quiere la 2 Cristal).
+  - De Futurepad a OpenG: al azar entre 5 Túnel y 6 Barrido de luz (no quiere la 4 Baldosas).
+  - Se dibuja en la página del sistema (no en la app), dura unos 2,6 s y luego abre la web o la APK del otro. En la web y en la APK.
+- Subido. La construcción de la APK 2.00 (run 52841118961) sigue en cola en GitHub.
+
 ## 2026-12-30 (3) · Cuenta de casa
 - **App "Cambio entre sistemas"** (`cambio.html`, logo `cambio-logo.png`, en la Ga Store de los tres). Reglas: desde OpenG → OpenG y Futurepad; desde Futurepad → OpenG y Futurepad; desde Graphical OS → solo Graphical OS. En la APK: "Abrir" abre la APK del otro sistema si está instalada; si no, "Instalar APK" o "Abrir web". En la web: abre la web del otro en la misma pestaña.
   - La app pide al sistema que cambie de dirección con `postMessage({type:'ga-goto'})` (el iframe está en sandbox).
