@@ -11,6 +11,13 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-31 · Cuenta de casa
+- **El fallo de verdad de "Futurepad desde OpenG sin usuarios ni Face ID"**: Gael usa las APK. Con la APK vieja (sin `openGaSystem`) el cambio abría la web de Futurepad *dentro* de la app de OpenG, y esa app no tiene los datos de Futurepad (cada APK guarda los suyos).
+  - Ahora, dentro de una APK, solo se cambia abriendo la APK del otro sistema. Si la APK es vieja: aviso "Hace falta la APK 2.00". Si el otro no está instalado: aviso con "Descargar APK". En la web sigue igual.
+  - `gaSwitchMsg()` en `switch_now.js` (copiado con `swa_build.py`).
+- La construcción de la APK 2.00 estaba atascada en cola: cancelada y lanzada otra vez a mano (run 52858172723).
+- Subido.
+
 ## 2026-12-30 (7) · Cuenta de casa
 - **Al cambiar de sistema ya no hay que volver a actualizar**:
   - Web: se llega con `?ga-fresh=1` y `sw.js` baja esa página primero de internet (8 s como mucho; si no, la copia). Luego se quita `?ga-fresh=1` de la dirección.
