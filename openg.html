@@ -1970,6 +1970,8 @@ window.gaAskHome=function(){try{
 }catch(e){}};
 window.gaMarkHome=function(s){try{if(s&&s.fromLauncher){localStorage.setItem('ga_ask_home',String(Date.now()));setTimeout(window.gaAskHome,1800)}}catch(e){}};
 setTimeout(window.gaAskHome,2500);
+/* al apagar el sistema en la APK, si es el inicio predeterminado: se va al inicio que traía el aparato */
+window.gaLeaveLauncher=function(){try{const A=window.GaAndroid;if(A&&A.isLauncher&&A.openStockLauncher&&A.isLauncher())setTimeout(()=>{try{A.openStockLauncher()}catch(e){}},700)}catch(e){}};
 /*GAHOME-FIN*/
 window.gaImportSession = async s => { try{
   gaMarkHome(s); if(window.gaArrived) gaArrived();
@@ -3392,6 +3394,7 @@ powerMenu.addEventListener('click',(e)=>{
     setTimeout(()=>{
       boot.classList.add('hide');
       document.getElementById('shutdown-screen').classList.remove('hidden');
+      try{ gaLeaveLauncher(); }catch(e){}
     }, 1200);
   }
 });
@@ -3538,7 +3541,7 @@ document.getElementById('lock-power').addEventListener('click', () => {
   const boot = document.getElementById('boot');
   boot.querySelector('.boot-text').textContent = 'Apagando OpenG…';
   boot.classList.remove('hide');
-  setTimeout(() => { boot.classList.add('hide'); document.getElementById('shutdown-screen').classList.remove('hidden'); }, 1200);
+  setTimeout(() => { boot.classList.add('hide'); document.getElementById('shutdown-screen').classList.remove('hidden'); try{ gaLeaveLauncher(); }catch(e){} }, 1200);
 });
 document.addEventListener('keydown', (e)=>{ if(!lockScreen.classList.contains('hidden') && e.key === 'Enter') tryUnlock(); });
 /* ================= WIFI: barritas según la conexión real ================= */

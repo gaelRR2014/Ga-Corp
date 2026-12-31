@@ -456,6 +456,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String androidNotifs() { return GaNotifListener.active(MainActivity.this); }
         @JavascriptInterface public boolean openAndroidNotif(String key) { return GaNotifListener.open(key); }
         @JavascriptInterface public void dismissAndroidNotif(String key) { GaNotifListener.dismiss(key); }
+        /* al apagar el sistema: abre el inicio que traía el aparato (el que no es de Ga Corporation) */
+        @JavascriptInterface public boolean openStockLauncher() {
+            try {
+                PackageManager pm = getPackageManager();
+                Intent h = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+                List<ResolveInfo> l = pm.queryIntentActivities(h, 0);
+                ResolveInfo best = null;
+                for (ResolveInfo r : l) {
+                    if (r.activityInfo == null) continue;
+                    String p = r.activityInfo.packageName;
+                    if (p == null || p.startsWith("com.gacorp.") || p.equals("com.android.settings") || p.contains("fallbackhome") || r.activityInfo.name.toLowerCase().contains("fallback")) continue;
+                    boolean sys = (r.activityInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+                    if (best == null || (sys && (best.activityInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0)) best = r;
+                }
+                if (best == null) return false;
+                final Intent go = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .setComponent(new ComponentName(best.activityInfo.packageName, best.activityInfo.name))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                runOnUiThread(() -> { try { startActivity(go); } catch (Exception e) {} });
+                return true;
+            } catch (Exception e) { return false; }
+        }
         @JavascriptInterface public void openLauncherSettings() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }

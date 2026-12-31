@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-31 (3) · Cuenta de casa
+- **Apagar = salir al inicio del aparato** (APK 2.01). Si el sistema es el inicio predeterminado y se apaga (GOS/FP: mantener el botón lateral > Apagar; OpenG: menú Apagar y botón de apagar del bloqueo), después de la pantalla de apagado se abre el inicio que traía el aparato.
+  - Puente nuevo `GaAndroid.openStockLauncher()` (busca las apps de inicio que no son `com.gacorp.*`, mejor la del sistema). Manifest: `<queries>` con MAIN/HOME.
+  - Web: `gaLeaveLauncher()` en `home_ask.js` (marcas `GAHOME`). Sin la APK 2.01 no hace nada.
+  - Android no deja cambiar el inicio predeterminado desde una app: si pulsas el botón de inicio, vuelve al sistema (apagado; se enciende tocando).
+  - `android/version.txt` = 2.01.
+- Subido.
+
 ## 2026-12-31 (2) · Cuenta de casa
 - **Gaelix: vídeos y fotos no se veían**. Las publicaciones se guardan en el proyecto de Supabase **"Gaelix"** (`rxeuuhjslafgpqfxmpee`, cubo `media`) y estaba **pausado** (plan gratis, por no usarse). Restaurado: ya se ven.
   - Para que no vuelva a pasar: tarea `gaelix-despierto` en pg_cron del proyecto "Gael OS" (cada 8 h hace una consulta al proyecto Gaelix con la clave pública).

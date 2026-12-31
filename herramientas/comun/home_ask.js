@@ -14,3 +14,5 @@ window.gaAskHome=function(){try{
 }catch(e){}};
 window.gaMarkHome=function(s){try{if(s&&s.fromLauncher){localStorage.setItem('ga_ask_home',String(Date.now()));setTimeout(window.gaAskHome,1800)}}catch(e){}};
 setTimeout(window.gaAskHome,2500);
+/* al apagar el sistema en la APK, si es el inicio predeterminado: se va al inicio que traía el aparato */
+window.gaLeaveLauncher=function(){try{const A=window.GaAndroid;if(A&&A.isLauncher&&A.openStockLauncher&&A.isLauncher())setTimeout(()=>{try{A.openStockLauncher()}catch(e){}},700)}catch(e){}};

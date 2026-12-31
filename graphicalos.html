@@ -2446,6 +2446,8 @@ window.gaAskHome=function(){try{
 }catch(e){}};
 window.gaMarkHome=function(s){try{if(s&&s.fromLauncher){localStorage.setItem('ga_ask_home',String(Date.now()));setTimeout(window.gaAskHome,1800)}}catch(e){}};
 setTimeout(window.gaAskHome,2500);
+/* al apagar el sistema en la APK, si es el inicio predeterminado: se va al inicio que traía el aparato */
+window.gaLeaveLauncher=function(){try{const A=window.GaAndroid;if(A&&A.isLauncher&&A.openStockLauncher&&A.isLauncher())setTimeout(()=>{try{A.openStockLauncher()}catch(e){}},700)}catch(e){}};
 /*GAHOME-FIN*/
 /* busca en este aparato el usuario que tiene esa cuenta Ga */
 window.gaFindUser=uid=>{try{const U=window.GOS_USERS;if(!U)return null;const me=U.me().id;for(const u of U.users()){if(u.id===me)continue;let sn={};try{sn=JSON.parse(localStorage.getItem('gos_user_'+u.id)||'{}')}catch(e){}let c={};try{c=JSON.parse(sn.fpad||sn.gos||'{}')}catch(e){}if(c.uid===uid)return u.id}}catch(e){}return null};
@@ -3314,7 +3316,7 @@ gaInvite({
     const o=document.getElementById('gsoff');o.innerHTML=logo()+'<div class="sp"></div><div class="tx">'+txt+'</div>';o.classList.add('on');btn.style.visibility='hidden';
     setTimeout(then,1600);
   }
-  function powerOff(){down('Apagando '+OSN()+'...',()=>{const o=document.getElementById('gsoff');
+  function powerOff(){down('Apagando '+OSN()+'...',()=>{const o=document.getElementById('gsoff');try{gaLeaveLauncher()}catch(e){}
     o.innerHTML='<button class="pw" title="Encender">'+PWI+'</button><div class="tx">Pulsa para iniciar</div>';
     o.querySelector('.pw').onclick=()=>{o.innerHTML=logo()+'<div class="sp"></div><div class="tx">Iniciando '+OSN()+'...</div>';setTimeout(()=>location.reload(),700)};
   })}

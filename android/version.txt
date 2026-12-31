@@ -1,1 +1,1 @@
-2.00 · Versión 2.00: cambiar de sistema de APK a APK con la misma cuenta Ga
+2.01 · Versión 2.01: al apagar el sistema siendo el inicio, se va al inicio del aparato
