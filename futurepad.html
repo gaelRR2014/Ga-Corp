@@ -432,6 +432,29 @@ html .ic{transition:transform .12s ease}html .ic:active{transform:scale(.9);tran
 
 .ic .bdg{position:absolute;top:-6px;right:-6px;min-width:21px;height:21px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#ff3b30;color:#fff;font:700 12px/21px system-ui,-apple-system,sans-serif;text-align:center;box-shadow:0 0 0 2px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.35);z-index:3;pointer-events:none;animation:bdgIn .25s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes bdgIn{from{transform:scale(0)}to{transform:scale(1)}}
+</style>
+<script>/* rendimiento: lo que se repite cada 2 s o más (consultas a internet) espera a que vuelvas a la pantalla */
+(function(){try{if(window.__gosIvl)return;window.__gosIvl=1;var si=window.setInterval.bind(window);
+window.setInterval=function(fn,ms){if(typeof fn==='function'&&+ms>=2000){var f=fn,a=[].slice.call(arguments,2);return si(function(){if(document.hidden)return;return f.apply(this,a)},ms)}return si.apply(window,arguments)}}catch(e){}})();</script>
+<style id="gos-perf">
+/* rendimiento (va igual de bonito, pero el móvil trabaja menos) */
+/* lo que está cerrado no se dibuja: así su desenfoque no gasta */
+:is(#app,#appll):not(.show){visibility:hidden;-webkit-backdrop-filter:none;backdrop-filter:none;transition:transform .24s cubic-bezier(.4,0,.6,1),opacity .2s ease,visibility 0s linear .26s}
+:is(#app,#appll).show{visibility:visible}
+#cc:not(.open),#ncp:not(.open){visibility:hidden;transition:transform .24s cubic-bezier(.2,.85,.25,1),visibility 0s linear .26s!important}
+#cc.open,#ncp.open{visibility:visible}
+/* app abierta del todo: el fondo ya no hace falta desenfocarlo en cada fotograma */
+:is(#app,#appll).show.done{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(var(--appbg),var(--appbg)),var(--appbase,#0b0d1a)}
+html.light{--appbase:#e9edf8}
+:is(#app,#appll).show .ab{contain:layout paint}
+/* en pantallas táctiles (móvil y tablet), desenfoques más ligeros */
+@media (pointer:coarse){
+ #cc .ccb{-webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5)}
+ #cc .ccb::after{background-attachment:scroll;mix-blend-mode:normal;opacity:.6}
+ #ncp{-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+ :is(#app,#appll).show:not(.done){-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* ===================== FUTUREPAD (tablet) ===================== */
 html,body{background:#03050d}
@@ -2774,6 +2797,11 @@ setTimeout(gaAdmCheck,3000);setInterval(gaAdmCheck,15000);
 addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||!d||d.type!=='ga-goto'||typeof d.url!=='string'||!/^\/[a-z0-9\/._-]*$/i.test(d.url))return;location.href=d.url});
 
 window.gaExportSession=()=>{if(!cfg.uid)return null;let t='',u='';try{t=localStorage.getItem('ga_svc_token')||'';u=localStorage.getItem('fp_ga_user')||''}catch(e){}return {uid:cfg.uid,user:cfg.user||'',username:u,token:t}};
+/* rendimiento: marca la app como "abierta del todo" al acabar la animación */
+(function(){try{
+  ['app','appll'].forEach(id=>{const w=document.getElementById(id);if(!w)return;let t=0;
+    new MutationObserver(()=>{const on=w.classList.contains('show');if(on&&!w.classList.contains('done')){clearTimeout(t);t=setTimeout(()=>{if(w.classList.contains('show'))w.classList.add('done')},480)}else if(!on){clearTimeout(t);if(w.classList.contains('done'))w.classList.remove('done')}}).observe(w,{attributes:true,attributeFilter:['class']})});
+}catch(e){}})();
 /*GASWITCH*/
 /* Ga Corporation: animaciones al cambiar de sistema (OpenG <-> Futurepad).
    window.gaSwitchAnim(n, from, to, done, hold): n = 1..6, from/to = {name, img, c1, c2}. Dura unos 3 s.

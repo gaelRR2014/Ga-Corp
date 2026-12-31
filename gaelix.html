@@ -679,7 +679,7 @@ function slide(p){
   if(v){
     v.addEventListener('click', () => { if(v.paused) tryPlay(v, s); else { v.pause(); pb.classList.add('show'); } });
     pb.onclick = e => { e.stopPropagation(); tryPlay(v, s); };
-    v.addEventListener('error', () => { if(s.querySelector('.vid-err')) return; const d = document.createElement('div'); d.className = 'vid-err'; d.textContent = 'Este vídeo no se puede reproducir aquí. Prueba a subirlo en MP4.'; s.appendChild(d); });
+    v.addEventListener('error', () => { if(s.querySelector('.vid-err')) return; const d = document.createElement('div'); d.className = 'vid-err'; d.textContent = 'No se ha podido cargar el vídeo. Prueba otra vez en un rato.'; s.appendChild(d); });
   }
   let last = 0;
   s.addEventListener('touchend', ev => { if(ev.target.closest('.side,.info')) return; const n = Date.now(); if(n - last < 300) like(p, s, true); last = n; });

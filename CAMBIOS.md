@@ -11,6 +11,18 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-31 (2) · Cuenta de casa
+- **Gaelix: vídeos y fotos no se veían**. Las publicaciones se guardan en el proyecto de Supabase **"Gaelix"** (`rxeuuhjslafgpqfxmpee`, cubo `media`) y estaba **pausado** (plan gratis, por no usarse). Restaurado: ya se ven.
+  - Para que no vuelva a pasar: tarea `gaelix-despierto` en pg_cron del proyecto "Gael OS" (cada 8 h hace una consulta al proyecto Gaelix con la clave pública).
+  - El texto del error de vídeo ahora dice "No se ha podido cargar el vídeo. Prueba otra vez en un rato." (antes pedía subirlo en MP4, y no era eso).
+- **Graphical OS más rápido y fluido** (y Futurepad, que se construye de él). Bloque `<style id="gos-perf">` y un `<script>` al final del `<head>` de `graphicalos.html`:
+  - Lo cerrado (apps, centro de control, notificaciones) queda con `visibility:hidden` y sin desenfoque, así no se dibuja.
+  - App abierta del todo (clase `done`, se pone 480 ms después de abrir): sin `backdrop-filter`, fondo con color fijo detrás (`--appbase`). Se nota mucho en juegos y webs.
+  - En táctil: desenfoques más suaves en el centro de control y notificaciones; sin `background-attachment:fixed` ni `mix-blend-mode`.
+  - `setInterval` de 2 s o más no se ejecuta con la pantalla apagada (consultas a internet).
+  - Ojo: el bloque CSS de Futurepad (`fp.css`) se mete justo antes de `</style></head>`, que ahora es el final de `gos-perf`.
+- Subido.
+
 ## 2026-12-31 · Cuenta de casa
 - **El fallo de verdad de "Futurepad desde OpenG sin usuarios ni Face ID"**: Gael usa las APK. Con la APK vieja (sin `openGaSystem`) el cambio abría la web de Futurepad *dentro* de la app de OpenG, y esa app no tiene los datos de Futurepad (cada APK guarda los suyos).
   - Ahora, dentro de una APK, solo se cambia abriendo la APK del otro sistema. Si la APK es vieja: aviso "Hace falta la APK 2.00". Si el otro no está instalado: aviso con "Descargar APK". En la web sigue igual.
