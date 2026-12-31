@@ -33,6 +33,8 @@ const offlinePage = () => new Response(
   '<button onclick="location.reload()" style="margin-top:8px;padding:10px 22px;border:0;border-radius:20px;background:#2f7bff;color:#fff;font-size:15px">Reintentar</button></div></body>',
   { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 /* espera la red unos segundos; si no contesta (o no hay red), usa la copia */
+/* una página bajada a medias (se cortó internet) no se guarda ni se usa: dejaría el sistema en negro */
+function htmlOk(buf) { try { const b = new Uint8Array(buf); if (b.length < 2000) return false; return new TextDecoder().decode(b.subarray(Math.max(0, b.length - 2048))).toLowerCase().includes('</html>'); } catch (x) { return false; } }
 function withTimeout(pr, ms) { return new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('lento')), ms); pr.then(r => { clearTimeout(t); ok(r); }, er => { clearTimeout(t); ko(er); }); }); }
 async function tell(key, msg) {
   for (const cl of await self.clients.matchAll({ type: 'window' })) if (pageOf(cl.url) === key) cl.postMessage(msg);
@@ -55,6 +57,7 @@ async function checkNew(key, url, old, c) {
       if (now - last > 200) { last = now; if (!et || shown || got > 30000) { shown = true; tell(key, { type: 'ga-dl', p: Math.min(99, Math.round(got / total * 100)) }); } }
     }
     const buf = await new Blob(parts).arrayBuffer();
+    if (!htmlOk(buf)) { if (shown) tell(key, { type: 'ga-dl-none' }); return; }
     let same = buf.byteLength === oldBuf.byteLength;
     if (same) { const p = new Uint8Array(buf), q = new Uint8Array(oldBuf); for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) { same = false; break; } }
     if (same) { if (shown) tell(key, { type: 'ga-dl-none' }); return; }
@@ -84,15 +87,16 @@ self.addEventListener('fetch', e => {
        (con barra de progreso en el sistema) y luego sale "Hay una versión nueva · Actualizar" */
     const key = new URL(PAGE(u.pathname), location.origin).href;
     e.respondWith((async () => {
-      const c = await caches.open(CACHE), m = await c.match(key);
+      const c = await caches.open(CACHE); let m = await c.match(key);
       /* viene de Cambiar de sistema: primero la versión de internet, así no hay que volver a actualizar */
       if (m && u.searchParams.has('ga-fresh')) {
         try { const r = await withTimeout(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 8000);
-          if (r.ok && r.type === 'basic') { const buf = await r.clone().arrayBuffer(); const h = { 'Content-Type': r.headers.get('content-type') || 'text/html; charset=utf-8' }; const et = r.headers.get('etag'); if (et) h.ETag = et;
+          if (r.ok && r.type === 'basic') { const buf = await r.clone().arrayBuffer(); if (!htmlOk(buf)) throw new Error('a medias'); const h = { 'Content-Type': r.headers.get('content-type') || 'text/html; charset=utf-8' }; const et = r.headers.get('etag'); if (et) h.ETag = et;
             await c.put(key, new Response(buf, { headers: h })); await c.delete(key + '?ga-nueva=1'); return r; } } catch (x) {}
       }
+      if (m) { let ok = false; try { ok = htmlOk(await m.clone().arrayBuffer()); } catch (x) {} if (!ok) { await c.delete(key); m = null; } }
       if (!m) {
-        const net = fetch(req).then(r => { if (r.ok && r.type === 'basic') c.put(key, r.clone()); return r; });
+        const net = fetch(req).then(r => { if (r.ok && r.type === 'basic') { const cl = r.clone(); cl.arrayBuffer().then(buf => { if (htmlOk(buf)) c.put(key, new Response(buf, { headers: { 'Content-Type': cl.headers.get('content-type') || 'text/html; charset=utf-8', ...(cl.headers.get('etag') ? { ETag: cl.headers.get('etag') } : {}) } })); }).catch(() => {}); } return r; });
         try { return await withTimeout(net, 60000); } catch (x) { return offlinePage(); }
       }
       await c.delete(key + '?ga-nueva=1');

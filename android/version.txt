@@ -1,1 +1,1 @@
-2.01 · Versión 2.01: al apagar el sistema siendo el inicio, se va al inicio del aparato
+2.02 · Versión 2.02: OpenG ya no se queda en negro al abrir

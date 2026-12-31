@@ -11,6 +11,13 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-31 (4) · Cuenta de casa
+- **OpenG en negro en la APK** (Gael: todo negro, sin el aviso "No se ha podido iniciar").
+  - Causa más probable: una copia de la página guardada a medias (se cortó internet al bajarla). `sw.js` la servía siempre y el script no llegaba a ejecutarse.
+  - `sw.js`: `htmlOk()` (la página tiene que acabar en `</html>`). Una copia a medias no se guarda, y si ya hay una, se borra y se baja de nuevo.
+  - APK 2.02: `onRenderProcessGone` (si se cae el motor de la web, se vuelve a abrir) y un vigilante: si a los 20 s no está `__ogReady`/`__gosReady`, borra la caché y carga `?ga-fresh=1` (una vez).
+- Subido.
+
 ## 2026-12-31 (3) · Cuenta de casa
 - **Apagar = salir al inicio del aparato** (APK 2.01). Si el sistema es el inicio predeterminado y se apaga (GOS/FP: mantener el botón lateral > Apagar; OpenG: menú Apagar y botón de apagar del bloqueo), después de la pantalla de apagado se abre el inicio que traía el aparato.
   - Puente nuevo `GaAndroid.openStockLauncher()` (busca las apps de inicio que no son `com.gacorp.*`, mejor la del sistema). Manifest: `<queries>` con MAIN/HOME.

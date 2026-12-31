@@ -123,6 +123,16 @@ public class MainActivity extends Activity {
                 deliverSession();
                 String js = updJs();
                 if (js != null) v.evaluateJavascript(js, null);
+                watchStart(v);
+            }
+
+            /* si el motor de la web se cae (falta de memoria...), se vuelve a abrir en vez de quedarse en negro */
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                try { if (v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v); v.destroy(); } catch (Exception ignored) {}
+                if (v == web) web = null;
+                runOnUiThread(() -> { try { Intent i = new Intent(MainActivity.this, MainActivity.class); i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK); finish(); startActivity(i); } catch (Exception ignored) {} });
+                return true;
             }
 
             @Override
@@ -352,6 +362,30 @@ public class MainActivity extends Activity {
     }
 
     /** ¿Este sistema es la pantalla de inicio predeterminada de Android? */
+    /* vigilante: si 20 s después de cargar el sistema no ha arrancado, se vuelve a pedir la página nueva de internet (una vez) */
+    private boolean startRetried = false, startOk = false;
+    private final android.os.Handler wd = new android.os.Handler(android.os.Looper.getMainLooper());
+    void watchStart(final WebView v) {
+        if (startOk || startRetried) return;
+        wd.removeCallbacksAndMessages(null);
+        wd.postDelayed(() -> {
+            if (startOk || startRetried || web != v) return;
+            final boolean[] answered = { false };
+            try {
+                v.evaluateJavascript("(function(){return !!(window.__ogReady||window.__gosReady)})()", r -> {
+                    answered[0] = true;
+                    if ("true".equals(r)) startOk = true; else retryStart(v);
+                });
+            } catch (Exception e) { retryStart(v); return; }
+            wd.postDelayed(() -> { if (!answered[0]) retryStart(v); }, 6000);
+        }, 20000);
+    }
+    void retryStart(WebView v) {
+        if (startOk || startRetried || web != v) return;
+        startRetried = true;
+        try { v.clearCache(true); v.loadUrl(BuildConfig.START_URL + "?ga-fresh=1"); } catch (Exception ignored) {}
+    }
+
     boolean isDefaultHome() {
         try {
             Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
