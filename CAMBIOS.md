@@ -11,6 +11,10 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2026-12-31 (5) · Cuenta de casa
+- **"Sin pantalla de bloqueo"** en Ajustes de Graphical OS y Futurepad (interruptor `#nlb`, `cfg.noLock`, se guarda por usuario y en la cuenta). Con él puesto, cada vez que se iba a enseñar el bloqueo (al abrir, al despertar del reposo, al encender) se pasa directo al inicio con `doUnlock()` (MutationObserver sobre `#lock`, antes de que se vea). Si hay PIN o Face ID, tampoco se piden (lo dice el texto del ajuste). OpenG no cambia.
+- Subido.
+
 ## 2026-12-31 (4) · Cuenta de casa
 - **OpenG en negro en la APK** (Gael: todo negro, sin el aviso "No se ha podido iniciar").
   - Causa más probable: una copia de la página guardada a medias (se cortó internet al bajarla). `sw.js` la servía siempre y el script no llegaba a ejecutarse.

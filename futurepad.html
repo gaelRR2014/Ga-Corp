@@ -1075,7 +1075,7 @@ function bgMenu(src){
 }
 const B={
  set(b){
-  b.innerHTML='<div class="sec glass"><div class="row"><span>Modo</span><div class="seg"><button data-t="dark">Oscuro</button><button data-t="light">Claro</button></div></div><div class="row"><span>Color</span><div id="sw"></div></div><div class="row"><span>Fondo de inicio</span><div id="wp"></div></div><div class="row"><span>Fondo de bloqueo</span><div id="lp"></div></div><div class="row"><span>Código PIN<small id="pn"></small></span><button id="pb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Face ID<small id="fn"></small></span><button id="fb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Refracción líquida<small>Experimental, solo Chrome</small></span><button class="tg" id="rf"></button></div></div>'+(/futurepad/i.test(document.title)?'<div class="sec glass"><div class="row"><span>Cambiar de sistema<small>Pasa a OpenG con tu misma cuenta Ga</small></span><button id="swos" style="padding:8px 14px;border-radius:12px;background:var(--acc,#7aa7ff);color:#fff">Abrir</button></div></div>':'')+(window.GaAndroid&&GaAndroid.isLauncher?'<div class="sec glass" id="apks"></div>':'')+'<button class="btn" id="rs" style="background:rgba(255,69,58,.85);color:#fff">Restablecer dispositivo</button>';
+  b.innerHTML='<div class="sec glass"><div class="row"><span>Modo</span><div class="seg"><button data-t="dark">Oscuro</button><button data-t="light">Claro</button></div></div><div class="row"><span>Color</span><div id="sw"></div></div><div class="row"><span>Fondo de inicio</span><div id="wp"></div></div><div class="row"><span>Fondo de bloqueo</span><div id="lp"></div></div><div class="row"><span>Código PIN<small id="pn"></small></span><button id="pb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Face ID<small id="fn"></small></span><button id="fb" style="padding:8px 16px;border-radius:12px;background:rgba(128,128,128,.25)"></button></div><div class="row"><span>Sin pantalla de bloqueo<small id="nln"></small></span><button class="tg" id="nlb"></button></div><div class="row"><span>Refracción líquida<small>Experimental, solo Chrome</small></span><button class="tg" id="rf"></button></div></div>'+(/futurepad/i.test(document.title)?'<div class="sec glass"><div class="row"><span>Cambiar de sistema<small>Pasa a OpenG con tu misma cuenta Ga</small></span><button id="swos" style="padding:8px 14px;border-radius:12px;background:var(--acc,#7aa7ff);color:#fff">Abrir</button></div></div>':'')+(window.GaAndroid&&GaAndroid.isLauncher?'<div class="sec glass" id="apks"></div>':'')+'<button class="btn" id="rs" style="background:rgba(255,69,58,.85);color:#fff">Restablecer dispositivo</button>';
   {const sw=b.querySelector('#swos');if(sw)sw.onclick=()=>{try{closeApp()}catch(e){}setTimeout(()=>openApp('cambio',document.getElementById('os')),350)}}
   /* solo en la APK: ponerlo como pantalla de inicio y dar acceso a las notificaciones de Android */
   const apks=b.querySelector('#apks');
@@ -1092,12 +1092,13 @@ const B={
     b.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x.dataset.t===cfg.theme));
     b.querySelectorAll('#sw i').forEach((x,i)=>x.classList.toggle('on',ACCS[i]===cfg.acc));
     [['#wp','home'],['#lp','lock']].forEach(([q,t])=>{const x=b.querySelector(q+' i');if(x)x.style.background=curBg(t)});
-    b.querySelector('#rf').classList.toggle('on',cfg.rf);b.querySelector('#pb').textContent=cfg.pin?'Quitar':'Activar';b.querySelector('#pn').textContent=cfg.pin?'Activado':'Desactivado';b.querySelector('#fb').textContent=fidGet()?'Caras':'Activar';b.querySelector('#fn').textContent=fidGet()?('Activado: '+fidGet().faces.length+(fidGet().faces.length===1?' cara':' caras')):cfg.pin?'Desbloquea mirando a la cámara':'Primero pon un PIN';
+    b.querySelector('#rf').classList.toggle('on',cfg.rf);b.querySelector('#nlb').classList.toggle('on',!!cfg.noLock);b.querySelector('#nln').textContent=cfg.noLock?(cfg.pin?'Al encender va directo al inicio. No se piden el PIN ni el Face ID':'Al encender va directo al inicio'):'Hay que deslizar para entrar';b.querySelector('#pb').textContent=cfg.pin?'Quitar':'Activar';b.querySelector('#pn').textContent=cfg.pin?'Activado':'Desactivado';b.querySelector('#fb').textContent=fidGet()?'Caras':'Activar';b.querySelector('#fn').textContent=fidGet()?('Activado: '+fidGet().faces.length+(fidGet().faces.length===1?' cara':' caras')):cfg.pin?'Desbloquea mirando a la cámara':'Primero pon un PIN';
   };
   b.querySelectorAll('.seg button').forEach(x=>x.onclick=()=>{cfg.theme=x.dataset.t;apply();save();ui()});
   ACCS.forEach(c=>{const i=document.createElement('i');i.style.background=c;i.onclick=()=>{cfg.acc=c;apply();save();ui()};b.querySelector('#sw').appendChild(i)});
   [['#wp','home'],['#lp','lock']].forEach(([q,t])=>{const c=b.querySelector(q);c.className='wpcur';c.innerHTML='<i></i><button>Cambiar</button>';c.onclick=()=>wallPicker(t,ui)});
   b.querySelector('#rf').onclick=()=>{cfg.rf=!cfg.rf;apply();save();ui()};
+  b.querySelector('#nlb').onclick=()=>{cfg.noLock=!cfg.noLock;save();ui();notify('Pantalla de bloqueo',cfg.noLock?'Quitada: entrarás directo al inicio':'Activada otra vez')};
   b.querySelector('#pb').onclick=()=>{
     if(cfg.pin)askPin('PIN actual',p=>{if(p===cfg.pin){delete cfg.pin;save();ui();return true}$('#pt').textContent='PIN incorrecto';return false});
     else askPin('Elige un PIN de 4 dígitos',p=>{cfg.pin=p;save();ui();notify('Seguridad','PIN activado');return true});
@@ -2293,6 +2294,13 @@ setTimeout(()=>{fidUI('');if(fidGet()&&cfg.pin){fidLoad().catch(()=>{});setTimeo
 document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#fidL,#fidP');if(g){e.stopPropagation();if(!fidRun.busy&&!fidOK)fidRun()}},true);
 },0);
 function doUnlock(){fidHalt();fidUI.unlocking=false;L.classList.add('gone');$('#home').classList.add('in');greeted=1;setTimeout(()=>window.gaPushOpenPending&&gaPushOpenPending(),450)}
+/* "Sin pantalla de bloqueo" (Ajustes): si se enseña el bloqueo, se pasa directo al inicio, antes de que se llegue a ver */
+(function(){try{const lk=document.getElementById('lock');if(!lk)return;
+  const skip=()=>{try{return !!(typeof cfg!=='undefined'&&cfg.noLock)}catch(e){return false}};
+  const go=()=>{if(skip()&&!lk.classList.contains('gone'))try{doUnlock()}catch(e){}};
+  new MutationObserver(go).observe(lk,{attributes:true,attributeFilter:['class']});
+  addEventListener('load',()=>setTimeout(go,0));setTimeout(go,0);
+}catch(e){}})();
 function tryUnlock(){const pr=gosPinReq();if(!cfg.pin||(!pr&&fidOK&&fidGet()))return doUnlock();askPin(pr?'PIN necesario tras reiniciar':'Introduce tu PIN',p=>{if(p===cfg.pin){gosPinDone();doUnlock();return true}$('#pt').textContent='PIN incorrecto';return false});if(fidGet()&&!pr){fidUI.unlocking=true;fidUI(fidRun.busy?'scan':'');fidRun()}}
 /* apps nuevas */
 const PH=[];
