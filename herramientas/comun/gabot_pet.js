@@ -34,11 +34,18 @@ let proUntil=+ls('gabot_pro_until')||0,proT=0;
 function checkPro(){const u=uid();if(!u){proUntil=0;apply();return}
   rpc('gabot_pro_until',{p_ga:u}).then(d=>{if(d===null&&proUntil)return;proUntil=d?Date.parse(d):0;try{localStorage.setItem('gabot_pro_until',String(proUntil))}catch(e){}apply()})}
 const isPro=()=>proUntil>Date.now();
+/* seguir el cursor: 'always' (siempre), '10s' (cada 10 segundos) o 'no' */
+const followMode=()=>{const f=opts().follow;return f===false||f==='no'?'no':f==='10s'?'10s':'always'};
 
 const CSS=`
 #gpet{position:fixed;left:0;top:0;z-index:2147482000;width:var(--s);height:var(--s);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;will-change:transform;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 #gpet .sp{position:absolute;inset:0;background-repeat:no-repeat;background-size:calc(var(--s)*3) calc(var(--s)*4);image-rendering:auto}
-#gpet.flip .sp{transform:scaleX(-1)}
+#gpet .sp{transform:rotate(var(--tilt,0deg));transform-origin:50% 85%;transition:transform .25s ease}
+#gpet.flip .sp{transform:scaleX(-1) rotate(var(--tilt,0deg))}
+#gpet-cur{position:fixed;left:0;top:0;z-index:2147482002;width:26px;height:26px;pointer-events:none;transition:transform .8s cubic-bezier(.45,0,.2,1);filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+#gpet-cur.click svg{transform:scale(.8)}#gpet-cur svg{transition:transform .12s}
+#gpet-ring{position:fixed;z-index:2147482001;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid #7fb0ff;pointer-events:none;animation:gpetr .5s ease-out forwards}
+@keyframes gpetr{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
 #gpet.hide{display:none}
 #gpet .dot{position:absolute;right:-4px;top:-6px;min-width:26px;height:22px;padding:0 6px;border-radius:12px;background:#fff;color:#223;font:700 13px system-ui;display:none;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 #gpet.min .dot{display:flex}
@@ -58,7 +65,7 @@ const CSS=`
 #gpet-chat form button{border:0;border-radius:12px;padding:0 12px;background:#4f8bff;color:#fff;font:600 14px system-ui;cursor:pointer}
 `;
 let el=null,sp=null,chat=null,who='',raf=0;
-const st={x:0,y:0,tx:0,ty:0,vx:0,mode:'idle',frame:0,ft:0,last:Date.now(),drag:null,wait:0,talking:false,busy:false,mx:-1,my:-1,mt:0,fall:0};
+const st={next10:0,acting:false,x:0,y:0,tx:0,ty:0,vx:0,mode:'idle',frame:0,ft:0,last:Date.now(),drag:null,wait:0,talking:false,busy:false,mx:-1,my:-1,mt:0,fall:0};
 const S=()=>DESK?96:(Math.min(innerWidth,innerHeight)<600?72:90);
 const ANIM={idle:{f:[0,1,0,2],ms:700},walk:{f:[3,4,5,4],ms:170},talk:{f:[6,7,8,7],ms:260},sit:{f:[9,10],ms:900},sleep:{f:[11],ms:1000},drag:{f:[7],ms:500}};
 function setFrame(i){const s=S(),c=i%3,r=Math.floor(i/3);sp.style.backgroundPosition=(-c*s)+'px '+(-r*s)+'px'}
@@ -90,7 +97,7 @@ function down(e){e.preventDefault();poke();const sx=e.clientX,sy=e.clientY,ox=st
 function tap(){if(chat.classList.contains('hide')||el.classList.contains('min'))openChat();else closeChat()}
 /* ---- ventanita de chat ---- */
 let hist=[];
-function openChat(){const P=PETS[who]||PETS.gasu;chat.querySelector('.hd span').textContent=P.n;chat.classList.remove('hide');el.classList.remove('min');
+function openChat(){const P=PETS[who]||PETS.gasu;try{el.querySelector('.dot').textContent='...'}catch(e){}chat.querySelector('.hd span').textContent=P.n;chat.classList.remove('hide');el.classList.remove('min');
   if(!hist.length)addMsg('b','¡Hola! Soy '+P.n+'. ¿En qué te ayudo?');posChat();setTimeout(()=>{try{chat.querySelector('input').focus()}catch(e){}},50);paintMin()}
 function closeChat(){chat.classList.add('hide');el.classList.remove('min');hist=[];chat.querySelector('.ms').innerHTML='';chat.querySelector('input').value=''}
 /* minimizar: solo mientras escribes (queda el texto y la conversación); se abre otra vez tocando al personaje */
@@ -107,12 +114,18 @@ async function key(){let s={};try{s=JSON.parse(ls('gabot_state_v1')||'{}')}catch
   if(!adminKey){const u=uid();if(u){const k=await rpc('gabot_get_key',{p_id:u});if(typeof k==='string')adminKey=k}}
   return{k:adminKey,m:s.model,p:s.personaStyle}}
 async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();if(!t||st.busy)return;inp.value='';poke();
-  addMsg('u',t);const w=addMsg('w','Pensando...');st.busy=true;st.talking=true;paintMin();
+  addMsg('u',t);
+  /* "abre Gaelix": lo abre él con su cursor */
+  const ap=appCmd(t);
+  if(ap){if(ap.miss){addMsg('b','No encuentro la app "'+ap.miss+'". Mírala en la Ga Store.');return}
+    addMsg('b','¡Voy! Abro '+ap.n+'.');st.talking=true;setTimeout(()=>{st.talking=false},1500);doOpen(ap);return}
+  const w=addMsg('w','Pensando...');st.busy=true;st.talking=true;paintMin();
   try{const K=await key();const P=PETS[who]||PETS.gasu;
     if(!K.k)throw new Error('NOKEY');
     const sys='Eres '+P.n+', el personaje de GaBot que vive en la pantalla de '+SYS+'. Eres '+P.p+'. '+(K.p?'Estilo extra: '+K.p+'. ':'')+
       'Contestas corto (2 a 4 frases), claro, amable y útil, sin emojis raros ni listas largas. Responde siempre en el idioma de la persona.';
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(K.m||'gemini-3.1-flash-lite')+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.k},
+    const mdl=(K.m&&K.m!=='gemini-3.1-flash-lite')?K.m:'gemini-2.5-flash';
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.k},
       body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:hist.map(h=>({role:h.r,parts:[{text:h.t}]}))})});
     if(!r.ok)throw new Error('HTTP'+r.status);
     const d=await r.json();const c=d.candidates&&d.candidates[0];const tx=c&&c.content&&(c.content.parts||[]).map(p=>p.text||'').join('').trim();
@@ -121,13 +134,36 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
   }catch(e){w.remove();const m=String(e.message||'');
     addMsg('e',m==='NOKEY'?'Necesito la clave de Gemini: ponla en GaBot > Ajustes.':/HTTP429/.test(m)?'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.':'No he podido contestar. Prueba otra vez.').className='m b'}
   st.busy=false;setTimeout(()=>{st.talking=false},1800);paintMin()}
+/* ---- abrir apps con su cursor ---- */
+const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function appList(){const out=[];try{
+  const AP=window.ogPetApi?window.ogPetApi.apps():(typeof APPS!=='undefined'?APPS:null);
+  if(AP){const APPS=AP;if(Array.isArray(APPS))APPS.forEach(a=>a&&a.id&&out.push({id:a.id,n:a.n||a.name||a.id}));else Object.keys(APPS).forEach(k=>out.push({id:k,n:(APPS[k]&&APPS[k].name)||k}))}}catch(e){}return out}
+function appCmd(t){const m=/^\s*(?:oye\s+|por favor\s+|porfa\s+)?(?:abre(?:me)?|abrir|open|ejecuta|inicia|lanza|entra en|ve a|vete a)\s+(?:la\s+app\s+(?:de\s+)?|la\s+aplicacion\s+(?:de\s+)?|el\s+juego\s+|el\s+|la\s+|los\s+|las\s+)?(.{2,40}?)[\s.!?¡¿]*(?:por favor)?[\s.!?]*$/i.exec(t);
+  if(!m)return null;const q=norm(m[1]);if(!q)return null;const L=appList();
+  const f=L.find(a=>norm(a.n)===q||norm(a.id)===q)||L.find(a=>norm(a.n).replace(/ /g,'')===q.replace(/ /g,''))||L.find(a=>norm(a.n).startsWith(q)||q.startsWith(norm(a.n)))||L.find(a=>norm(a.n).includes(q));
+  return f?{id:f.id,n:f.n}:{miss:m[1].trim()}}
+function iconOf(id){const c=document.querySelectorAll('[data-id="'+id+'"],[data-app="'+id+'"]');
+  for(const e of c){if(e.closest('#gpet-chat,#gpet'))continue;const r=e.getBoundingClientRect();if(r.width<16||r.height<16||r.right<0||r.bottom<0||r.left>innerWidth||r.top>innerHeight)continue;
+    const h=document.elementFromPoint(Math.min(innerWidth-1,Math.max(0,r.left+r.width/2)),Math.min(innerHeight-1,Math.max(0,r.top+r.height/2)));if(h&&(h===e||e.contains(h)))return e}return null}
+function doOpen(ap){const s=S();st.acting=true;
+  const c=document.createElement('div');c.id='gpet-cur';c.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 11-6.5 1 3.6 7.2-2.7 1.3-3.6-7.3L4 20z" fill="#fff" stroke="#1d2340" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  const sx=st.x+s*.7,sy=st.y+s*.45;c.style.transform='translate('+sx+'px,'+sy+'px)';document.body.appendChild(c);
+  const ic=iconOf(ap.id);let tx,ty;if(ic){const r=ic.getBoundingClientRect();tx=r.left+r.width/2;ty=r.top+r.height/2}else{tx=innerWidth/2;ty=innerHeight/2}
+  /* el personaje mira hacia donde va */
+  el.classList.toggle('flip',tx<st.x+s/2);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transform='translate('+(tx-4)+'px,'+(ty-2)+'px)'}));
+  setTimeout(()=>{c.classList.add('click');const g=document.createElement('div');g.id='gpet-ring';g.style.left=tx+'px';g.style.top=ty+'px';document.body.appendChild(g);setTimeout(()=>g.remove(),600);
+    setTimeout(()=>{c.classList.remove('click');try{minimizeQuiet();if(window.ogPetApi)window.ogPetApi.open(ap.id);else if(typeof openApp==='function')openApp(ap.id,ic||document.body)}catch(e){}
+      setTimeout(()=>{c.style.transition='opacity .3s';c.style.opacity='0';setTimeout(()=>c.remove(),350);st.acting=false},500)},180)},850)}
+function minimizeQuiet(){if(!chat.classList.contains('hide')){chat.classList.add('hide');el.classList.add('min');el.querySelector('.dot').textContent='...'}}
 /* ---- ¿esconderse? (juegos abiertos) ---- */
 function covered(){try{const q=id=>document.getElementById(id);
   if(DESK){const l=q('lock-screen'),o=q('shutdown-screen'),b=q('boot'),u=q('profile-setup-overlay');
     return (l&&!l.classList.contains('hidden'))||(o&&!o.classList.contains('hidden'))||(b&&!b.classList.contains('hide')&&getComputedStyle(b).display!=='none')||(u&&!u.classList.contains('hide'))}
   const l=q('lock'),z=q('gsblk'),o=q('gsoff');return (l&&!l.classList.contains('gone'))||(z&&z.classList.contains('on'))||(o&&o.classList.contains('on'))}catch(e){return false}}
 function gameOpen(){try{
-  if(DESK){if(typeof openWindows!=='undefined')return GAMES.some(g=>openWindows[g]&&!openWindows[g].minimized);return false}
+  if(DESK){const W=window.ogPetApi?window.ogPetApi.wins():(typeof openWindows!=='undefined'?openWindows:null);if(W)return GAMES.some(g=>W[g]&&!W[g].minimized);return false}
   if(typeof cur!=='undefined'&&cur)return GAMES.includes(cur)||/juego|game/i.test(String(cur));
 }catch(e){}return false}
 /* ---- movimiento ---- */
@@ -138,9 +174,11 @@ function tick(now){raf=requestAnimationFrame(tick);if(!el)return;
     if(st.fall){st.y=Math.min(floorY(),st.y+14);if(st.y>=floorY()){st.fall=0}}
     else if(st.talking||st.busy||!chat.classList.contains('hide')){setMode('talk')}
     else if(idle>60000){setMode('sleep')}
-    else if(DESK&&opts().follow!==false&&st.mx>=0&&Date.now()-st.mt<5000){st.tx=Math.max(0,Math.min(innerWidth-s,st.mx+24));st.ty=Math.max(0,Math.min(innerHeight-s,st.my+18))}
+    else if(st.acting){}
+    else if(DESK&&followMode()==='always'&&st.mx>=0&&Date.now()-st.mt<5000){st.tx=Math.max(0,Math.min(innerWidth-s,st.mx+24));st.ty=Math.max(0,Math.min(innerHeight-s,st.my+18))}
+    else if(followMode()==='10s'&&st.mx>=0&&Date.now()>=st.next10){st.next10=Date.now()+10000;st.tx=Math.max(0,Math.min(innerWidth-s,st.mx+24));st.ty=DESK?Math.max(0,Math.min(innerHeight-s,st.my+18)):floorY();if(!DESK)st.wait=Date.now()+9000}
     else if(!DESK&&Date.now()>st.wait&&idle<60000){st.wait=Date.now()+3000+Math.random()*5000;if(Math.random()<.6)st.tx=20+Math.random()*(innerWidth-s-40);st.ty=floorY()}
-    if(DESK&&!(st.mx>=0&&Date.now()-st.mt<5000)&&idle>20000&&idle<=60000&&st.mode!=='talk')setMode('sit');
+    if(DESK&&!(followMode()==='always'&&st.mx>=0&&Date.now()-st.mt<5000)&&idle>20000&&idle<=60000&&st.mode!=='talk'&&Math.hypot(st.tx-st.x,st.ty-st.y)<5)setMode('sit');
     if(st.mode!=='talk'&&st.mode!=='sleep'&&!st.fall){
       const dx=st.tx-st.x,dy=st.ty-st.y,d=Math.hypot(dx,dy),sp=DESK?5:2.2;
       if(d>4){st.x+=dx/d*Math.min(sp,d);st.y+=dy/d*Math.min(sp,d);if(Math.abs(dx)>2)el.classList.toggle('flip',dx<0);if(st.mode!=='sit'||d>40)setMode('walk')}
@@ -148,6 +186,11 @@ function tick(now){raf=requestAnimationFrame(tick);if(!el)return;
     }
     if(!DESK&&!st.fall)st.y=Math.min(st.y,floorY());
   }
+  /* mira al cursor: se gira hacia su lado e inclina un poco la cabeza */
+  if(st.mx>=0&&st.mode!=='sleep'&&!st.drag&&Math.hypot(st.tx-st.x,st.ty-st.y)<5){const cx=st.x+s/2,cy=st.y+s*.3,dx=st.mx-cx,dy=st.my-cy;
+    if(Math.abs(dx)>20)el.classList.toggle('flip',dx<0);
+    const ang=Math.max(-10,Math.min(10,(dy/Math.max(80,Math.hypot(dx,dy)))*12*(dx<0?-1:1)));el.style.setProperty('--tilt',ang.toFixed(1)+'deg')}
+  else el.style.setProperty('--tilt','0deg');
   const A=ANIM[st.mode]||ANIM.idle;if(now-st.ft>A.ms){st.ft=now;st.frame=(st.frame+1)%A.f.length;setFrame(A.f[st.frame])}
   place();posChat()}
 function apply(){const o=opts(),on=!!o.on&&isPro()&&!!PETS[o.who];
@@ -156,11 +199,54 @@ function apply(){const o=opts(),on=!!o.on&&isPro()&&!!PETS[o.who];
   if(who!==o.who){who=o.who;const base=(location.origin&&location.origin!=='null'?location.origin:'https://ga-corporation.vercel.app');sp.style.backgroundImage='url("'+base+'/gabot-pets/'+who+'.webp")';if(!chat.classList.contains('hide'))chat.querySelector('.hd span').textContent=PETS[who].n}
   setFrame(0);place();if(!raf||!el.isConnected){}cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
 addEventListener('mousemove',e=>{st.mx=e.clientX;st.my=e.clientY;st.mt=Date.now();if(DESK)poke()},{passive:true});
-addEventListener('pointerdown',()=>{if(!DESK)poke()},{passive:true});
+addEventListener('pointerdown',e=>{if(!DESK){poke();if(!el||!el.contains(e.target)){st.mx=e.clientX;st.my=e.clientY;st.mt=Date.now()}}},{passive:true});
 addEventListener('resize',()=>{if(el){st.x=Math.min(st.x,innerWidth-S());st.y=Math.min(st.y,floorY());st.tx=st.x;st.ty=st.y;place()}});
 addEventListener('storage',e=>{if(e.key==='gabot_pet'||e.key==='gabot_pro_until'){proUntil=+ls('gabot_pro_until')||proUntil;apply()}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='gabot-pet'){proUntil=+ls('gabot_pro_until')||proUntil;apply()}});
 window.gaPet={apply,checkPro,pets:PETS};
+/* ===== "Elige tu plan" al abrir GaBot: Gratis, Simple (5,00 €) o Pro (9,99 €) =====
+   gaGabotPlan(caja, idCuentaGa, abrir): comprueba el plan y, si no hay, enseña los tres.
+   Deja localStorage.gabot_plan = 'free' | 'simple' | 'pro' para que GaBot sepa cómo contestar. */
+window.gaGabotPlan=function(box,gid,open){
+  const rpcE=(fn,p)=>fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(p)}).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&(j.message||j.hint))||('HTTP '+r.status));return j});
+  const setPlan=p=>{try{localStorage.setItem('gabot_plan',p)}catch(e){}};
+  const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const wrap=h=>'<div style="max-width:560px;width:100%;margin:auto;padding:20px;box-sizing:border-box;font:14px/1.45 system-ui,-apple-system,sans-serif;color:#eef">'+h+'</div>';
+  const css0=box.style.cssText;box.style.cssText+=';display:flex;align-items:center;justify-content:center;overflow:auto;background:#0d0d14';
+  box.innerHTML=wrap('<div style="opacity:.7">Comprobando tu plan…</div>');
+  const go=p=>{setPlan(p);box.style.cssText=css0;box.innerHTML='';open(p)};
+  Promise.all([rpc('gabot_pro_until',{p_ga:String(gid)}),rpc('gabot_check_ga',{p_ga:String(gid)})]).then(([pu,ok])=>{
+    if(pu&&Date.parse(pu)>Date.now()){try{localStorage.setItem('gabot_pro_until',String(Date.parse(pu)))}catch(e){}return go('pro')}
+    if(ok)return go('simple');
+    if(ls('gabot_plan_choice')==='free')return go('free');
+    choose()});
+  function card(k,t,price,d,c){return '<button data-p="'+k+'" style="text-align:left;border:1.5px solid '+c+';border-radius:18px;background:rgba(255,255,255,.05);color:inherit;padding:14px 16px;cursor:pointer;font:inherit;display:block;width:100%;margin-bottom:10px">'+
+    '<div style="display:flex;align-items:baseline;gap:8px"><b style="font-size:17px">'+t+'</b><span style="margin-left:auto;font-weight:700;color:'+c+'">'+price+'</span></div><div style="opacity:.8;margin-top:4px">'+d+'</div></button>'}
+  function choose(){box.innerHTML=wrap('<div style="font-size:22px;font-weight:800;margin-bottom:4px">Elige tu plan</div><div style="opacity:.7;margin-bottom:14px">Puedes cambiarlo cuando quieras en Ajustes de GaBot.</div>'+
+      card('free','Gratis','0 €','Solo permite preguntas muy simples.','#9aa3b8')+
+      card('simple','Simple','5,00 € al mes','Puedes tener conversaciones más desarrolladas.','#4f8bff')+
+      card('pro','Pro','9,99 € al mes','Respuestas bastante más desarrolladas que Simple y un personaje en tu pantalla como asistente.','#b36bff'));
+    box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=b.dataset.p;if(p==='free'){try{localStorage.setItem('gabot_plan_choice','free')}catch(e){}go('free')}else pay(p)})}
+  function pay(p){const price=p==='pro'?'9,99':'5,00';
+    box.innerHTML=wrap('<div style="font-size:20px;font-weight:800;margin-bottom:6px">GaBot '+(p==='pro'?'Pro':'Simple')+'</div><div style="opacity:.8;margin-bottom:14px">Cuesta <b>'+price+' € al mes</b> de tu cuenta de G Bank. Si se te acaba el mes, vuelves al plan Gratis hasta que pagues otra vez.</div>'+
+      '<input id="gpl-c" placeholder="Número de tarjeta G Bank" maxlength="9" inputmode="numeric" style="width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:12px;margin-bottom:8px;background:rgba(255,255,255,.1);color:#fff;font:inherit">'+
+      '<input id="gpl-p" type="password" placeholder="Contraseña" style="width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:12px;margin-bottom:8px;background:rgba(255,255,255,.1);color:#fff;font:inherit">'+
+      '<div id="gpl-e" style="color:#ff7a7a;min-height:20px;margin-bottom:6px"></div>'+
+      '<div style="display:flex;gap:8px"><button id="gpl-b" style="flex:1;border:0;border-radius:12px;padding:12px;background:'+(p==='pro'?'#8d5bff':'#4f8bff')+';color:#fff;font:700 15px system-ui;cursor:pointer">Pagar '+price+' € (1 mes)</button><button id="gpl-x" style="border:0;border-radius:12px;padding:12px 16px;background:rgba(255,255,255,.1);color:#fff;font:600 14px system-ui;cursor:pointer">Atrás</button></div>');
+    box.querySelector('#gpl-x').onclick=choose;
+    const b=box.querySelector('#gpl-b'),e=box.querySelector('#gpl-e');
+    b.onclick=async()=>{const c=box.querySelector('#gpl-c').value.trim(),pw=box.querySelector('#gpl-p').value;e.textContent='';
+      if(!c||!pw){e.textContent='Escribe tu tarjeta y contraseña de G Bank';return}
+      b.disabled=true;b.textContent='Comprobando…';
+      try{const id=await rpcE('gbank_login',{p_card_number:c,p_password:pw});
+        if(p==='pro'){const u=await rpcE('gabot_pro_pay',{p_ga:String(gid),p_account:String(id)});try{localStorage.setItem('gabot_pro_until',String(Date.parse(u)))}catch(x){}
+          const o=opts();if(!o.who){o.who='gasu';o.on=true;try{localStorage.setItem('gabot_pet',JSON.stringify(o))}catch(x){}}apply()}
+        else await rpcE('gabot_pay_ga',{p_ga:String(gid),p_account:String(id)});
+        try{localStorage.setItem('gabot_gbank_account_id',id);localStorage.removeItem('gabot_plan_choice')}catch(x){}
+        go(p)}
+      catch(x){b.disabled=false;b.textContent='Pagar '+price+' € (1 mes)';const m=String(x.message||'');
+        e.textContent=/BAD_PASSWORD/.test(m)?'Contraseña incorrecta':/NOT_FOUND/.test(m)?'No existe esa tarjeta en G Bank':/INSUFFICIENT_FUNDS/.test(m)?'No tienes saldo suficiente en G Bank':'No se ha podido pagar. Prueba otra vez.'}}}
+};
 const start=()=>{apply();checkPro();clearInterval(proT);proT=setInterval(checkPro,30*60*1000)};
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',()=>setTimeout(start,1500));else setTimeout(start,1500);
 })();

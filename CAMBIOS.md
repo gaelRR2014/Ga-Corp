@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-01 (4) · Cuenta de casa
+- **"Elige tu plan" al abrir GaBot**: Gratis (solo respuestas sencillas, sin IA), Simple (5,00 €, Flash-Lite) y Pro (9,99 €, modelo más potente y respuestas más desarrolladas, con personaje). `gaGabotPlan(caja, idGa, abrir)` en `gabot_pet.js`; lo usan `gabotGate` (GOS/FP) e `initGabotOG` (OpenG). Guarda `localStorage.gabot_plan` (y `gabot_plan_choice = 'free'` si elige Gratis). En Ajustes de GaBot sale "Tu plan" con el botón "Cambiar de plan" (`postMessage({type:'gabot-plans'})`).
+- **Personaje**: mira al cursor (se gira hacia él e inclina la cabeza). "Seguir el cursor": Siempre, Cada 10 segundos o No (`gabot_pet.follow = 'always' | '10s' | 'no'`). Si le dices "abre Gaelix" (o abre, ejecuta, inicia, ve a...), saca su cursor, va hasta el icono si se ve, hace clic y abre la app. OpenG enseña sus apps con `window.ogPetApi` (porque su código va dentro de una función).
+- Subido.
+
 ## 2027-01-01 (3) · Cuenta de casa
 - **GaBot Pro (9,99 € al mes de G Bank)**: personaje que vive en la pantalla de OpenG, Futurepad y Graphical OS.
   - Supabase: tabla `gabot_pro` y RPC `gabot_pro_until(p_ga)` (los dueños, siempre) y `gabot_pro_pay(p_ga, p_account)` (cobra 9,99 y también alarga GaBot normal).
