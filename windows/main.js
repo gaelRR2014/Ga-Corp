@@ -85,6 +85,12 @@ app.whenReady().then(() => {
     saveCfg();
     return cfg;
   });
+  /* foto de la ventana (para que el personaje de GaBot Pro vea la pantalla) */
+  ipcMain.handle('gw:capture', async () => {
+    if (!win) return null;
+    try { const img = await win.webContents.capturePage(); const sz = img.getSize(); const r = sz.width > 1024 ? img.resize({ width: 1024 }) : img;
+      return 'data:image/jpeg;base64,' + r.toJPEG(72).toString('base64'); } catch (e) { return null; }
+  });
   ipcMain.handle('gw:quit', () => { setTimeout(() => app.quit(), 100); return true; });
   ipcMain.handle('gw:shutdown', () => { exec('shutdown /s /t 0'); setTimeout(() => app.quit(), 300); return true; });
 

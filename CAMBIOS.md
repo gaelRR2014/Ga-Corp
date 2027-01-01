@@ -11,6 +11,12 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-01 (7) · Cuenta de casa
+- **Arreglo**: el personaje decía "No he podido contestar" siempre que usaba herramientas. Era `ver_pantalla` con `parameters:{type:'object',properties:{}}` (Gemini no acepta un objeto vacío, y daba 400). Ahora no lleva parámetros. Los errores ya dicen el motivo.
+- **Ve la pantalla**: con cada mensaje y después de cada `ver_pantalla` le llega a Gemini una foto de la pantalla, con el número (id) de cada elemento dibujado encima, y la lista de elementos. Solo se manda la foto más nueva. Si Gemini no acepta la foto en ese paso, se repite sin ella.
+  - Foto: OpenG para Windows 1.2.0 (`GaWindows.capture`, `webContents.capturePage`), APK 2.04 (`GaAndroid.screenshot`, dibuja la vista con las pestañas del Navegador incluidas) y, en la web, html2canvas de jsDelivr (no ve dentro de los marcos).
+- Subido.
+
 ## 2027-01-01 (6) · Cuenta de casa
 - **El personaje de GaBot Pro usa el sistema por ti** (Gemini con herramientas, en `gabot_pet.js`): `ver_pantalla` (lista de botones, campos y enlaces que se ven en la app abierta, también dentro de sus marcos de la misma web, cada uno con id), `abrir_app`, `cerrar_app`, `pulsar`, `escribir` (con Intro opcional; en listas elige la opción), `buscar` y `desplazar`. Se ve su cursor moviéndose y haciendo clic. Puede cambiar ajustes, buscar en apps, escribir notas, cerrar apps...
   - Seguridad: `pulsar` no deja pagar, transferir, comprar, borrar, restablecer, cerrar sesión... (`RISKY`) si el modelo no pone `confirmado=true`, y el modelo tiene la orden de preguntar antes en el chat.

@@ -469,6 +469,32 @@ public class MainActivity extends Activity {
 
     /** Lo que la web puede pedirle a la app: window.GaAndroid */
     private class Bridge {
+        /* foto de la pantalla (para que el personaje de GaBot Pro vea lo que hay): JPEG en base64, como mucho 1024 px de ancho */
+        @JavascriptInterface public String screenshot() {
+            final String[] out = { null };
+            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            runOnUiThread(() -> {
+                try {
+                    View v = root != null ? root : web;
+                    int w = v.getWidth(), h = v.getHeight();
+                    if (w > 0 && h > 0) {
+                        float sc = Math.min(1f, 1024f / w);
+                        Bitmap b = Bitmap.createBitmap(Math.max(1, Math.round(w * sc)), Math.max(1, Math.round(h * sc)), Bitmap.Config.RGB_565);
+                        Canvas c = new Canvas(b);
+                        c.scale(sc, sc);
+                        v.draw(c);
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        b.compress(Bitmap.CompressFormat.JPEG, 70, bo);
+                        b.recycle();
+                        out[0] = Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+                    }
+                } catch (Throwable ignored) {}
+                done.countDown();
+            });
+            try { done.await(3, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+            return out[0];
+        }
+
         /* Navegador: pestañas con Chromium de verdad (la web dice dónde va cada una, en píxeles de la página) */
         @JavascriptInterface public boolean nbCreate(final int id, final boolean incog) { runOnUiThread(() -> nbMake(id, incog)); return true; }
         @JavascriptInterface public void nbLoad(final int id, final String url) {

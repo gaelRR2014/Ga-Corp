@@ -124,16 +124,27 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
     if(!K.k)throw new Error('NOKEY');
     const sys='Eres '+P.n+', el personaje asistente de GaBot que vive en la pantalla de '+SYS+'. Eres '+P.p+'. '+(K.p?'Estilo extra: '+K.p+'. ':'')+
       'Además de hablar, puedes USAR EL SISTEMA por la persona con tus herramientas: abrir y cerrar apps, mirar la pantalla, pulsar botones e interruptores, escribir en campos, buscar y bajar la pantalla. '+
-      'Si te piden hacer algo en el sistema (buscar, escribir, cambiar un ajuste, cerrar una app...), hazlo tú con las herramientas, paso a paso: usa ver_pantalla antes de pulsar o escribir y otra vez después de cada cambio. Los ajustes están en la app Ajustes. '+
+      'Ves la pantalla: con cada mensaje y cada vez que usas ver_pantalla te llega una captura con números rojos encima de cada elemento (el número es su id). Fíjate en la imagen para entender dónde está cada cosa. '+
+      'Si te piden hacer algo en el sistema (buscar, escribir, cambiar un ajuste, cerrar una app...), hazlo tú con las herramientas, paso a paso, mirando la pantalla después de cada cambio. Para buscar en internet usa la app Navegador. Los ajustes están en la app Ajustes. Si algo no sale a la primera, prueba otra forma. '+
       'Nunca pagues, transfieras dinero, compres, borres cosas, cierres sesión ni envíes mensajes a otras personas sin que la persona lo confirme antes en el chat: pregúntale primero. '+
       'Al acabar, di en 1 o 2 frases qué has hecho. Si solo es una pregunta, contesta corto (2 a 4 frases), claro y amable. Responde siempre en el idioma de la persona.';
     const mdl=(K.m&&K.m!=='gemini-3.1-flash-lite')?K.m:'gemini-2.5-flash';
     const contents=hist.map(h=>({role:h.r,parts:[{text:h.t}]}));
+    /* con la pregunta va lo que hay en pantalla ahora mismo: la foto (con números) y la lista de elementos */
+    try{w.textContent='Mirando la pantalla...';const sc=scan(),img=await shot();const lastU=contents[contents.length-1];
+      lastU.parts.push({text:'[Pantalla ahora: app abierta = '+sc.app_abierta+'. Elementos: '+JSON.stringify(sc.elementos).slice(0,6000)+']'});
+      if(img)lastU.parts.push({inlineData:{mimeType:'image/jpeg',data:img}})}catch(e){}
     let tx='',steps=0,hidden=false,wasOpen=!chat.classList.contains('hide');
+    const ask=async cts=>fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.k},
+        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:cts,tools:TOOLS})});
+    const noImg=cts=>cts.map(c=>({role:c.role,parts:(c.parts||[]).filter(x=>!x.inlineData)}));
     for(;;){
-      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.k},
-        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents,tools:TOOLS})});
-      if(!r.ok)throw new Error('HTTP'+r.status);
+      /* solo va la foto más nueva (gasta menos y no llena el límite) */
+      {let seen=false;for(let i=contents.length-1;i>=0;i--){const ps=contents[i].parts||[];for(let j=ps.length-1;j>=0;j--){if(ps[j].inlineData){if(seen)ps.splice(j,1);else seen=true}}}}
+      let r=await ask(contents);
+      /* si Gemini no acepta la foto en ese paso, se repite sin fotos */
+      if(r.status===400&&contents.some(c=>(c.parts||[]).some(x=>x.inlineData))){const r2=await ask(noImg(contents));if(r2.ok){r=r2;for(const c of contents)c.parts=(c.parts||[]).filter(x=>!x.inlineData)}}
+      if(!r.ok){let det='';try{const j=await r.json();det=(j&&j.error&&j.error.message)||''}catch(x){}throw new Error('HTTP'+r.status+' '+det)}
       const d=await r.json();const c=d.candidates&&d.candidates[0];const content=c&&c.content;const parts=(content&&content.parts)||[];
       const calls=parts.filter(x=>x.functionCall);
       if(!calls.length||steps>=12){tx=parts.map(x=>x.text||'').join('').trim();break}
@@ -142,14 +153,15 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
         if(fc.name!=='ver_pantalla'&&!hidden&&wasOpen){hidden=true;chat.classList.add('hide');el.classList.add('min');el.querySelector('.dot').textContent='...'}
         w.textContent=({abrir_app:'Abriendo ',cerrar_app:'Cerrando ',pulsar:'Pulsando...',escribir:'Escribiendo...',buscar:'Buscando ',desplazar:'Bajando...',ver_pantalla:'Mirando la pantalla...'}[fc.name]||'Haciendo...')+((fc.args&&(fc.args.nombre||fc.args.texto&&fc.name==='buscar'&&fc.args.texto))||'');
         st.acting=true;const out=await tool(fc.name,fc.args||{});st.acting=false;
-        resp.push({functionResponse:{name:fc.name,response:{result:out}}})}
+        resp.push({functionResponse:{name:fc.name,response:{result:out}}});
+        if(fc.name==='ver_pantalla'){const img=await shot();if(img)resp.push({inlineData:{mimeType:'image/jpeg',data:img}})}}
       contents.push({role:'user',parts:resp})}
     curHide();
     if(hidden){chat.classList.remove('hide');el.classList.remove('min');posChat()}
     w.remove();addMsg('b',tx||(steps?'¡Hecho!':'No sé qué decir a eso.'));
     if(el.classList.contains('min')){el.querySelector('.dot').textContent='1'}
   }catch(e){st.acting=false;curHide();w.remove();const m=String(e.message||'');
-    addMsg('e',m==='NOKEY'?'Necesito la clave de Gemini: ponla en GaBot > Ajustes.':/HTTP429/.test(m)?'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.':'No he podido contestar. Prueba otra vez.').className='m b'}
+    addMsg('e',m==='NOKEY'?'Necesito la clave de Gemini: ponla en GaBot > Ajustes.':/HTTP429/.test(m)?'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.':/HTTP40[03]/.test(m)&&/key|API_KEY|permission/i.test(m)?'La clave de Gemini no vale. Revísala en GaBot > Ajustes.':'No he podido hacerlo ('+m.slice(0,140)+'). Prueba otra vez.').className='m b'}
   st.busy=false;setTimeout(()=>{st.talking=false},1800);paintMin()}
 /* ---- abrir apps con su cursor ---- */
 const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -213,6 +225,24 @@ function scan(){snap=new Map();const C=topCtx(),out=[];let n=0;
   C.roots.forEach(r=>walk(r,document,{x:0,y:0},0));
   const L=appList(),nm=C.app?((L.find(a=>a.id===C.app)||{}).n||C.app):null;
   return{app_abierta:nm||'ninguna (pantalla de inicio)',elementos:out}}
+/* ---- captura de la pantalla (para que la vea): Windows (.exe) y APK hacen una foto de verdad; en la web se dibuja con html2canvas ---- */
+let h2c=null;
+function loadH2C(){if(window.html2canvas)return Promise.resolve(window.html2canvas);if(h2c)return h2c;
+  h2c=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';s.onload=()=>ok(window.html2canvas);s.onerror=()=>{h2c=null;ko(new Error('h2c'))};document.head.appendChild(s)});return h2c}
+async function rawShot(){
+  try{const W=window.GaWindows;if(W&&W.capture){const d=await W.capture();if(d)return d}}catch(e){}
+  try{const A=window.GaAndroid;if(A&&A.screenshot){const b=A.screenshot();if(b)return 'data:image/jpeg;base64,'+b}}catch(e){}
+  try{const H=await loadH2C();const c=await H(document.body,{x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight,scale:Math.min(1,1000/innerWidth),useCORS:true,logging:false,backgroundColor:'#000',
+      ignoreElements:e=>e.id==='gpet'||e.id==='gpet-chat'||e.id==='gpet-cur'});return c.toDataURL('image/jpeg',.7)}catch(e){}
+  return null}
+/* pone encima de la foto el número de cada elemento (así sabe qué id es cada cosa) */
+async function shot(){const src=await rawShot();if(!src)return null;
+  return await new Promise(res=>{const im=new Image();im.onload=()=>{try{const sc=Math.min(1,1024/im.width),cw=Math.round(im.width*sc),ch=Math.round(im.height*sc);
+      const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');g.drawImage(im,0,0,cw,ch);
+      const k=cw/innerWidth;g.font='bold '+Math.max(11,Math.round(13*k*1.2))+'px system-ui,sans-serif';g.textBaseline='middle';
+      snap.forEach((o,id)=>{try{const r=o.e.getBoundingClientRect();const x=(o.off.x+r.left)*k,y=(o.off.y+r.top)*k;const t=String(id),w=g.measureText(t).width+8,h=16;
+        g.fillStyle='rgba(255,40,90,.9)';g.fillRect(x,y,w,h);g.fillStyle='#fff';g.fillText(t,x+4,y+h/2+1)}catch(e){}});
+      res(c.toDataURL('image/jpeg',.72).split(',')[1])}catch(e){res(null)}};im.onerror=()=>res(null);im.src=src})}
 function pointOf(o){const r=o.e.getBoundingClientRect();return{x:o.off.x+r.left+r.width/2,y:o.off.y+r.top+r.height/2}}
 function curMove(x,y){return new Promise(res=>{let c=document.getElementById('gpet-cur');
   if(!c){c=document.createElement('div');c.id='gpet-cur';c.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 11-6.5 1 3.6 7.2-2.7 1.3-3.6-7.3L4 20z" fill="#fff" stroke="#1d2340" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -259,7 +289,7 @@ async function tool(name,a){a=a||{};
   return{error:'Herramienta desconocida'}
   }catch(err){return{error:String(err&&err.message||err)}}}
 const TOOLS=[{functionDeclarations:[
-  {name:'ver_pantalla',description:'Mira qué app está abierta y qué botones, campos y enlaces se ven ahora, cada uno con un id. Úsala antes de pulsar o escribir, y otra vez después de cada cambio.',parameters:{type:'object',properties:{}}},
+  {name:'ver_pantalla',description:'Mira la pantalla ahora mismo: te llega una captura de pantalla con números encima de cada botón, campo y enlace, y la lista de esos elementos con su id. Úsala antes de pulsar o escribir, y otra vez después de cada cambio.'},
   {name:'abrir_app',description:'Abre una app del sistema por su nombre (Ajustes, Navegador, Gaelix, Notas, Calculadora...).',parameters:{type:'object',properties:{nombre:{type:'string'}},required:['nombre']}},
   {name:'cerrar_app',description:'Cierra la app abierta (o la que digas por su nombre).',parameters:{type:'object',properties:{nombre:{type:'string'}}}},
   {name:'pulsar',description:'Pulsa un botón, enlace, interruptor, icono o pestaña de la pantalla por su id (de ver_pantalla). Para pagar, transferir, borrar, comprar o cerrar sesión pon confirmado=true SOLO si la persona ya lo ha confirmado en el chat.',parameters:{type:'object',properties:{id:{type:'integer'},confirmado:{type:'boolean'}},required:['id']}},

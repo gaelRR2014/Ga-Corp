@@ -5,6 +5,7 @@ if (location.host === 'ga-corporation.vercel.app') {
     webview: true,
     get: () => ipcRenderer.invoke('gw:get'),
     set: o => ipcRenderer.invoke('gw:set', o),
+    capture: () => ipcRenderer.invoke('gw:capture'),
     quit: () => ipcRenderer.invoke('gw:quit'),
     shutdown: () => ipcRenderer.invoke('gw:shutdown')
   });

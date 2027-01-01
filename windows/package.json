@@ -1,7 +1,7 @@
 {
   "name": "openg-windows",
   "productName": "OpenG",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "OpenG de Ga Corporation para Windows",
   "author": "Ga Corporation",
   "main": "main.js",
