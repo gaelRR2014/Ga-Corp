@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 (5) · Cuenta de casa
+- **Navegador de Graphical OS y Futurepad nuevo, estilo Chrome** (`B.browser` en `graphicalos.html`, clases `.cr*`): barra con atrás, adelante, barra de direcciones (con recargar), contador de pestañas y menú ⋮. Pantalla de inicio con el nombre del buscador, buscador grande, accesos directos con icono de la web (se añaden con "Añadir" y se quitan manteniendo pulsado; `cfg.brSites`) y "Recientes" (`cfg.brHist`). Pestañas (también de incógnito) con vista de tarjetas. Menú: nueva pestaña, incógnito, historial, borrar historial, cambiar buscador y abrir fuera.
+  - En la APK sigue con Chromium de verdad (`gaNB`); en la web, con marco.
+- Subido.
+
 ## 2027-01-02 (4) · Cuenta de casa
 - GaBot y el personaje: si Google da 500/502/503/504 ("mucha demanda"), sale el aviso "Ahora mismo Google tiene muchísima gente usando Gemini. Prueba otra vez en un rato." (sin repetir solo: Gael no lo quiere).
 - Subido.

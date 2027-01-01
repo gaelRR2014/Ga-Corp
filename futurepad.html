@@ -163,6 +163,69 @@ textarea{width:100%;height:60vh;border-radius:24px;border:0;padding:18px;backgro
 .brtiles{width:100%;margin-top:18px}
 .eb{width:40px;height:40px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.5),transparent 45%),var(--c)}
 .eb.big{width:64px;height:64px;font-size:28px}
+/* Navegador estilo Chrome */
+.crw{position:relative;display:flex;flex-direction:column;height:calc(100% - 4px);min-height:60vh;border-radius:22px;overflow:hidden;background:var(--crbg,rgba(20,22,34,.55));border:1px solid rgba(255,255,255,.08)}
+html.light .crw{--crbg:rgba(255,255,255,.7)}
+.crw.incog{--crbg:#1c1d24}
+.crbar{position:relative;display:flex;align-items:center;gap:4px;padding:8px 8px 6px}
+.crb{width:38px;height:38px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;color:var(--tx);background:none}
+.crb:disabled{opacity:.35}.crb:not(:disabled):active{background:rgba(128,128,128,.22)}
+.crb svg,.crsearch svg,.crico svg,.crfav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.crb [cx]{fill:currentColor;stroke:none}
+.crb.sm{width:32px;height:32px}
+.cromni{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:42px;padding:0 4px 0 12px;border-radius:21px;background:rgba(128,128,128,.18)}
+.crico{display:grid;place-items:center;opacity:.75;color:var(--tx)}.crico svg{width:17px;height:17px}
+.crin{flex:1;min-width:0;border:0;background:none;color:var(--tx);font-size:15px;outline:none}
+.crtabs{width:38px;height:38px;flex:0 0 auto;display:grid;place-items:center;background:none;color:var(--tx)}
+.crtabs span{min-width:22px;height:22px;padding:0 4px;border:2px solid currentColor;border-radius:6px;font:700 12px system-ui;display:grid;place-items:center}
+.crmenu{position:absolute;right:8px;top:50px;z-index:5;min-width:230px;padding:6px;border-radius:16px;background:var(--glass2,rgba(30,32,46,.97));color:var(--tx);box-shadow:0 14px 40px rgba(0,0,0,.4);display:none}
+html.light .crmenu{background:rgba(255,255,255,.98)}
+.crmenu.on{display:block}.crmenu div{padding:11px 12px;border-radius:10px;font-size:15px;cursor:pointer}.crmenu div:active{background:rgba(128,128,128,.2)}
+.crprog{height:3px;background:transparent;position:relative;overflow:hidden}
+.crprog.on::after,.crprog.done::after{content:"";position:absolute;left:0;top:0;bottom:0;width:70%;background:var(--ac,#4f8bff);animation:crp 1.2s ease-out}
+.crprog.done::after{width:100%;transition:opacity .4s;opacity:0}
+@keyframes crp{from{width:5%}to{width:70%}}
+.crstage{position:relative;flex:1;min-height:0}
+.crview{position:absolute;inset:0;display:none;overflow:auto;flex-direction:column}.crview.on{display:flex}
+.crview iframe{flex:1;width:100%;border:0;background:#fff}
+.crntp{display:flex;flex-direction:column;align-items:center;padding:7vh 16px 24px;gap:18px;min-height:100%;box-sizing:border-box}
+.crntp>*{flex-shrink:0}
+.crlogo{font:800 clamp(38px,9vw,58px)/1 system-ui,-apple-system,sans-serif;letter-spacing:-.02em;color:var(--c);text-shadow:0 6px 30px color-mix(in srgb,var(--c) 40%,transparent)}
+.crinc{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--tx)}.crinc svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:1.6}.crinc p{opacity:.7;max-width:320px;margin:0}
+.crsearch{width:min(560px,100%);height:50px;display:flex;align-items:center;gap:10px;padding:0 18px;border-radius:25px;background:rgba(128,128,128,.2);color:var(--tx);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.crsearch input{flex:1;min-width:0;border:0;background:none;color:var(--tx);font-size:16px;outline:none}
+.crsc{width:min(560px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;margin-top:4px}
+.crt{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:6px 2px;border-radius:14px;cursor:pointer;color:var(--tx);user-select:none;-webkit-user-select:none}
+.crt:active{background:rgba(128,128,128,.15)}
+.crfav{position:relative;width:52px;height:52px;border-radius:50%;background:rgba(128,128,128,.22);display:grid;place-items:center;overflow:hidden}
+.crfav img{width:26px;height:26px;position:relative;z-index:1;border-radius:4px;background:transparent}
+.crfav i{position:absolute;font:700 20px system-ui;font-style:normal;opacity:.8}
+.crfav img+i{display:none}
+.crnm{font-size:12.5px;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crdel{position:absolute;top:0;right:8px;width:22px;height:22px;border-radius:50%;background:#e5484d;color:#fff;display:none;place-items:center;z-index:2}
+.crdel svg{width:12px;height:12px;stroke:#fff;stroke-width:3;fill:none}
+.crsc.edit .crt[data-i]{animation:crw .25s ease-in-out infinite alternate}.crsc.edit .crdel{display:grid}
+@keyframes crw{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.cradd{width:min(560px,100%);display:none;gap:6px}.cradd.on{display:flex}
+.cradd input{flex:1;min-width:0;border:0;border-radius:12px;padding:10px 12px;background:rgba(128,128,128,.2);color:var(--tx);font-size:14px;outline:none}
+.cradd button{border-radius:12px;padding:0 14px;background:var(--ac,#4f8bff);color:#fff;font-weight:600}
+.crrec{width:min(560px,100%)}.crrh{font-weight:700;opacity:.8;margin:6px 4px 6px;color:var(--tx)}
+.crr{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:9px 8px;border-radius:12px;cursor:pointer;color:var(--tx);width:100%;box-sizing:border-box}
+.crr:active{background:rgba(128,128,128,.15)}.crr img{grid-row:span 2;width:20px;height:20px;border-radius:4px}
+.crr span{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crr small{font-size:12px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crswitch{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;background:var(--crsw,#10111a);color:var(--tx)}
+html.light .crswitch{--crsw:#eef0f6}
+.crswitch.on{display:flex}
+.crsh{display:flex;align-items:center;gap:6px;padding:12px 12px 8px}.crsh b{flex:1;font-size:17px}
+.crdone{padding:8px 14px;border-radius:14px;background:var(--ac,#4f8bff);color:#fff;font-weight:700}
+.crgrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:6px 12px 16px;align-content:start}
+.crcard{border-radius:16px;overflow:hidden;background:rgba(128,128,128,.18);border:2px solid transparent;cursor:pointer}
+.crcard.on{border-color:var(--ac,#4f8bff)}.crcard.incog{background:#2a2b33;color:#eee}
+.crch{display:flex;align-items:center;gap:6px;padding:7px 6px 7px 10px;font-size:13px}.crch img{width:16px;height:16px;border-radius:3px}
+.crch span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crch button{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:none;color:inherit}.crch button svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.5;fill:none}
+.crcb{height:110px;display:grid;place-items:center;font-size:13px;opacity:.7;background:rgba(0,0,0,.12)}.crcb svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:1.8}
+
 .logo{width:92px;height:92px;border-radius:30px;display:grid;place-items:center;font-size:44px;font-weight:800;color:#fff;animation:pu 2s infinite}
 #cc{max-height:85%;overflow:auto}
 #pinp{position:absolute;inset:0;z-index:11;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px)}
@@ -2532,39 +2595,89 @@ B.weather=function(b){
 };
 /* ===== navegador ===== */
 const ENG={google:{n:'Google',c:'#4285F4',in:true,u:q=>'https://www.google.com/search?igu=1&q='+encodeURIComponent(q)},bing:{n:'Bing',c:'#00A4EF',u:q=>'https://www.bing.com/search?q='+encodeURIComponent(q)},duck:{n:'DuckDuckGo',c:'#DE5833',u:q=>'https://duckduckgo.com/?q='+encodeURIComponent(q)},yahoo:{n:'Yahoo',c:'#6001D2',u:q=>'https://search.yahoo.com/search?p='+encodeURIComponent(q)}};
+/* Navegador (estilo pantalla de inicio de Chrome): pestañas, accesos directos, recientes y buscador.
+   En la APK usa Chromium de verdad (gaNB); en la web, un marco (muchas webs no dejan abrirse dentro). */
 B.browser=function(b){
-  b.innerHTML='<div class="brbar"><button class="gbtn sm" id="bb">'+ICO.back+'</button><input class="fi" id="bu" placeholder="Buscar o escribir dirección" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="gbtn sm" id="bh">'+ICO.home+'</button><button class="gbtn sm" id="bx">'+ICO.ext+'</button></div><div id="bv" class="brview"></div>';
-  const v=b.querySelector('#bv'),u=b.querySelector('#bu');let hist=[],curU='';
-  /* en la APK, el Navegador usa Chromium de verdad: abre cualquier web */
-  const NAT=!!(window.gaNB&&gaNB.mode());let nv=null;
-  const drop=()=>{if(nv){try{nv.destroy()}catch(e){}nv=null}};
-  const natGo=url=>{curU=url;u.value=url;
-    if(!nv||nv.dead){drop();v.innerHTML='';v.style.position='relative';
-      nv=gaNB.create(v,{},{onUrl(x){curU=x;if(document.activeElement!==u)u.value=x},onGone(){nv=null;v.innerHTML='<div class="brhome"><p class="empty">Esta página se ha cerrado. Vuelve a abrirla.</p></div>'}})}
-    nv.load(url)};
-  const home=()=>{
-    drop();curU='';u.value='';const e=ENG[cfg.eng]||ENG.google;
-    if(!cfg.eng){v.innerHTML='<div class="brhome"><b style="font-size:20px">Elige tu buscador</b><p class="empty">Puedes cambiarlo cuando quieras desde aquí.</p>'+Object.entries(ENG).map(([k,x])=>'<div class="li glass" data-e="'+k+'"><span class="eb" style="--c:'+x.c+'">'+x.n[0]+'</span><span class="li-tx"><b>'+x.n+'</b><small>'+(x.in?'Se abre aquí dentro':'Se abre fuera (no deja mostrarse aquí)')+'</small></span></div>').join('')+'</div>';
-      v.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{cfg.eng=x.dataset.e;save();home()});return}
-    v.innerHTML='<div class="brhome"><span class="eb big" style="--c:'+e.c+'">'+e.n[0]+'</span><b style="font-size:20px;margin-top:10px">'+e.n+'</b><p class="empty">'+(e.in?'Los resultados se abren aquí.':'Los resultados se abren fuera de Futurepad.')+'</p><button class="gbtn" id="bc">Cambiar buscador</button><div class="brtiles"><div class="li glass" data-u="https://es.m.wikipedia.org/"><span class="eb" style="--c:#8a94a8">W</span><span class="li-tx"><b>Wikipedia</b></span></div><div class="li glass" data-u="https://www.google.com/webhp?igu=1"><span class="eb" style="--c:#4285F4">G</span><span class="li-tx"><b>Google</b></span></div></div></div>';
-    v.querySelector('#bc').onclick=()=>{delete cfg.eng;save();home()};
-    v.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>go(x.dataset.u));
-  };
-  const go=(raw,noPush)=>{
-    raw=(raw||'').trim();if(!raw)return;let url;
-    if(/^https?:\/\//i.test(raw))url=raw;else if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(raw))url='https://'+raw;
-    else{const e=ENG[cfg.eng]||ENG.google;url=e.u(raw);if(!e.in&&!NAT){window.open(url,'_blank');v.innerHTML='<div class="brhome"><b>Resultados abiertos fuera</b><p class="empty">'+e.n+' no deja mostrarse dentro de Futurepad.</p><button class="gbtn" id="bg">Buscar con Google aquí</button></div>';v.querySelector('#bg').onclick=()=>go(ENG.google.u(raw));return}}
-    if(NAT){natGo(url);return}
-    if(!noPush&&curU)hist.push(curU);curU=url;u.value=url;
-    v.innerHTML='<div class="brnote">Si sale «se rechazó la conexión», esa web no se puede abrir aquí. <button id="bo">Abrir fuera</button></div><iframe referrerpolicy="no-referrer"></iframe>';
-    v.querySelector('#bo').onclick=()=>window.open(url,'_blank');
-    v.querySelector('iframe').src=url;
-  };
-  u.onkeydown=e=>{if(e.key==='Enter'){go(u.value);u.blur()}};
-  b.querySelector('#bb').onclick=()=>{if(nv){if(nv.back)nv.goBack();else home();return}if(hist.length)go(hist.pop(),true);else home()};
-  b.querySelector('#bh').onclick=()=>{hist=[];home()};
-  b.querySelector('#bx').onclick=()=>{if(curU)window.open(curU,'_blank')};
-  home();
+  const E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const NAT=!!(window.gaNB&&gaNB.mode());
+  const IC={back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',fwd:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    rel:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',
+    more:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',
+    search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    incog:'<svg viewBox="0 0 24 24"><path d="M3 12h18M6 12l2-6h8l2 6"/><circle cx="8" cy="16.5" r="2.5"/><circle cx="16" cy="16.5" r="2.5"/><path d="M10.5 16.5h3"/></svg>'};
+  const DEF=[{n:'YouTube',u:'https://m.youtube.com'},{n:'Wikipedia',u:'https://es.m.wikipedia.org'},{n:'Twitch',u:'https://m.twitch.tv'},{n:'Reddit',u:'https://www.reddit.com'},
+    {n:'GitHub',u:'https://github.com'},{n:'Instagram',u:'https://www.instagram.com'},{n:'Spotify',u:'https://open.spotify.com'},{n:'Gaelix',u:location.origin+'/gaelix.html'}];
+  const sites=()=>Array.isArray(cfg.brSites)?cfg.brSites:DEF.slice();
+  const hist=()=>Array.isArray(cfg.brHist)?cfg.brHist:[];
+  const eng=()=>ENG[cfg.eng]||ENG.google;
+  const host=u=>{try{return new URL(u).hostname.replace(/^www\.|^m\./,'')}catch(e){return u}};
+  const fav=u=>'https://icons.duckduckgo.com/ip3/'+host(u)+'.ico';
+  b.innerHTML='<div class="crw"><div class="crbar"><button class="crb" data-a="back" title="Atrás">'+IC.back+'</button><button class="crb" data-a="fwd" title="Adelante">'+IC.fwd+'</button>'+
+    '<div class="cromni"><span class="crico"></span><input class="crin" placeholder="Busca o escribe una URL" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"><button class="crb sm" data-a="rel" title="Recargar">'+IC.rel+'</button></div>'+
+    '<button class="crtabs" data-a="tabs" title="Pestañas"><span>1</span></button><button class="crb" data-a="menu" title="Más">'+IC.more+'</button>'+
+    '<div class="crmenu"><div data-m="new">Nueva pestaña</div><div data-m="incog">Nueva pestaña de incógnito</div><div data-m="hist">Historial</div><div data-m="clear">Borrar historial</div><div data-m="eng">Buscador: <b class="cren"></b></div><div data-m="out">Abrir fuera</div></div></div>'+
+    '<div class="crprog"></div><div class="crstage"></div><div class="crswitch"></div></div>';
+  const W=b.querySelector('.crw'),inp=b.querySelector('.crin'),ico=b.querySelector('.crico'),stage=b.querySelector('.crstage'),prog=b.querySelector('.crprog'),menu=b.querySelector('.crmenu'),sw=b.querySelector('.crswitch');
+  let tabs=[],cur=null,seq=0;
+  const saveHist=u=>{if(!u||/^about:/.test(u))return;const h=hist().filter(x=>x.u!==u);h.unshift({u,t:Date.now()});cfg.brHist=h.slice(0,60);save()};
+  function loading(on){prog.className='crprog'+(on?' on':' done');if(!on)setTimeout(()=>{if(prog.classList.contains('done'))prog.className='crprog'},400)}
+  function paint(){const t=cur;b.querySelector('.crtabs span').textContent=tabs.length;W.classList.toggle('incog',!!(t&&t.incog));
+    if(document.activeElement!==inp)inp.value=t&&t.url?t.url:'';
+    ico.innerHTML=t&&t.incog?IC.incog:t&&t.url?(/^https:/.test(t.url)?IC.lock:''):IC.search;
+    b.querySelector('[data-a=back]').disabled=!(t&&(t.nb?t.nb.back||t.url:t.url));b.querySelector('[data-a=fwd]').disabled=!(t&&(t.nb?t.nb.fwd:t.fw&&t.fw.length));
+    b.querySelector('.cren').textContent=eng().n}
+  function newTab(incog){const t={id:++seq,incog:!!incog,url:'',title:incog?'Incógnito':'Nueva pestaña',bk:[],fw:[]};t.v=document.createElement('div');t.v.className='crview';stage.appendChild(t.v);tabs.push(t);show(t);home(t);return t}
+  function show(t){cur=t;tabs.forEach(x=>x.v.classList.toggle('on',x===t));sw.classList.remove('on');paint()}
+  function drop(t){if(t.nb){try{t.nb.destroy()}catch(e){}t.nb=null}}
+  function closeTab(t){drop(t);t.v.remove();tabs=tabs.filter(x=>x!==t);if(!tabs.length)newTab();else if(cur===t)show(tabs[tabs.length-1]);else paint();if(sw.classList.contains('on'))switcher()}
+  function home(t){drop(t);t.url='';t.title=t.incog?'Incógnito':'Nueva pestaña';const e=eng();
+    t.v.innerHTML='<div class="crntp">'+(t.incog?'<div class="crinc">'+IC.incog+'<b>Modo incógnito</b><p>Lo que visites en esta pestaña no se guarda en el historial.</p></div>':'<div class="crlogo" style="--c:'+e.c+'">'+E(e.n)+'</div>')+
+      '<div class="crsearch">'+IC.search+'<input placeholder="Busca o escribe una URL" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div>'+
+      (t.incog?'':'<div class="crsc">'+sites().map((s,i)=>'<div class="crt" data-i="'+i+'"><button class="crdel" data-d="'+i+'" title="Quitar">'+IC.x+'</button><span class="crfav"><img src="'+E(fav(s.u))+'" alt="" onerror="this.remove()"><i>'+E((s.n||'?')[0])+'</i></span><span class="crnm">'+E(s.n)+'</span></div>').join('')+
+        (sites().length<12?'<div class="crt add"><span class="crfav">'+IC.plus+'</span><span class="crnm">Añadir</span></div>':'')+'</div>'+
+        '<div class="cradd"><input class="cran" placeholder="Nombre"><input class="crau" placeholder="https://..." autocapitalize="none"><button class="crok">Guardar</button></div>'+
+        (hist().length?'<div class="crrec"><div class="crrh">Recientes</div>'+hist().slice(0,5).map(h=>'<div class="crr" data-u="'+E(h.u)+'"><img src="'+E(fav(h.u))+'" alt="" onerror="this.style.visibility=\'hidden\'"><span>'+E(host(h.u))+'</span><small>'+E(h.u)+'</small></div>').join('')+'</div>':''))+'</div>';
+    const si=t.v.querySelector('.crsearch input');si.onkeydown=ev=>{if(ev.key==='Enter'){go(t,si.value);si.blur()}};
+    t.v.querySelectorAll('.crt[data-i]').forEach(x=>{let lp=0;x.onclick=ev=>{if(ev.target.closest('.crdel')||t.v.querySelector('.crsc').classList.contains('edit'))return;const s=sites()[+x.dataset.i];if(s)go(t,s.u)};
+      x.addEventListener('pointerdown',()=>{lp=setTimeout(()=>t.v.querySelector('.crsc').classList.add('edit'),550)});['pointerup','pointerleave','pointercancel'].forEach(k=>x.addEventListener(k,()=>clearTimeout(lp)));x.oncontextmenu=ev=>{ev.preventDefault();t.v.querySelector('.crsc').classList.add('edit')}});
+    t.v.querySelectorAll('.crdel').forEach(x=>x.onclick=()=>{const a=sites().slice();a.splice(+x.dataset.d,1);cfg.brSites=a;save();home(t)});
+    const ad=t.v.querySelector('.crt.add');if(ad)ad.onclick=()=>{const f=t.v.querySelector('.cradd');f.classList.toggle('on');f.querySelector('.cran').focus()};
+    const ok=t.v.querySelector('.crok');if(ok)ok.onclick=()=>{const n=t.v.querySelector('.cran').value.trim();let u=t.v.querySelector('.crau').value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;cfg.brSites=sites().concat({n:n||host(u),u});save();home(t)};
+    t.v.querySelectorAll('.crr').forEach(x=>x.onclick=()=>go(t,x.dataset.u));
+    t.v.onclick=ev=>{const sc=t.v.querySelector('.crsc');if(sc&&sc.classList.contains('edit')&&!ev.target.closest('.crt'))sc.classList.remove('edit')};
+    if(t===cur)paint()}
+  function histPage(t){drop(t);t.url='';t.title='Historial';
+    t.v.innerHTML='<div class="crntp" style="justify-content:flex-start"><div class="crrh" style="font-size:20px;margin:6px 0 10px">Historial</div>'+(hist().length?hist().map(h=>'<div class="crr" data-u="'+E(h.u)+'"><img src="'+E(fav(h.u))+'" alt="" onerror="this.style.visibility=\'hidden\'"><span>'+E(host(h.u))+'</span><small>'+E(new Date(h.t).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+'</small></div>').join(''):'<p class="empty">No hay nada en el historial.</p>')+'</div>';
+    t.v.querySelectorAll('.crr').forEach(x=>x.onclick=()=>go(t,x.dataset.u));paint()}
+  function norm(raw){raw=(raw||'').trim();if(!raw)return null;if(/^https?:\/\//i.test(raw))return{u:raw};if(/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#].*)?$/.test(raw)&&!raw.includes(' '))return{u:'https://'+raw};const e=eng();return{u:e.u(raw),q:raw,inside:e.in||NAT}}
+  function load(t,u){t.url=u;t.title=host(u);if(!t.incog)saveHist(u);
+    if(NAT){if(!t.nb||t.nb.dead){t.v.innerHTML='';t.v.style.position='relative';
+        t.nb=gaNB.create(t.v,{incog:t.incog},{onUrl(x){t.url=x;t.title=host(x);if(!t.incog)saveHist(x);if(t===cur)paint()},onTitle(x){if(x)t.title=x;if(sw.classList.contains('on'))switcher()},onLoading(on){if(t===cur)loading(on)},onNav(){if(t===cur)paint()},onGone(){t.nb=null;t.v.innerHTML='<div class="crntp"><p class="empty">Esta página se ha cerrado. Pulsa Recargar.</p></div>'}})}
+      t.nb.load(u)}
+    else{t.v.innerHTML='<div class="brnote">Si sale «se rechazó la conexión», esa web no se puede abrir aquí. <button>Abrir fuera</button></div><iframe referrerpolicy="no-referrer"></iframe>';
+      t.v.querySelector('.brnote button').onclick=()=>window.open(u,'_blank');const f=t.v.querySelector('iframe');loading(true);f.onload=()=>{if(t===cur)loading(false)};f.src=u}
+    if(t===cur)paint()}
+  function go(t,raw){const r=norm(raw);if(!r)return;if(r.q&&!r.inside){window.open(r.u,'_blank');return}
+    if(t.url&&!t.nb){t.bk.push(t.url);t.fw=[]}else if(!t.url){t.bk.push('')}load(t,r.u)}
+  function switcher(){sw.innerHTML='<div class="crsh"><b>'+tabs.length+' pestaña'+(tabs.length===1?'':'s')+'</b><button class="crb" data-n="1">'+IC.plus+'</button><button class="crb" data-n="2" title="Incógnito">'+IC.incog+'</button><button class="crdone">Hecho</button></div><div class="crgrid">'+
+      tabs.map(t=>'<div class="crcard'+(t===cur?' on':'')+(t.incog?' incog':'')+'" data-t="'+t.id+'"><div class="crch"><img src="'+(t.url?E(fav(t.url)):'')+'" alt="" onerror="this.style.visibility=\'hidden\'"><span>'+E(t.title)+'</span><button data-x="'+t.id+'">'+IC.x+'</button></div><div class="crcb">'+(t.url?E(host(t.url)):(t.incog?IC.incog:IC.search))+'</div></div>').join('')+'</div>';
+    sw.classList.add('on');
+    sw.querySelectorAll('.crcard').forEach(c=>c.onclick=ev=>{const t=tabs.find(x=>x.id==c.dataset.t);if(ev.target.closest('[data-x]')){closeTab(t);return}show(t)});
+    sw.querySelector('[data-n="1"]').onclick=()=>newTab(false);sw.querySelector('[data-n="2"]').onclick=()=>newTab(true);sw.querySelector('.crdone').onclick=()=>sw.classList.remove('on')}
+  b.querySelector('[data-a=back]').onclick=()=>{const t=cur;if(!t)return;if(t.nb&&t.nb.back){t.nb.goBack();return}const p=t.bk.pop();if(t.url)t.fw.push(t.url);if(p)load(t,p);else home(t)};
+  b.querySelector('[data-a=fwd]').onclick=()=>{const t=cur;if(!t)return;if(t.nb&&t.nb.fwd){t.nb.goFwd();return}const n=t.fw.pop();if(n){if(t.url)t.bk.push(t.url);load(t,n)}};
+  b.querySelector('[data-a=rel]').onclick=()=>{const t=cur;if(!t)return;if(t.nb){t.nb.reload();return}if(t.url)load(t,t.url)};
+  b.querySelector('[data-a=tabs]').onclick=()=>sw.classList.contains('on')?sw.classList.remove('on'):switcher();
+  b.querySelector('[data-a=menu]').onclick=ev=>{ev.stopPropagation();menu.classList.toggle('on')};
+  b.addEventListener('click',ev=>{if(!ev.target.closest('.crmenu,[data-a=menu]'))menu.classList.remove('on')});
+  menu.querySelectorAll('[data-m]').forEach(m=>m.onclick=()=>{menu.classList.remove('on');const k=m.dataset.m;
+    if(k==='new')newTab(false);else if(k==='incog')newTab(true);else if(k==='hist')histPage(cur);else if(k==='clear'){cfg.brHist=[];save();if(cur&&!cur.url)home(cur);notify('Navegador','Historial borrado')}
+    else if(k==='out'){if(cur&&cur.url)window.open(cur.url,'_blank')}
+    else if(k==='eng'){const ks=Object.keys(ENG),i=ks.indexOf(cfg.eng||'google');cfg.eng=ks[(i+1)%ks.length];save();tabs.forEach(t=>{if(!t.url&&t.title!=='Historial')home(t)});paint();notify('Navegador','Buscador: '+eng().n)}});
+  inp.onfocus=()=>inp.select();inp.onkeydown=ev=>{if(ev.key==='Enter'){go(cur,inp.value);inp.blur()}};
+  if(!cfg.eng){cfg.eng='google';save()}
+  newTab(false);
 };
 
 /* Cuenta Ga y Acerca de ahora están dentro de Ajustes */
