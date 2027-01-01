@@ -1,1 +1,1 @@
-2.02 · Versión 2.02: OpenG ya no se queda en negro al abrir
+2.03 · Versión 2.03: el Navegador abre cualquier web (Chromium de verdad)

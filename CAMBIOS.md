@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-01 (2) · Cuenta de casa
+- **Navegador con Chromium de verdad** (abre cualquier web, también YouTube, Google, Instagram...), solo en las apps:
+  - **OpenG para Windows 1.1.0**: pestañas `<webview>` (`webviewTag`), sesión `persist:nav` (incógnito: `incogN`, sin guardar). Sin puente ni Node en las webs; agente de usuario sin "Electron"; ventanas nuevas en la misma pestaña.
+  - **APK 2.03**: una WebView de Android por pestaña, encima del hueco de la pestaña (`root` FrameLayout). Puente: `nbCreate`, `nbLoad`, `nbRect`, `nbShow`, `nbNav`, `nbDestroy`; eventos a la web con `gaNBEvent(id, tipo, a, b)`. El botón Atrás de Android vuelve atrás en la web abierta. En Android las cookies se comparten, así que el incógnito solo no guarda historial.
+  - Web: `herramientas/comun/nb_native.js` (`gaNB.create(caja, {incog}, {onUrl, onTitle, onLoading, onNav, onGone})`), copiado en GOS y OpenG (marcas `GANB`) con `swa_build.py`. En la APK, cada 120 ms mira dónde está el hueco (recortado por lo que lo contiene) y si algo lo tapa (5 puntos con `elementFromPoint`); si está tapado o no se ve, esconde la WebView. Si el hueco desaparece, la borra.
+  - OpenG (`initBrowser`) y GOS/Futurepad (`B.browser`): si hay `gaNB.mode()`, usan esto; todos los buscadores se abren dentro y no sale el aviso de "se rechazó la conexión". En la web normal sigue el marco de siempre.
+- Subido.
+
 ## 2027-01-01 · Cuenta de casa
 - **OpenG para Windows** (`OpenG-Setup.exe`). Carpeta `windows/` (Electron: `main.js`, `preload.js`, `package.json`, `icon.png`). La construye GitHub con `.github/workflows/windows.yml` cuando cambia `windows/**`, y la sube a la versión (release) **windows** de GitHub: `https://github.com/gaelRR2014/Ga-Corp/releases/download/windows/OpenG-Setup.exe` (no va en `descargas/` porque pesa unos 80 MB).
   - Abre `https://ga-corporation.vercel.app/openg`. Lo de fuera se abre en el navegador. F11 = pantalla completa o ventana. Si la web se cae, se recarga.

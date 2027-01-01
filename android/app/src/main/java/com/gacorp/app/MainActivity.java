@@ -83,7 +83,10 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
-        setContentView(web);
+        /* la web del sistema va abajo; encima se ponen las pestañas del Navegador (Chromium de verdad) */
+        root = new android.widget.FrameLayout(this);
+        root.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
         /* con el teclado abierto, la web se encoge para que no tape lo que escribes */
         if (Build.VERSION.SDK_INT >= 30) {
             web.setOnApplyWindowInsetsListener((v, in) -> {
@@ -326,8 +329,70 @@ public class MainActivity extends Activity {
         if (web != null) web.saveState(out);
     }
 
+    /* ===== Navegador con Chromium de verdad: una WebView por pestaña, encima del hueco que deja la web ===== */
+    private android.widget.FrameLayout root;
+    private final java.util.HashMap<Integer, WebView> nb = new java.util.HashMap<>();
+    void nbEvent(int id, String type, String a, String b) {
+        String q = "window.gaNBEvent&&gaNBEvent(" + id + "," + org.json.JSONObject.quote(type) + "," + org.json.JSONObject.quote(a == null ? "" : a) + "," + org.json.JSONObject.quote(b == null ? "" : b) + ")";
+        js(q);
+    }
+    void nbNavState(int id, WebView v) { nbEvent(id, "nav", v.canGoBack() ? "1" : "", v.canGoForward() ? "1" : ""); }
+    @SuppressLint("SetJavaScriptEnabled")
+    void nbMake(final int id, boolean incog) {
+        if (nb.containsKey(id) || root == null) return;
+        final WebView v = new WebView(this);
+        v.setBackgroundColor(Color.WHITE);
+        WebSettings s = v.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(!incog);
+        s.setDatabaseEnabled(!incog);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setAllowFileAccess(false);
+        s.setSupportZoom(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        s.setSupportMultipleWindows(false);
+        if (incog) s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        v.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
+                Uri u = r.getUrl(); String sc = u.getScheme();
+                if ("https".equals(sc) || "http".equals(sc) || "about".equals(sc) || "data".equals(sc) || "blob".equals(sc)) return false;
+                try { Intent i = "intent".equals(sc) ? Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, u);
+                    i.addCategory(Intent.CATEGORY_BROWSABLE); i.setComponent(null); i.setSelector(null); startActivity(i); } catch (Exception ignored) {}
+                return true;
+            }
+            @Override public void onPageStarted(WebView w, String url, Bitmap f) { nbEvent(id, "loading", "1", url); nbEvent(id, "url", url, null); nbNavState(id, w); }
+            @Override public void onPageFinished(WebView w, String url) { nbEvent(id, "loading", "", url); nbEvent(id, "url", url, null); nbNavState(id, w); }
+            @Override public void doUpdateVisitedHistory(WebView w, String url, boolean re) { nbEvent(id, "url", url, null); nbNavState(id, w); }
+            @Override public boolean onRenderProcessGone(WebView w, android.webkit.RenderProcessGoneDetail d) {
+                nbKill(id); nbEvent(id, "gone", null, null); return true;
+            }
+        });
+        v.setWebChromeClient(new WebChromeClient() {
+            @Override public void onReceivedTitle(WebView w, String t) { nbEvent(id, "title", t, null); }
+        });
+        v.setDownloadListener((url, ua, cd, mime, len) -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {} });
+        v.setVisibility(View.GONE);
+        root.addView(v, new android.widget.FrameLayout.LayoutParams(10, 10));
+        nb.put(id, v);
+    }
+    void nbKill(int id) {
+        WebView v = nb.remove(id);
+        if (v == null) return;
+        try { root.removeView(v); v.stopLoading(); v.destroy(); } catch (Exception ignored) {}
+    }
+    WebView nbShown() {
+        for (WebView v : nb.values()) if (v.getVisibility() == View.VISIBLE) return v;
+        return null;
+    }
+
     @Override
     public void onBackPressed() {
+        /* en el Navegador, Atrás vuelve a la página anterior */
+        WebView nv = nbShown();
+        if (nv != null && nv.canGoBack()) { nv.goBack(); return; }
         /* como pantalla de inicio no hay nada detrás: Atrás solo cierra lo que esté abierto dentro del sistema */
         if (isDefaultHome()) { js("try{dispatchEvent(new Event('ga-back'))}catch(e){}"); return; }
         if (web != null && web.canGoBack()) web.goBack();
@@ -397,12 +462,41 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (current.get() == this) current = new WeakReference<>(null);
+        for (Integer k : new ArrayList<>(nb.keySet())) nbKill(k);
         if (web != null) web.destroy();
         super.onDestroy();
     }
 
     /** Lo que la web puede pedirle a la app: window.GaAndroid */
     private class Bridge {
+        /* Navegador: pestañas con Chromium de verdad (la web dice dónde va cada una, en píxeles de la página) */
+        @JavascriptInterface public boolean nbCreate(final int id, final boolean incog) { runOnUiThread(() -> nbMake(id, incog)); return true; }
+        @JavascriptInterface public void nbLoad(final int id, final String url) {
+            runOnUiThread(() -> { WebView v = nb.get(id); if (v == null || url == null) return;
+                String l = url.toLowerCase(java.util.Locale.ROOT); if (l.startsWith("https://") || l.startsWith("http://")) v.loadUrl(url); });
+        }
+        @JavascriptInterface public void nbRect(final int id, final float x, final float y, final float w, final float h) {
+            runOnUiThread(() -> { WebView v = nb.get(id); if (v == null) return;
+                float d = getResources().getDisplayMetrics().density;
+                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(Math.max(1, Math.round(w * d)), Math.max(1, Math.round(h * d)));
+                lp.leftMargin = Math.round(x * d); lp.topMargin = Math.round(y * d);
+                v.setLayoutParams(lp);
+                if (v.getVisibility() != View.VISIBLE) { for (WebView o : nb.values()) if (o != v) o.setVisibility(View.GONE); v.setVisibility(View.VISIBLE); v.bringToFront(); }
+            });
+        }
+        @JavascriptInterface public void nbShow(final int id, final boolean on) {
+            runOnUiThread(() -> { WebView v = nb.get(id); if (v == null) return; if (!on) { v.setVisibility(View.GONE); if (v.hasFocus()) web.requestFocus(); } });
+        }
+        @JavascriptInterface public void nbNav(final int id, final String cmd) {
+            runOnUiThread(() -> { WebView v = nb.get(id); if (v == null) return;
+                if ("back".equals(cmd)) { if (v.canGoBack()) v.goBack(); }
+                else if ("fwd".equals(cmd)) { if (v.canGoForward()) v.goForward(); }
+                else if ("reload".equals(cmd)) v.reload();
+                else if ("stop".equals(cmd)) v.stopLoading();
+                nbNavState(id, v); });
+        }
+        @JavascriptInterface public void nbDestroy(final int id) { runOnUiThread(() -> nbKill(id)); }
+
         /* webs de la Ga Store que no se dejan abrir dentro: ventana del navegador dentro de la app (Custom Tab) */
         @JavascriptInterface public boolean openWeb(String url) {
             final Uri u;

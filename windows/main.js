@@ -25,7 +25,7 @@ function createWindow() {
     title: 'OpenG',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false, webviewTag: true }
   });
   win.loadURL(START);
   /* lo que no es de Ga Corporation se abre en el navegador */
@@ -42,11 +42,32 @@ function createWindow() {
   /* si la web se cae, se vuelve a cargar en vez de quedarse en negro */
   win.webContents.on('render-process-gone', () => { setTimeout(() => { try { win.loadURL(START); } catch (e) {} }, 800); });
   win.webContents.on('did-fail-load', (e, code, desc, url, main) => { if (main && code !== -3) setTimeout(() => { try { win.loadURL(START); } catch (x) {} }, 5000); });
+  /* Navegador de OpenG: pestañas <webview> (Chromium de verdad), sin puente ni Node */
+  win.webContents.on('will-attach-webview', (e, wp, params) => {
+    delete wp.preload; wp.nodeIntegration = false; wp.contextIsolation = true; wp.sandbox = true;
+    const src = params.src || '';
+    if (!(src === 'about:blank' || /^https?:/i.test(src))) e.preventDefault();
+    if (!/^(persist:nav|incog\d+)$/.test(params.partition || '')) params.partition = 'persist:nav';
+  });
   win.on('closed', () => { win = null; });
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
+/* las webs del Navegador: ventanas nuevas se abren en la misma pestaña; enlaces raros, en Windows */
+app.on('web-contents-created', (e, wc) => {
+  if (wc.getType() !== 'webview') return;
+  wc.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) wc.loadURL(url); else if (/^(mailto|tel):/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  wc.on('will-navigate', (ev, url) => { if (!/^(https?|about|data|blob):/i.test(url)) { ev.preventDefault(); if (/^(mailto|tel):/i.test(url)) shell.openExternal(url); } });
+});
+const plainUA = ua => ua.replace(/\s(Electron|OpenG|openg-windows)\/\S+/gi, '');
+function navSession(s) {
+  try { s.setUserAgent(plainUA(s.getUserAgent())); } catch (x) {}
+  const allow = ['fullscreen', 'clipboard-sanitized-write', 'pointerLock'];
+  s.setPermissionRequestHandler((wc, perm, cb) => cb(allow.includes(perm)));
+  s.setPermissionCheckHandler((wc, perm) => allow.includes(perm));
+}
+app.on('session-created', s => { try { if (s !== session.defaultSession) navSession(s); } catch (x) {} });
 
 app.whenReady().then(() => {
   loadCfg();

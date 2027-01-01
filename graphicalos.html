@@ -1999,8 +1999,15 @@ const ENG={google:{n:'Google',c:'#4285F4',in:true,u:q=>'https://www.google.com/s
 B.browser=function(b){
   b.innerHTML='<div class="brbar"><button class="gbtn sm" id="bb">'+ICO.back+'</button><input class="fi" id="bu" placeholder="Buscar o escribir dirección" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="gbtn sm" id="bh">'+ICO.home+'</button><button class="gbtn sm" id="bx">'+ICO.ext+'</button></div><div id="bv" class="brview"></div>';
   const v=b.querySelector('#bv'),u=b.querySelector('#bu');let hist=[],curU='';
+  /* en la APK, el Navegador usa Chromium de verdad: abre cualquier web */
+  const NAT=!!(window.gaNB&&gaNB.mode());let nv=null;
+  const drop=()=>{if(nv){try{nv.destroy()}catch(e){}nv=null}};
+  const natGo=url=>{curU=url;u.value=url;
+    if(!nv||nv.dead){drop();v.innerHTML='';v.style.position='relative';
+      nv=gaNB.create(v,{},{onUrl(x){curU=x;if(document.activeElement!==u)u.value=x},onGone(){nv=null;v.innerHTML='<div class="brhome"><p class="empty">Esta página se ha cerrado. Vuelve a abrirla.</p></div>'}})}
+    nv.load(url)};
   const home=()=>{
-    curU='';u.value='';const e=ENG[cfg.eng]||ENG.google;
+    drop();curU='';u.value='';const e=ENG[cfg.eng]||ENG.google;
     if(!cfg.eng){v.innerHTML='<div class="brhome"><b style="font-size:20px">Elige tu buscador</b><p class="empty">Puedes cambiarlo cuando quieras desde aquí.</p>'+Object.entries(ENG).map(([k,x])=>'<div class="li glass" data-e="'+k+'"><span class="eb" style="--c:'+x.c+'">'+x.n[0]+'</span><span class="li-tx"><b>'+x.n+'</b><small>'+(x.in?'Se abre aquí dentro':'Se abre fuera (no deja mostrarse aquí)')+'</small></span></div>').join('')+'</div>';
       v.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>{cfg.eng=x.dataset.e;save();home()});return}
     v.innerHTML='<div class="brhome"><span class="eb big" style="--c:'+e.c+'">'+e.n[0]+'</span><b style="font-size:20px;margin-top:10px">'+e.n+'</b><p class="empty">'+(e.in?'Los resultados se abren aquí.':'Los resultados se abren fuera de Graphical OS.')+'</p><button class="gbtn" id="bc">Cambiar buscador</button><div class="brtiles"><div class="li glass" data-u="https://es.m.wikipedia.org/"><span class="eb" style="--c:#8a94a8">W</span><span class="li-tx"><b>Wikipedia</b></span></div><div class="li glass" data-u="https://www.google.com/webhp?igu=1"><span class="eb" style="--c:#4285F4">G</span><span class="li-tx"><b>Google</b></span></div></div></div>';
@@ -2010,14 +2017,15 @@ B.browser=function(b){
   const go=(raw,noPush)=>{
     raw=(raw||'').trim();if(!raw)return;let url;
     if(/^https?:\/\//i.test(raw))url=raw;else if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(raw))url='https://'+raw;
-    else{const e=ENG[cfg.eng]||ENG.google;url=e.u(raw);if(!e.in){window.open(url,'_blank');v.innerHTML='<div class="brhome"><b>Resultados abiertos fuera</b><p class="empty">'+e.n+' no deja mostrarse dentro de Graphical OS.</p><button class="gbtn" id="bg">Buscar con Google aquí</button></div>';v.querySelector('#bg').onclick=()=>go(ENG.google.u(raw));return}}
+    else{const e=ENG[cfg.eng]||ENG.google;url=e.u(raw);if(!e.in&&!NAT){window.open(url,'_blank');v.innerHTML='<div class="brhome"><b>Resultados abiertos fuera</b><p class="empty">'+e.n+' no deja mostrarse dentro de Graphical OS.</p><button class="gbtn" id="bg">Buscar con Google aquí</button></div>';v.querySelector('#bg').onclick=()=>go(ENG.google.u(raw));return}}
+    if(NAT){natGo(url);return}
     if(!noPush&&curU)hist.push(curU);curU=url;u.value=url;
     v.innerHTML='<div class="brnote">Si sale «se rechazó la conexión», esa web no se puede abrir aquí. <button id="bo">Abrir fuera</button></div><iframe referrerpolicy="no-referrer"></iframe>';
     v.querySelector('#bo').onclick=()=>window.open(url,'_blank');
     v.querySelector('iframe').src=url;
   };
   u.onkeydown=e=>{if(e.key==='Enter'){go(u.value);u.blur()}};
-  b.querySelector('#bb').onclick=()=>{if(hist.length)go(hist.pop(),true);else home()};
+  b.querySelector('#bb').onclick=()=>{if(nv){if(nv.back)nv.goBack();else home();return}if(hist.length)go(hist.pop(),true);else home()};
   b.querySelector('#bh').onclick=()=>{hist=[];home()};
   b.querySelector('#bx').onclick=()=>{if(curU)window.open(curU,'_blank')};
   home();
@@ -2276,6 +2284,73 @@ window.gaExportSession=()=>{if(!cfg.uid)return null;let t='',u='';try{t=localSto
   ['app','appll'].forEach(id=>{const w=document.getElementById(id);if(!w)return;let t=0;
     new MutationObserver(()=>{const on=w.classList.contains('show');if(on&&!w.classList.contains('done')){clearTimeout(t);t=setTimeout(()=>{if(w.classList.contains('show'))w.classList.add('done')},480)}else if(!on){clearTimeout(t);if(w.classList.contains('done'))w.classList.remove('done')}}).observe(w,{attributes:true,attributeFilter:['class']})});
 }catch(e){}})();
+/*GANB*/
+/* Navegador con Chromium de verdad (abre cualquier web, también las que no dejan meterse en un marco).
+   - OpenG para Windows: <webview> de Electron.  - APK: una WebView de Android encima del hueco de la pestaña.
+   En la web normal no hay: gaNB.mode() es null y el Navegador sigue con su marco de siempre.
+   Copiado en graphicalos.html y openg.html (marcas GANB) con herramientas/comun/swa_build.py. */
+(function(){
+if(window.gaNB)return;
+const A=()=>window.GaAndroid,W=()=>window.GaWindows;
+const mode=()=>{try{if(W()&&W().webview)return 'win';if(A()&&A().nbCreate)return 'apk'}catch(e){}return null};
+let seq=0;const H={};
+window.gaNBEvent=function(id,type,a,b){const h=H[id];if(!h)return;try{
+  if(type==='url'){if(a&&a!=='about:blank'){h.url=a;h.cb.onUrl&&h.cb.onUrl(a)}}
+  else if(type==='title'){h.cb.onTitle&&h.cb.onTitle(a)}
+  else if(type==='loading'){h.cb.onLoading&&h.cb.onLoading(!!a)}
+  else if(type==='nav'){h.back=!!a;h.fwd=!!b;h.cb.onNav&&h.cb.onNav(h.back,h.fwd)}
+  else if(type==='gone'){h.dead=1;h.cb.onGone&&h.cb.onGone()}
+}catch(e){}};
+function apk(box,o,cb){
+  const id=++seq,ph=document.createElement('div');
+  ph.style.cssText='position:absolute;inset:0;background:#fff';box.appendChild(ph);
+  const h={id,cb,url:'',back:false,fwd:false,last:'',off:0};H[id]=h;
+  A().nbCreate(id,!!o.incog);
+  /* ¿se ve el hueco? Si algo lo tapa (un menú, otra ventana) o no está, la WebView se esconde */
+  const inside=(x,y)=>{const e=document.elementFromPoint(Math.min(innerWidth-1,Math.max(0,x)),Math.min(innerHeight-1,Math.max(0,y)));return !!e&&(e===ph||ph.contains(e))};
+  /* el hueco, recortado por lo que lo contiene (ventanas, marcos con bordes) y por la pantalla */
+  function clip(el){const r=el.getBoundingClientRect();let L=r.left,T=r.top,R=r.right,B=r.bottom;
+    for(let p=el.parentElement;p&&p!==document.documentElement;p=p.parentElement){const cs=getComputedStyle(p);
+      if(cs.overflow!=='visible'||cs.overflowX!=='visible'||cs.overflowY!=='visible'){const q=p.getBoundingClientRect();L=Math.max(L,q.left);T=Math.max(T,q.top);R=Math.min(R,q.right);B=Math.min(B,q.bottom)}}
+    L=Math.max(L,0);T=Math.max(T,0);R=Math.min(R,innerWidth);B=Math.min(B,innerHeight);
+    return{left:L,top:T,right:R,bottom:B,width:Math.max(0,R-L),height:Math.max(0,B-T)}}
+  function sync(){if(!H[id])return;let vis=false,r=null;
+    if(ph.isConnected){h.off=0;if(!document.hidden&&!h.hold){r=clip(ph);
+      if(r.width>30&&r.height>30){const x1=r.left+24,x2=r.right-24,y1=r.top+24,y2=r.bottom-24,cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;
+        vis=inside(cx,cy)&&inside(x1,y1)&&inside(x2,y1)&&inside(x1,y2)&&inside(x2,y2)}}}
+    else if(++h.off>20){h.destroy();return}
+    const k=vis?[r.left,r.top,r.width,r.height].map(Math.round).join(','):'x';
+    if(k!==h.last){h.last=k;try{if(vis)A().nbRect(id,Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height));else A().nbShow(id,false)}catch(e){}}}
+  h.t=setInterval(sync,120);setTimeout(sync,0);
+  h.load=u=>{h.url=u;try{A().nbLoad(id,u)}catch(e){}};
+  h.goBack=()=>A().nbNav(id,'back');h.goFwd=()=>A().nbNav(id,'fwd');h.reload=()=>A().nbNav(id,'reload');
+  h.hide=on=>{h.hold=!!on;sync()};
+  h.destroy=()=>{if(!H[id])return;clearInterval(h.t);delete H[id];try{A().nbDestroy(id)}catch(e){}ph.remove()};
+  return h;
+}
+function win(box,o,cb){
+  const id=++seq,wv=document.createElement('webview');
+  wv.setAttribute('partition',o.incog?'incog'+id:'persist:nav');wv.setAttribute('allowpopups','');
+  wv.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff';
+  const h={id,cb,url:'',back:false,fwd:false,ready:false,pend:null};H[id]=h;
+  const nav=()=>{try{h.back=wv.canGoBack();h.fwd=wv.canGoForward()}catch(e){}cb.onNav&&cb.onNav(h.back,h.fwd)};
+  wv.addEventListener('dom-ready',()=>{if(!h.ready){h.ready=true;if(h.pend){const u=h.pend;h.pend=null;wv.loadURL(u)}}});
+  const onU=e=>{if(e.url&&e.url!=='about:blank'){h.url=e.url;cb.onUrl&&cb.onUrl(e.url)}nav()};
+  wv.addEventListener('did-navigate',onU);wv.addEventListener('did-navigate-in-page',e=>{if(e.isMainFrame!==false)onU(e)});
+  wv.addEventListener('page-title-updated',e=>cb.onTitle&&cb.onTitle(e.title));
+  wv.addEventListener('did-start-loading',()=>cb.onLoading&&cb.onLoading(true));
+  wv.addEventListener('did-stop-loading',()=>{cb.onLoading&&cb.onLoading(false);nav()});
+  wv.addEventListener('render-process-gone',()=>{h.dead=1;cb.onGone&&cb.onGone()});
+  wv.src='about:blank';box.appendChild(wv);
+  h.load=u=>{h.url=u;if(h.ready)wv.loadURL(u).catch(()=>{});else h.pend=u};
+  h.goBack=()=>{try{wv.goBack()}catch(e){}};h.goFwd=()=>{try{wv.goForward()}catch(e){}};h.reload=()=>{try{wv.reload()}catch(e){}};
+  h.hide=()=>{};
+  h.destroy=()=>{delete H[id];wv.remove()};
+  return h;
+}
+window.gaNB={mode,create(box,o,cb){const m=mode();if(!m)return null;return m==='win'?win(box,o||{},cb||{}):apk(box,o||{},cb||{})}};
+})();
+/*GANB-FIN*/
 /*GASWITCH*/
 /* Ga Corporation: animaciones al cambiar de sistema (OpenG <-> Futurepad).
    window.gaSwitchAnim(n, from, to, done, hold): n = 1..6, from/to = {name, img, c1, c2}. Dura unos 3 s.
