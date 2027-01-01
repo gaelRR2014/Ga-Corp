@@ -11,6 +11,10 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-01 (5) · Cuenta de casa
+- GaBot: la ventana de Ajustes no cabía en el móvil y no se llegaba a Guardar. Ahora `.modal` tiene `max-height` y se puede bajar, y los botones Cancelar y Guardar se quedan siempre abajo (`position:sticky`). Texto "Eres Pro para siempre" (dueños).
+- Subido.
+
 ## 2027-01-01 (4) · Cuenta de casa
 - **"Elige tu plan" al abrir GaBot**: Gratis (solo respuestas sencillas, sin IA), Simple (5,00 €, Flash-Lite) y Pro (9,99 €, modelo más potente y respuestas más desarrolladas, con personaje). `gaGabotPlan(caja, idGa, abrir)` en `gabot_pet.js`; lo usan `gabotGate` (GOS/FP) e `initGabotOG` (OpenG). Guarda `localStorage.gabot_plan` (y `gabot_plan_choice = 'free'` si elige Gratis). En Ajustes de GaBot sale "Tu plan" con el botón "Cambiar de plan" (`postMessage({type:'gabot-plans'})`).
 - **Personaje**: mira al cursor (se gira hacia él e inclina la cabeza). "Seguir el cursor": Siempre, Cada 10 segundos o No (`gabot_pet.follow = 'always' | '10s' | 'no'`). Si le dices "abre Gaelix" (o abre, ejecuta, inicia, ve a...), saca su cursor, va hasta el icono si se ve, hace clic y abre la app. OpenG enseña sus apps con `window.ogPetApi` (porque su código va dentro de una función).
