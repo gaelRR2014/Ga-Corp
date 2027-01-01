@@ -129,7 +129,10 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
       'Si te piden hacer algo en el sistema (buscar, escribir, cambiar un ajuste, cerrar una app...), hazlo tú con las herramientas, paso a paso, mirando la pantalla después de cada cambio. Para buscar en internet usa la app Navegador. Los ajustes están en la app Ajustes. Si algo no sale a la primera, prueba otra forma. '+
       'Nunca pagues, transfieras dinero, compres, borres cosas, cierres sesión ni envíes mensajes a otras personas sin que la persona lo confirme antes en el chat: pregúntale primero. '+
       'Al acabar, di en 1 o 2 frases qué has hecho. Si solo es una pregunta, contesta corto (2 a 4 frases), claro y amable. Responde siempre en el idioma de la persona.';
-    const mdl=(K.m&&K.m!=='gemini-3.1-flash-lite')?K.m:'gemini-2.5-flash';
+    /* modelo: Pro usa uno potente; si Google dice que ya no está, prueba el que recomiende y se acuerda del que funciona */
+    const OLD=/^gemini-(1\.|2\.|3-flash-preview|3\.1-flash-lite$)/;
+    let chain=[ls('gabot_model_ok'),(K.m&&!OLD.test(K.m)&&!/lite/.test(K.m))?K.m:null,'gemini-3.6-flash','gemini-3.5-flash','gemini-3.5-flash-lite'].filter((x,i,a)=>x&&a.indexOf(x)===i);
+    let mdl=chain.shift();
     const contents=hist.map(h=>({role:h.r,parts:[{text:h.t}]}));
     /* con la pregunta va lo que hay en pantalla ahora mismo: la foto (con números) y la lista de elementos */
     try{w.textContent='Mirando la pantalla...';const sc=scan(),img=await shot();const lastU=contents[contents.length-1];
@@ -148,7 +151,12 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
       if(!r.ok){let det='';try{const j=await r.json();det=(j&&j.error&&j.error.message)||''}catch(x){}
         /* si tu clave no vale y hay otra guardada en tu cuenta, prueba con esa */
         if((r.status===400||r.status===401||r.status===403)&&/key|API_KEY|credential|token/i.test(det)&&K.alt){K.k=K.alt;K.alt='';K.src='cuenta (la tuya no funciona)';continue}
+        if((r.status===404||r.status===400||r.status===403||r.status===429)&&/model|no longer available|not found|not supported|quota/i.test(det)){
+          const sug=(/models\/([\w.-]+)/.exec(det.split(/use|usa/i).slice(1).join(' '))||[])[1];
+          if(sug&&sug!==mdl&&!chain.includes(sug))chain.unshift(sug);
+          if(chain.length){mdl=chain.shift();try{localStorage.removeItem('gabot_model_ok')}catch(x){}continue}}
         throw new Error('HTTP'+r.status+' '+det+' @'+K.src)}
+      try{localStorage.setItem('gabot_model_ok',mdl)}catch(x){}
       const d=await r.json();const c=d.candidates&&d.candidates[0];const content=c&&c.content;const parts=(content&&content.parts)||[];
       const calls=parts.filter(x=>x.functionCall);
       if(!calls.length||steps>=12){tx=parts.map(x=>x.text||'').join('').trim();break}
