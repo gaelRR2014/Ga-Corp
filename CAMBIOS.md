@@ -11,6 +11,10 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 (3) · Cuenta de casa
+- Personaje: se quedaba en "Mirando la pantalla..." porque la foto (html2canvas en la web) podía tardar muchísimo o no acabar nunca. Ahora la foto tiene un límite de 4 a 6 s: si tarda más, sigue sin foto y, en la web, ya no la intenta más en esa sesión (`h2cSlow`). Cada pregunta a Gemini tiene un límite de 45 s ("Google está tardando mucho").
+- Subido.
+
 ## 2027-01-02 (2) · Cuenta de casa
 - **Modelos de Gemini nuevos**: Google ya no da `gemini-2.5-flash` a usuarios nuevos (404). GaBot: lista con 3.5 Flash-Lite (recomendado), 3.6 Flash y 3.8 Flash; los modelos viejos guardados se cambian solos. Simple usa 3.5 Flash-Lite; Pro, 3.6 Flash.
   - GaBot y el personaje: si Google dice que un modelo ya no está (o no es para esa clave), prueban el que recomienda Google en el mensaje y luego otros, y se acuerdan del que funciona (`gabot_model_ok` y `gabot_model_ok_<plan>`).

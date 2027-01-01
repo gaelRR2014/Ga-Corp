@@ -135,12 +135,12 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
     let mdl=chain.shift();
     const contents=hist.map(h=>({role:h.r,parts:[{text:h.t}]}));
     /* con la pregunta va lo que hay en pantalla ahora mismo: la foto (con números) y la lista de elementos */
-    try{w.textContent='Mirando la pantalla...';const sc=scan(),img=await shot();const lastU=contents[contents.length-1];
+    try{w.textContent='Mirando la pantalla...';const sc=scan(),img=await within(shot(),6000).then(x=>x==='__tarde'?null:x);const lastU=contents[contents.length-1];
       lastU.parts.push({text:'[Pantalla ahora: app abierta = '+sc.app_abierta+'. Elementos: '+JSON.stringify(sc.elementos).slice(0,6000)+']'});
       if(img)lastU.parts.push({inlineData:{mimeType:'image/jpeg',data:img}})}catch(e){}
     let tx='',steps=0,hidden=false,wasOpen=!chat.classList.contains('hide');
-    const ask=async cts=>fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.k},
-        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:cts,tools:TOOLS})});
+    const ask=async cts=>{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),45000);try{return await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.k},
+        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:cts,tools:TOOLS}),signal:ac.signal})}finally{clearTimeout(t)}};
     const noImg=cts=>cts.map(c=>({role:c.role,parts:(c.parts||[]).filter(x=>!x.inlineData)}));
     for(;;){
       /* solo va la foto más nueva (gasta menos y no llena el límite) */
@@ -166,14 +166,14 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
         w.textContent=({abrir_app:'Abriendo ',cerrar_app:'Cerrando ',pulsar:'Pulsando...',escribir:'Escribiendo...',buscar:'Buscando ',desplazar:'Bajando...',ver_pantalla:'Mirando la pantalla...'}[fc.name]||'Haciendo...')+((fc.args&&(fc.args.nombre||fc.args.texto&&fc.name==='buscar'&&fc.args.texto))||'');
         st.acting=true;const out=await tool(fc.name,fc.args||{});st.acting=false;
         resp.push({functionResponse:{name:fc.name,response:{result:out}}});
-        if(fc.name==='ver_pantalla'){const img=await shot();if(img)resp.push({inlineData:{mimeType:'image/jpeg',data:img}})}}
+        if(fc.name==='ver_pantalla'){const img=await within(shot(),6000).then(x=>x==='__tarde'?null:x);if(img)resp.push({inlineData:{mimeType:'image/jpeg',data:img}})}}
       contents.push({role:'user',parts:resp})}
     curHide();
     if(hidden){chat.classList.remove('hide');el.classList.remove('min');posChat()}
     w.remove();addMsg('b',tx||(steps?'¡Hecho!':'No sé qué decir a eso.'));
     if(el.classList.contains('min')){el.querySelector('.dot').textContent='1'}
   }catch(e){st.acting=false;curHide();w.remove();const m=String(e.message||'');
-    addMsg('e',m==='NOKEY'?'Necesito la clave de Gemini: ponla en GaBot > Ajustes.':/HTTP429/.test(m)?'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.':/HTTP40[013]/.test(m)&&/key|API_KEY|permission|credential|token/i.test(m)?(/@tuya/.test(m)?'Google no acepta tu clave (la que pusiste en GaBot de este sistema). Cópiala otra vez y pulsa "Probar clave" en GaBot > Ajustes.':/@cuenta \(/.test(m)?'Google no acepta ni tu clave ni la guardada en tu cuenta. Pon una nueva en GaBot > Ajustes y pulsa "Probar clave".':'En este sistema no has puesto tu clave en GaBot, y la guardada en tu cuenta no funciona. Pégala en GaBot > Ajustes de este sistema.'):'No he podido hacerlo ('+m.slice(0,140)+'). Prueba otra vez.').className='m b'}
+    addMsg('e',/abort/i.test(m)||e.name==='AbortError'?'Google está tardando mucho en contestar. Prueba otra vez.':m==='NOKEY'?'Necesito la clave de Gemini: ponla en GaBot > Ajustes.':/HTTP429/.test(m)?'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.':/HTTP40[013]/.test(m)&&/key|API_KEY|permission|credential|token/i.test(m)?(/@tuya/.test(m)?'Google no acepta tu clave (la que pusiste en GaBot de este sistema). Cópiala otra vez y pulsa "Probar clave" en GaBot > Ajustes.':/@cuenta \(/.test(m)?'Google no acepta ni tu clave ni la guardada en tu cuenta. Pon una nueva en GaBot > Ajustes y pulsa "Probar clave".':'En este sistema no has puesto tu clave en GaBot, y la guardada en tu cuenta no funciona. Pégala en GaBot > Ajustes de este sistema.'):'No he podido hacerlo ('+m.slice(0,140)+'). Prueba otra vez.').className='m b'}
   st.busy=false;setTimeout(()=>{st.talking=false},1800);paintMin()}
 /* ---- abrir apps con su cursor ---- */
 const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -238,17 +238,22 @@ function scan(){snap=new Map();const C=topCtx(),out=[];let n=0;
   const L=appList(),nm=C.app?((L.find(a=>a.id===C.app)||{}).n||C.app):null;
   return{app_abierta:nm||'ninguna (pantalla de inicio)',elementos:out}}
 /* ---- captura de la pantalla (para que la vea): Windows (.exe) y APK hacen una foto de verdad; en la web se dibuja con html2canvas ---- */
-let h2c=null;
+let h2c=null,h2cSlow=false;
 function loadH2C(){if(window.html2canvas)return Promise.resolve(window.html2canvas);if(h2c)return h2c;
   h2c=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';s.onload=()=>ok(window.html2canvas);s.onerror=()=>{h2c=null;ko(new Error('h2c'))};document.head.appendChild(s)});return h2c}
 async function rawShot(){
   try{const W=window.GaWindows;if(W&&W.capture){const d=await W.capture();if(d)return d}}catch(e){}
   try{const A=window.GaAndroid;if(A&&A.screenshot){const b=A.screenshot();if(b)return 'data:image/jpeg;base64,'+b}}catch(e){}
+  if(h2cSlow)return null;
   try{const H=await loadH2C();const c=await H(document.body,{x:scrollX,y:scrollY,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight,scale:Math.min(1,1000/innerWidth),useCORS:true,logging:false,backgroundColor:'#000',
       ignoreElements:e=>e.id==='gpet'||e.id==='gpet-chat'||e.id==='gpet-cur'});return c.toDataURL('image/jpeg',.7)}catch(e){}
   return null}
 /* pone encima de la foto el número de cada elemento (así sabe qué id es cada cosa) */
-async function shot(){const src=await rawShot();if(!src)return null;
+/* la foto nunca puede dejarlo parado: si tarda más de 4 s, sigue sin foto (y en la web ya no lo intenta más) */
+const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('__tarde'),ms))]);
+async function shot(){const src0=await within(rawShot().catch(()=>null),4000);
+  if(src0==='__tarde'){if(!(window.GaWindows&&window.GaWindows.capture)&&!(window.GaAndroid&&window.GaAndroid.screenshot))h2cSlow=true;return null}
+  const src=src0;if(!src)return null;
   return await new Promise(res=>{const im=new Image();im.onload=()=>{try{const sc=Math.min(1,1024/im.width),cw=Math.round(im.width*sc),ch=Math.round(im.height*sc);
       const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');g.drawImage(im,0,0,cw,ch);
       const k=cw/innerWidth;g.font='bold '+Math.max(11,Math.round(13*k*1.2))+'px system-ui,sans-serif';g.textBaseline='middle';
