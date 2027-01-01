@@ -11,6 +11,15 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-01 (3) · Cuenta de casa
+- **GaBot Pro (9,99 € al mes de G Bank)**: personaje que vive en la pantalla de OpenG, Futurepad y Graphical OS.
+  - Supabase: tabla `gabot_pro` y RPC `gabot_pro_until(p_ga)` (los dueños, siempre) y `gabot_pro_pay(p_ga, p_account)` (cobra 9,99 y también alarga GaBot normal).
+  - Dentro de GaBot (Ajustes): sección "GaBot Pro" (comprar, encender el personaje, seguir el cursor y elegir entre 10). Guarda `localStorage.gabot_pet = {on, who, follow}` y avisa al sistema con `postMessage({type:'gabot-pet'})`.
+  - Personajes: Gasu, Mimi, Kiro, Panda, Shado, Zyron, Flare, Kage, Dex y Bubu. Dibujos de Gael recortados en `gabot-pets/<nombre>.webp` (3x4 de 128 px: fila 1 quieto, 2 andar, 3 hablar, 4 sentado/dormido).
+  - `herramientas/comun/gabot_pet.js` (marcas `GAPET`, con `swa_build.py`). En OpenG sigue el cursor, se sienta a los 20 s y se duerme al minuto. En GOS/FP pasea por abajo, se arrastra con el dedo (y cae al suelo) y se duerme al minuto sin tocarlo. Se esconde con juegos abiertos, en el bloqueo, en reposo y al apagar.
+  - Al tocarlo se abre una ventanita de chat. Contesta como GaBot (su clave de Gemini y su modelo; si no tiene, la clave de admin de `gabot_get_key`). Se puede minimizar solo mientras escribes: queda el texto y la conversación, y se abre otra vez tocando al personaje.
+- Subido.
+
 ## 2027-01-01 (2) · Cuenta de casa
 - **Navegador con Chromium de verdad** (abre cualquier web, también YouTube, Google, Instagram...), solo en las apps:
   - **OpenG para Windows 1.1.0**: pestañas `<webview>` (`webviewTag`), sesión `persist:nav` (incógnito: `incogN`, sin guardar). Sin puente ni Node en las webs; agente de usuario sin "Electron"; ventanas nuevas en la misma pestaña.
