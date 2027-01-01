@@ -110,9 +110,10 @@ function posChat(){if(chat.classList.contains('hide'))return;const s=S(),w=chat.
 function addMsg(k,t){const m=document.createElement('div');m.className='m '+k;m.textContent=t;const ms=chat.querySelector('.ms');ms.appendChild(m);ms.scrollTop=ms.scrollHeight;if(k!=='w'&&k!=='e')hist.push({r:k==='u'?'user':'model',t});if(hist.length>12)hist=hist.slice(-12);return m}
 let adminKey='';
 async function key(){let s={};try{s=JSON.parse(ls('gabot_state_v1')||'{}')}catch(e){}
-  if(s.apiKey)return{k:s.apiKey,m:s.model,p:s.personaStyle};
-  if(!adminKey){const u=uid();if(u){const k=await rpc('gabot_get_key',{p_id:u});if(typeof k==='string')adminKey=k}}
-  return{k:adminKey,m:s.model,p:s.personaStyle}}
+  const mine=String(s.apiKey||'').replace(/[\s"'`]+/g,'');
+  if(!adminKey){const u=uid();if(u){const k=await rpc('gabot_get_key',{p_id:u});if(typeof k==='string')adminKey=k.trim()}}
+  /* primero la tuya (la de GaBot en este sistema); si no hay, la guardada en tu cuenta */
+  return mine?{k:mine,src:'tuya',alt:adminKey&&adminKey!==mine?adminKey:'',m:s.model,p:s.personaStyle}:{k:adminKey,src:'cuenta',alt:'',m:s.model,p:s.personaStyle}}
 async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();if(!t||st.busy)return;inp.value='';poke();
   addMsg('u',t);
   /* "abre Gaelix": lo abre él con su cursor */
@@ -144,7 +145,10 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
       let r=await ask(contents);
       /* si Gemini no acepta la foto en ese paso, se repite sin fotos */
       if(r.status===400&&contents.some(c=>(c.parts||[]).some(x=>x.inlineData))){const r2=await ask(noImg(contents));if(r2.ok){r=r2;for(const c of contents)c.parts=(c.parts||[]).filter(x=>!x.inlineData)}}
-      if(!r.ok){let det='';try{const j=await r.json();det=(j&&j.error&&j.error.message)||''}catch(x){}throw new Error('HTTP'+r.status+' '+det)}
+      if(!r.ok){let det='';try{const j=await r.json();det=(j&&j.error&&j.error.message)||''}catch(x){}
+        /* si tu clave no vale y hay otra guardada en tu cuenta, prueba con esa */
+        if((r.status===400||r.status===401||r.status===403)&&/key|API_KEY|credential|token/i.test(det)&&K.alt){K.k=K.alt;K.alt='';K.src='cuenta (la tuya no funciona)';continue}
+        throw new Error('HTTP'+r.status+' '+det+' @'+K.src)}
       const d=await r.json();const c=d.candidates&&d.candidates[0];const content=c&&c.content;const parts=(content&&content.parts)||[];
       const calls=parts.filter(x=>x.functionCall);
       if(!calls.length||steps>=12){tx=parts.map(x=>x.text||'').join('').trim();break}
@@ -161,7 +165,7 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
     w.remove();addMsg('b',tx||(steps?'¡Hecho!':'No sé qué decir a eso.'));
     if(el.classList.contains('min')){el.querySelector('.dot').textContent='1'}
   }catch(e){st.acting=false;curHide();w.remove();const m=String(e.message||'');
-    addMsg('e',m==='NOKEY'?'Necesito la clave de Gemini: ponla en GaBot > Ajustes.':/HTTP429/.test(m)?'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.':/HTTP40[03]/.test(m)&&/key|API_KEY|permission/i.test(m)?'La clave de Gemini no vale. Revísala en GaBot > Ajustes.':'No he podido hacerlo ('+m.slice(0,140)+'). Prueba otra vez.').className='m b'}
+    addMsg('e',m==='NOKEY'?'Necesito la clave de Gemini: ponla en GaBot > Ajustes.':/HTTP429/.test(m)?'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.':/HTTP40[013]/.test(m)&&/key|API_KEY|permission|credential|token/i.test(m)?(/@tuya/.test(m)?'Google no acepta tu clave (la que pusiste en GaBot de este sistema). Cópiala otra vez y pulsa "Probar clave" en GaBot > Ajustes.':/@cuenta \(/.test(m)?'Google no acepta ni tu clave ni la guardada en tu cuenta. Pon una nueva en GaBot > Ajustes y pulsa "Probar clave".':'En este sistema no has puesto tu clave en GaBot, y la guardada en tu cuenta no funciona. Pégala en GaBot > Ajustes de este sistema.'):'No he podido hacerlo ('+m.slice(0,140)+'). Prueba otra vez.').className='m b'}
   st.busy=false;setTimeout(()=>{st.talking=false},1800);paintMin()}
 /* ---- abrir apps con su cursor ---- */
 const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();

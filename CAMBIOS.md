@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 · Cuenta de casa
+- GaBot > Ajustes: botón **"Probar clave"** (pregunta a Google con `GET /v1beta/models` si la clave funciona). Al guardar, la clave se limpia de espacios y comillas.
+- Personaje: usa primero la clave de GaBot de ese sistema y, si Google la rechaza, prueba con la guardada en la cuenta (`gabot_get_key`). El aviso dice cuál falla: la tuya, las dos, o que en ese sistema no has puesto ninguna.
+- Subido.
+
 ## 2027-01-01 (7) · Cuenta de casa
 - **Arreglo**: el personaje decía "No he podido contestar" siempre que usaba herramientas. Era `ver_pantalla` con `parameters:{type:'object',properties:{}}` (Gemini no acepta un objeto vacío, y daba 400). Ahora no lleva parámetros. Los errores ya dicen el motivo.
 - **Ve la pantalla**: con cada mensaje y después de cada `ver_pantalla` le llega a Gemini una foto de la pantalla, con el número (id) de cada elemento dibujado encima, y la lista de elementos. Solo se manda la foto más nueva. Si Gemini no acepta la foto en ese paso, se repite sin ella.
