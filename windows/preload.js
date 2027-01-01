@@ -1,0 +1,10 @@
+/* Puente para OpenG: solo lo ve la web de Ga Corporation */
+const { contextBridge, ipcRenderer } = require('electron');
+if (location.host === 'ga-corporation.vercel.app') {
+  contextBridge.exposeInMainWorld('GaWindows', {
+    get: () => ipcRenderer.invoke('gw:get'),
+    set: o => ipcRenderer.invoke('gw:set', o),
+    quit: () => ipcRenderer.invoke('gw:quit'),
+    shutdown: () => ipcRenderer.invoke('gw:shutdown')
+  });
+}

@@ -11,6 +11,16 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-01 · Cuenta de casa
+- **OpenG para Windows** (`OpenG-Setup.exe`). Carpeta `windows/` (Electron: `main.js`, `preload.js`, `package.json`, `icon.png`). La construye GitHub con `.github/workflows/windows.yml` cuando cambia `windows/**`, y la sube a la versión (release) **windows** de GitHub: `https://github.com/gaelRR2014/Ga-Corp/releases/download/windows/OpenG-Setup.exe` (no va en `descargas/` porque pesa unos 80 MB).
+  - Abre `https://ga-corporation.vercel.app/openg`. Lo de fuera se abre en el navegador. F11 = pantalla completa o ventana. Si la web se cae, se recarga.
+  - Puente `window.GaWindows` (`get`, `set`, `quit`, `shutdown`). Ajustes en `ajustes.json` del PC: `fullscreen`, `autostart`, `power` (`close`, `shutdown` o `ask`).
+  - OpenG: en Ajustes > Sistema, bloque "App para Windows" (dentro del .exe: pantalla completa, abrir al encender el PC y qué hacer al apagar; fuera: botón de descarga). En la Ga Store, "OpenG para Windows" arriba de Apps (no sale dentro del .exe).
+  - Apagar: `gaWinPower()` en `home_ask.js` (lo llama `gaLeaveLauncher`).
+  - Sin firma de pago: Windows avisa la primera vez ("Más información > Ejecutar de todas formas").
+  - `windows/` está en `.vercelignore`.
+- Subido.
+
 ## 2026-12-31 (5) · Cuenta de casa
 - **"Sin pantalla de bloqueo"** en Ajustes de Graphical OS y Futurepad (interruptor `#nlb`, `cfg.noLock`, se guarda por usuario y en la cuenta). Con él puesto, cada vez que se iba a enseñar el bloqueo (al abrir, al despertar del reposo, al encender) se pasa directo al inicio con `doUnlock()` (MutationObserver sobre `#lock`, antes de que se vea). Si hay PIN o Face ID, tampoco se piden (lo dice el texto del ajuste). OpenG no cambia.
 - Subido.

@@ -1971,7 +1971,12 @@ window.gaAskHome=function(){try{
 window.gaMarkHome=function(s){try{if(s&&s.fromLauncher){localStorage.setItem('ga_ask_home',String(Date.now()));setTimeout(window.gaAskHome,1800)}}catch(e){}};
 setTimeout(window.gaAskHome,2500);
 /* al apagar el sistema en la APK, si es el inicio predeterminado: se va al inicio que traía el aparato */
-window.gaLeaveLauncher=function(){try{const A=window.GaAndroid;if(A&&A.isLauncher&&A.openStockLauncher&&A.isLauncher())setTimeout(()=>{try{A.openStockLauncher()}catch(e){}},700)}catch(e){}};
+window.gaLeaveLauncher=function(){try{if(window.gaWinPower)gaWinPower()}catch(e){}try{const A=window.GaAndroid;if(A&&A.isLauncher&&A.openStockLauncher&&A.isLauncher())setTimeout(()=>{try{A.openStockLauncher()}catch(e){}},700)}catch(e){}};
+/* OpenG para Windows (.exe): al apagar, hace lo que diga Ajustes (cerrar la app, apagar el PC o preguntar) */
+window.gaWinPower=function(){try{const W=window.GaWindows;if(!W)return;setTimeout(()=>{W.get().then(c=>{const p=(c&&c.power)||'close';
+  if(p==='shutdown')W.shutdown();
+  else if(p==='ask'&&window.gaSwitchMsg)gaSwitchMsg('Apagar','¿Qué quieres hacer?',[['Quedarme'],['Cerrar OpenG',()=>W.quit()],['Apagar el PC',()=>W.shutdown()]]);
+  else W.quit()}).catch(()=>{})},900)}catch(e){}};
 /*GAHOME-FIN*/
 window.gaImportSession = async s => { try{
   gaMarkHome(s); if(window.gaArrived) gaArrived();
@@ -4461,12 +4466,27 @@ function settingsSystemHtml(){
       <div class="set-block-label">App para Android</div>
       <div style="font-size:13px;opacity:.75;margin-bottom:10px;">Instala OpenG como aplicación en tu móvil o tablet Android, con avisos y tonos propios aunque esté cerrada. Lo de dentro se actualiza solo.</div>
       <a class="btn-primary" href="/descargas/OpenG.apk" download="OpenG.apk" style="display:inline-block;padding:9px 22px;text-decoration:none;">Descargar APK</a>
+    </div>
+    <div class="set-block" style="margin-top:22px;" id="og-winblk">
+      <div class="set-block-label">App para Windows</div>
+      ${window.GaWindows ? `<div style="font-size:13px;opacity:.75;margin-bottom:12px;">Estás usando OpenG para Windows <span id="ogw-ver"></span>.</div>
+      <div class="set-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;"><span>Pantalla completa<br><small style="opacity:.6">También con la tecla F11</small></span><select id="ogw-fs" class="rd-input" style="max-width:190px;text-transform:none;letter-spacing:normal;"><option value="1">Pantalla completa</option><option value="0">En ventana</option></select></div>
+      <div class="set-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;"><span>Abrir al encender el PC</span><select id="ogw-auto" class="rd-input" style="max-width:190px;text-transform:none;letter-spacing:normal;"><option value="0">No</option><option value="1">Sí</option></select></div>
+      <div class="set-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><span>Al pulsar Apagar</span><select id="ogw-pw" class="rd-input" style="max-width:190px;text-transform:none;letter-spacing:normal;"><option value="close">Cerrar OpenG</option><option value="shutdown">Apagar el PC</option><option value="ask">Preguntar cada vez</option></select></div>`
+      : `<div style="font-size:13px;opacity:.75;margin-bottom:10px;">Instala OpenG en tu PC con Windows, en pantalla completa o en ventana. Lo de dentro se actualiza solo. La primera vez, Windows puede avisar: pulsa <b>Más información</b> y luego <b>Ejecutar de todas formas</b>.</div>
+      <a class="btn-primary" href="https://github.com/gaelRR2014/Ga-Corp/releases/download/windows/OpenG-Setup.exe" target="_blank" rel="noopener" style="display:inline-block;padding:9px 22px;text-decoration:none;">Descargar para Windows</a>`}
     </div>`;
 }
 function initSettings(win){
   const main = win.querySelector('#set-main');
   function renderTab(tab){
     main.innerHTML = tab==='personal' ? settingsPersonalHtml() : tab==='screen' ? settingsScreenHtml() : tab==='display' ? settingsDisplayHtml() : tab==='users' ? settingsUsersHtml() : settingsSystemHtml();
+    try{ const W = window.GaWindows, fs = main.querySelector('#ogw-fs');
+      if(W && fs){ const au = main.querySelector('#ogw-auto'), pw = main.querySelector('#ogw-pw');
+        W.get().then(c => { fs.value = c.fullscreen ? '1' : '0'; au.value = c.autostart ? '1' : '0'; pw.value = c.power || 'close'; const v = main.querySelector('#ogw-ver'); if(v) v.textContent = c.version || ''; });
+        fs.onchange = () => W.set({ fullscreen: fs.value === '1' });
+        au.onchange = () => W.set({ autostart: au.value === '1' });
+        pw.onchange = () => W.set({ power: pw.value }); } }catch(e){}
     if(tab==='personal'){
       main.querySelectorAll('.theme-opt[data-theme]').forEach(el=>el.addEventListener('click', ()=>{
         state.theme = el.dataset.theme; applyTheme(); saveState(); renderTab('personal');
@@ -5791,7 +5811,7 @@ function initGaStore(win){
   }));
   function draw(){
     const custom = tab === 'web' ? (state.webLinks || []).map(w => ({ id:w.id, type:'web', name:w.name, tag:'Tu web', desc:w.url, custom:1 })) : [];
-    list.innerHTML = (tab === 'web' ? `<div class="gs-item" style="flex-wrap:wrap;gap:8px;"><div class="gs-info" style="flex:1 1 100%;"><h4>Añadir una web</h4><p>Crea un acceso directo a cualquier página. Se abre en una pestaña nueva.</p></div>
+    list.innerHTML = (tab === 'app' && !window.GaWindows ? `<div class="gs-item"><div class="gs-tile">${ICONS && ICONS.openg ? ICONS.openg : '<img src="/openg-icon-192.png" style="width:100%;height:100%;border-radius:22%">'}</div><div class="gs-info"><h4>OpenG para Windows</h4><span>Sistema · Ga Corporation</span><p>Instala OpenG en tu PC con Windows. La primera vez, Windows puede avisar: pulsa Más información y luego Ejecutar de todas formas.</p></div><a class="gs-btn" href="https://github.com/gaelRR2014/Ga-Corp/releases/download/windows/OpenG-Setup.exe" target="_blank" rel="noopener" style="text-decoration:none">Descargar</a></div>` : '') + (tab === 'web' ? `<div class="gs-item" style="flex-wrap:wrap;gap:8px;"><div class="gs-info" style="flex:1 1 100%;"><h4>Añadir una web</h4><p>Crea un acceso directo a cualquier página. Se abre en una pestaña nueva.</p></div>
       <input class="rd-input" id="gs-wname" placeholder="Nombre" style="flex:1 1 120px;text-transform:none;letter-spacing:normal;">
       <input class="rd-input" id="gs-wurl" placeholder="https://..." style="flex:2 1 200px;text-transform:none;letter-spacing:normal;">
       <button class="gs-btn" id="gs-wadd">Añadir</button><div class="rd-status err" id="gs-werr" style="flex:1 1 100%;"></div></div>` : '') +

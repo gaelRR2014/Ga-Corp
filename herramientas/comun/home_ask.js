@@ -15,4 +15,9 @@ window.gaAskHome=function(){try{
 window.gaMarkHome=function(s){try{if(s&&s.fromLauncher){localStorage.setItem('ga_ask_home',String(Date.now()));setTimeout(window.gaAskHome,1800)}}catch(e){}};
 setTimeout(window.gaAskHome,2500);
 /* al apagar el sistema en la APK, si es el inicio predeterminado: se va al inicio que traía el aparato */
-window.gaLeaveLauncher=function(){try{const A=window.GaAndroid;if(A&&A.isLauncher&&A.openStockLauncher&&A.isLauncher())setTimeout(()=>{try{A.openStockLauncher()}catch(e){}},700)}catch(e){}};
+window.gaLeaveLauncher=function(){try{if(window.gaWinPower)gaWinPower()}catch(e){}try{const A=window.GaAndroid;if(A&&A.isLauncher&&A.openStockLauncher&&A.isLauncher())setTimeout(()=>{try{A.openStockLauncher()}catch(e){}},700)}catch(e){}};
+/* OpenG para Windows (.exe): al apagar, hace lo que diga Ajustes (cerrar la app, apagar el PC o preguntar) */
+window.gaWinPower=function(){try{const W=window.GaWindows;if(!W)return;setTimeout(()=>{W.get().then(c=>{const p=(c&&c.power)||'close';
+  if(p==='shutdown')W.shutdown();
+  else if(p==='ask'&&window.gaSwitchMsg)gaSwitchMsg('Apagar','¿Qué quieres hacer?',[['Quedarme'],['Cerrar OpenG',()=>W.quit()],['Apagar el PC',()=>W.shutdown()]]);
+  else W.quit()}).catch(()=>{})},900)}catch(e){}};

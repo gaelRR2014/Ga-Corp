@@ -1,0 +1,47 @@
+{
+  "name": "openg-windows",
+  "productName": "OpenG",
+  "version": "1.0.0",
+  "description": "OpenG de Ga Corporation para Windows",
+  "author": "Ga Corporation",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.gacorp.openg.windows",
+    "productName": "OpenG",
+    "copyright": "Ga Corporation",
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png",
+      "artifactName": "OpenG-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OpenG",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "es_ES"
+      ]
+    }
+  }
+}
