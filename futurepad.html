@@ -2948,16 +2948,33 @@ async function send(){const inp=chat.querySelector('input'),t=inp.value.trim();i
   const w=addMsg('w','Pensando...');st.busy=true;st.talking=true;paintMin();
   try{const K=await key();const P=PETS[who]||PETS.gasu;
     if(!K.k)throw new Error('NOKEY');
-    const sys='Eres '+P.n+', el personaje de GaBot que vive en la pantalla de '+SYS+'. Eres '+P.p+'. '+(K.p?'Estilo extra: '+K.p+'. ':'')+
-      'Contestas corto (2 a 4 frases), claro, amable y útil, sin emojis raros ni listas largas. Responde siempre en el idioma de la persona.';
+    const sys='Eres '+P.n+', el personaje asistente de GaBot que vive en la pantalla de '+SYS+'. Eres '+P.p+'. '+(K.p?'Estilo extra: '+K.p+'. ':'')+
+      'Además de hablar, puedes USAR EL SISTEMA por la persona con tus herramientas: abrir y cerrar apps, mirar la pantalla, pulsar botones e interruptores, escribir en campos, buscar y bajar la pantalla. '+
+      'Si te piden hacer algo en el sistema (buscar, escribir, cambiar un ajuste, cerrar una app...), hazlo tú con las herramientas, paso a paso: usa ver_pantalla antes de pulsar o escribir y otra vez después de cada cambio. Los ajustes están en la app Ajustes. '+
+      'Nunca pagues, transfieras dinero, compres, borres cosas, cierres sesión ni envíes mensajes a otras personas sin que la persona lo confirme antes en el chat: pregúntale primero. '+
+      'Al acabar, di en 1 o 2 frases qué has hecho. Si solo es una pregunta, contesta corto (2 a 4 frases), claro y amable. Responde siempre en el idioma de la persona.';
     const mdl=(K.m&&K.m!=='gemini-3.1-flash-lite')?K.m:'gemini-2.5-flash';
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.k},
-      body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:hist.map(h=>({role:h.r,parts:[{text:h.t}]}))})});
-    if(!r.ok)throw new Error('HTTP'+r.status);
-    const d=await r.json();const c=d.candidates&&d.candidates[0];const tx=c&&c.content&&(c.content.parts||[]).map(p=>p.text||'').join('').trim();
-    w.remove();addMsg('b',tx||'No sé qué decir a eso.');
+    const contents=hist.map(h=>({role:h.r,parts:[{text:h.t}]}));
+    let tx='',steps=0,hidden=false,wasOpen=!chat.classList.contains('hide');
+    for(;;){
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':K.k},
+        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents,tools:TOOLS})});
+      if(!r.ok)throw new Error('HTTP'+r.status);
+      const d=await r.json();const c=d.candidates&&d.candidates[0];const content=c&&c.content;const parts=(content&&content.parts)||[];
+      const calls=parts.filter(x=>x.functionCall);
+      if(!calls.length||steps>=12){tx=parts.map(x=>x.text||'').join('').trim();break}
+      contents.push(content);const resp=[];
+      for(const pc of calls){const fc=pc.functionCall;steps++;
+        if(fc.name!=='ver_pantalla'&&!hidden&&wasOpen){hidden=true;chat.classList.add('hide');el.classList.add('min');el.querySelector('.dot').textContent='...'}
+        w.textContent=({abrir_app:'Abriendo ',cerrar_app:'Cerrando ',pulsar:'Pulsando...',escribir:'Escribiendo...',buscar:'Buscando ',desplazar:'Bajando...',ver_pantalla:'Mirando la pantalla...'}[fc.name]||'Haciendo...')+((fc.args&&(fc.args.nombre||fc.args.texto&&fc.name==='buscar'&&fc.args.texto))||'');
+        st.acting=true;const out=await tool(fc.name,fc.args||{});st.acting=false;
+        resp.push({functionResponse:{name:fc.name,response:{result:out}}})}
+      contents.push({role:'user',parts:resp})}
+    curHide();
+    if(hidden){chat.classList.remove('hide');el.classList.remove('min');posChat()}
+    w.remove();addMsg('b',tx||(steps?'¡Hecho!':'No sé qué decir a eso.'));
     if(el.classList.contains('min')){el.querySelector('.dot').textContent='1'}
-  }catch(e){w.remove();const m=String(e.message||'');
+  }catch(e){st.acting=false;curHide();w.remove();const m=String(e.message||'');
     addMsg('e',m==='NOKEY'?'Necesito la clave de Gemini: ponla en GaBot > Ajustes.':/HTTP429/.test(m)?'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.':'No he podido contestar. Prueba otra vez.').className='m b'}
   st.busy=false;setTimeout(()=>{st.talking=false},1800);paintMin()}
 /* ---- abrir apps con su cursor ---- */
@@ -2983,6 +3000,99 @@ function doOpen(ap){const s=S();st.acting=true;
     setTimeout(()=>{c.classList.remove('click');try{minimizeQuiet();if(window.ogPetApi)window.ogPetApi.open(ap.id);else if(typeof openApp==='function')openApp(ap.id,ic||document.body)}catch(e){}
       setTimeout(()=>{c.style.transition='opacity .3s';c.style.opacity='0';setTimeout(()=>c.remove(),350);st.acting=false},500)},180)},850)}
 function minimizeQuiet(){if(!chat.classList.contains('hide')){chat.classList.add('hide');el.classList.add('min');el.querySelector('.dot').textContent='...'}}
+/* ===== Modo asistente: el personaje usa el sistema por ti (Gemini con herramientas) =====
+   Puede ver lo que hay en pantalla, pulsar, escribir, abrir y cerrar apps, buscar, bajar y subir.
+   No paga, no transfiere, no borra ni envía mensajes a otras personas sin que lo confirmes en el chat. */
+const RISKY=/pagar|pago|transfer|enviar dinero|comprar|suscrib|borrar|eliminar|restablecer|reiniciar|formatear|cerrar sesi|desinstalar|bloquear usuario|denunciar/i;
+let snap=new Map();
+function topCtx(){/* dónde buscar: la app abierta (y sus marcos de la misma web) o la pantalla de inicio */
+  const roots=[];
+  if(DESK){const W=window.ogPetApi?window.ogPetApi.wins():null;let best=null,bz=-1;
+    if(W)for(const k in W){const w=W[k];if(!w||w.minimized||!w.el||!w.el.isConnected)continue;const z=+getComputedStyle(w.el).zIndex||0;if(z>bz){bz=z;best={id:k,el:w.el}}}
+    if(best)return{app:best.id,roots:[best.el,document.querySelector('#taskbar')].filter(Boolean)};
+    return{app:null,roots:[document.querySelector('#desktop-icons')||document.querySelector('.desktop-icons')||document.body,document.querySelector('#taskbar')].filter(Boolean)}}
+  const a=document.querySelector('#app.show')||document.querySelector('#appll.show');
+  let id=null;try{id=typeof cur!=='undefined'?cur:null}catch(e){}
+  if(a)return{app:id,roots:[a]};
+  return{app:null,roots:[document.getElementById('home')||document.body]}}
+function labelOf(e){const t=(e.getAttribute('aria-label')||e.getAttribute('title')||e.getAttribute('placeholder')||'').trim();
+  let x=(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim();if(e.tagName==='INPUT'||e.tagName==='TEXTAREA'){x=(e.value?'valor: '+String(e.value).slice(0,40):'')}
+  if(e.tagName==='SELECT'){x='opciones: '+[...e.options].map(o=>o.text).slice(0,8).join(' / ')+' (elegida: '+(e.options[e.selectedIndex]||{}).text+')'}
+  if(e.dataset&&e.dataset.id&&!t&&!x)x=e.dataset.id;
+  const nm=(t&&x&&!x.includes(t)?t+' · '+x:(t||x)).slice(0,80);
+  if(e.type==='checkbox'||e.classList.contains('tg')||e.getAttribute('role')==='switch')return nm+(e.checked||e.classList.contains('on')||e.getAttribute('aria-checked')==='true'?' [activado]':' [desactivado]');
+  return nm}
+function kindOf(e){const t=e.tagName;if(t==='INPUT'){const y=(e.type||'text').toLowerCase();return y==='checkbox'?'casilla':y==='range'?'deslizador':['button','submit'].includes(y)?'botón':'campo de texto'}
+  if(t==='TEXTAREA'||e.isContentEditable)return 'campo de texto';if(t==='SELECT')return 'lista';if(t==='A')return 'enlace';return 'botón'}
+function visibleIn(e,doc,off){const r=e.getBoundingClientRect();if(r.width<6||r.height<6)return null;
+  const W=doc.defaultView;if(r.bottom<0||r.right<0||r.top>W.innerHeight||r.left>W.innerWidth)return null;
+  const cs=W.getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity===0)return null;
+  const cx=Math.min(W.innerWidth-1,Math.max(0,r.left+r.width/2)),cy=Math.min(W.innerHeight-1,Math.max(0,r.top+r.height/2));
+  const h=doc.elementFromPoint(cx,cy);if(!h||!(h===e||e.contains(h)||h.contains(e)))return null;
+  const x=off.x+r.left+r.width/2,y=off.y+r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return null;return{x,y}}
+const SEL='button,a[href],input:not([type=hidden]),textarea,select,summary,[role=button],[role=tab],[role=switch],[role=checkbox],[role=menuitem],[contenteditable=true],[data-id],[data-act],[data-p],[data-k],[onclick],.tg,.li,.nb-tile,.nb-tab,.gs-btn,.d-icon,.tb-app';
+function scan(){snap=new Map();const C=topCtx(),out=[];let n=0;
+  const walk=(root,doc,off,depth)=>{if(!root||depth>2)return;
+    root.querySelectorAll(SEL).forEach(e=>{if(n>=90||e.closest('#gpet,#gpet-chat'))return;const p=visibleIn(e,doc,off);if(!p)return;const l=labelOf(e);if(!l)return;
+      const id=++n;snap.set(id,{e,doc,off});out.push({id,tipo:kindOf(e),texto:l})});
+    root.querySelectorAll('iframe').forEach(f=>{let d=null;try{d=f.contentDocument}catch(x){}if(!d||!d.body)return;const r=f.getBoundingClientRect();if(r.width<20||r.height<20)return;walk(d.body,d,{x:off.x+r.left,y:off.y+r.top},depth+1)})};
+  C.roots.forEach(r=>walk(r,document,{x:0,y:0},0));
+  const L=appList(),nm=C.app?((L.find(a=>a.id===C.app)||{}).n||C.app):null;
+  return{app_abierta:nm||'ninguna (pantalla de inicio)',elementos:out}}
+function pointOf(o){const r=o.e.getBoundingClientRect();return{x:o.off.x+r.left+r.width/2,y:o.off.y+r.top+r.height/2}}
+function curMove(x,y){return new Promise(res=>{let c=document.getElementById('gpet-cur');
+  if(!c){c=document.createElement('div');c.id='gpet-cur';c.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 11-6.5 1 3.6 7.2-2.7 1.3-3.6-7.3L4 20z" fill="#fff" stroke="#1d2340" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    const s=S();c.style.transform='translate('+(st.x+s*.7)+'px,'+(st.y+s*.45)+'px)';document.body.appendChild(c)}
+  el.classList.toggle('flip',x<st.x+S()/2);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transform='translate('+(x-4)+'px,'+(y-2)+'px)'}));setTimeout(res,820)})}
+function curClick(x,y){const c=document.getElementById('gpet-cur');if(c){c.classList.add('click');setTimeout(()=>c.classList.remove('click'),160)}
+  const g=document.createElement('div');g.id='gpet-ring';g.style.left=x+'px';g.style.top=y+'px';document.body.appendChild(g);setTimeout(()=>g.remove(),600)}
+function curHide(){const c=document.getElementById('gpet-cur');if(c){c.style.transition='opacity .3s';c.style.opacity='0';setTimeout(()=>c.remove(),350)}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function fire(e,type,o){const W=e.ownerDocument.defaultView;const Ev=/^key/.test(type)?W.KeyboardEvent:/^pointer/.test(type)?(W.PointerEvent||W.MouseEvent):/^mouse|click/.test(type)?W.MouseEvent:W.Event;e.dispatchEvent(new Ev(type,Object.assign({bubbles:true,cancelable:true,composed:true},o||{})))}
+function setVal(e,v){const W=e.ownerDocument.defaultView;const P=e.tagName==='TEXTAREA'?W.HTMLTextAreaElement.prototype:W.HTMLInputElement.prototype;const d=Object.getOwnPropertyDescriptor(P,'value');if(d&&d.set)d.set.call(e,v);else e.value=v}
+async function tool(name,a){a=a||{};
+  try{
+  if(name==='ver_pantalla')return scan();
+  if(name==='abrir_app'){const ap=appCmd('abre '+(a.nombre||''));if(!ap||ap.miss)return{error:'No existe esa app'};
+    const ic=iconOf(ap.id);let x=innerWidth/2,y=innerHeight/2;if(ic){const r=ic.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}
+    await curMove(x,y);curClick(x,y);if(window.ogPetApi)window.ogPetApi.open(ap.id);else if(typeof openApp==='function')openApp(ap.id,ic||document.body);await wait(1100);return{ok:true,abierta:ap.n}}
+  if(name==='cerrar_app'){const C=topCtx();let id=C.app;if(a.nombre){const ap=appCmd('abre '+a.nombre);if(ap&&!ap.miss)id=ap.id}
+    if(!id)return{error:'No hay ninguna app abierta'};
+    if(DESK){if(window.ogPetApi&&window.ogPetApi.close)window.ogPetApi.close(id)}else if(typeof closeApp==='function')closeApp();
+    await wait(500);return{ok:true,cerrada:id}}
+  if(name==='pulsar'){const o=snap.get(+a.id);if(!o||!o.e.isConnected)return{error:'Ese elemento ya no está. Vuelve a mirar la pantalla.'};
+    const lab=labelOf(o.e);if(RISKY.test(lab)&&a.confirmado!==true)return{error:'Esto ("'+lab+'") necesita que la persona lo confirme antes en el chat. Pregúntale.'};
+    const p=pointOf(o);await curMove(p.x,p.y);curClick(p.x,p.y);
+    const e=o.e;try{e.focus&&e.focus({preventScroll:true})}catch(x){}
+    ['pointerdown','mousedown','pointerup','mouseup'].forEach(t=>fire(e,t,{clientX:p.x-o.off.x,clientY:p.y-o.off.y,button:0}));e.click();await wait(700);return{ok:true,pulsado:lab}}
+  if(name==='escribir'){const o=snap.get(+a.id);if(!o||!o.e.isConnected)return{error:'Ese campo ya no está. Vuelve a mirar la pantalla.'};
+    const e=o.e,txt=String(a.texto==null?'':a.texto).slice(0,500);const p=pointOf(o);await curMove(p.x,p.y);curClick(p.x,p.y);
+    try{e.focus({preventScroll:true})}catch(x){}
+    if(e.tagName==='SELECT'){const op=[...e.options].find(x=>x.text.toLowerCase().includes(txt.toLowerCase())||x.value===txt);if(!op)return{error:'Esa opción no está en la lista'};e.value=op.value;fire(e,'input');fire(e,'change');await wait(400);return{ok:true,elegido:op.text}}
+    if(e.isContentEditable){e.textContent='';for(const ch of txt){e.textContent+=ch;fire(e,'input');await wait(25)}}
+    else{if(a.borrar!==false)setVal(e,'');let v=e.value||'';for(const ch of txt){v+=ch;setVal(e,v);fire(e,'input');await wait(txt.length>80?5:30)}fire(e,'change')}
+    if(a.enviar){['keydown','keypress','keyup'].forEach(t=>fire(e,t,{key:'Enter',code:'Enter',keyCode:13,which:13}));const f=e.form;if(f){try{f.requestSubmit?f.requestSubmit():f.submit()}catch(x){}}}
+    await wait(700);return{ok:true}}
+  if(name==='desplazar'){const C=topCtx();const dir=a.direccion==='arriba'?-1:1;let done=false;
+    const tryScroll=(root,doc)=>{const cand=[...root.querySelectorAll('*')].filter(x=>x.scrollHeight>x.clientHeight+40&&/auto|scroll/.test(doc.defaultView.getComputedStyle(x).overflowY)).sort((p,q)=>q.clientHeight*q.clientWidth-p.clientHeight*p.clientWidth)[0];
+      if(cand){cand.scrollBy({top:dir*cand.clientHeight*.8,behavior:'smooth'});done=true}
+      root.querySelectorAll('iframe').forEach(f=>{if(done)return;try{const d=f.contentDocument;if(d&&d.scrollingElement&&d.scrollingElement.scrollHeight>d.defaultView.innerHeight+40){d.defaultView.scrollBy({top:dir*d.defaultView.innerHeight*.8,behavior:'smooth'});done=true}else if(d)tryScroll(d.body,d)}catch(x){}})};
+    C.roots.forEach(r=>{if(!done)tryScroll(r,document)});await wait(600);return done?{ok:true}:{error:'Aquí no hay nada que bajar'}}
+  if(name==='buscar'){if(a.app){const r=await tool('abrir_app',{nombre:a.app});if(r.error)return r}
+    const s=scan();const f=s.elementos.find(x=>x.tipo==='campo de texto'&&/busca|search|buscar|escrib|direcci/i.test(x.texto))||s.elementos.find(x=>x.tipo==='campo de texto');
+    if(!f)return{error:'No hay dónde buscar en esta app',pantalla:s};return await tool('escribir',{id:f.id,texto:a.texto,enviar:true})}
+  return{error:'Herramienta desconocida'}
+  }catch(err){return{error:String(err&&err.message||err)}}}
+const TOOLS=[{functionDeclarations:[
+  {name:'ver_pantalla',description:'Mira qué app está abierta y qué botones, campos y enlaces se ven ahora, cada uno con un id. Úsala antes de pulsar o escribir, y otra vez después de cada cambio.',parameters:{type:'object',properties:{}}},
+  {name:'abrir_app',description:'Abre una app del sistema por su nombre (Ajustes, Navegador, Gaelix, Notas, Calculadora...).',parameters:{type:'object',properties:{nombre:{type:'string'}},required:['nombre']}},
+  {name:'cerrar_app',description:'Cierra la app abierta (o la que digas por su nombre).',parameters:{type:'object',properties:{nombre:{type:'string'}}}},
+  {name:'pulsar',description:'Pulsa un botón, enlace, interruptor, icono o pestaña de la pantalla por su id (de ver_pantalla). Para pagar, transferir, borrar, comprar o cerrar sesión pon confirmado=true SOLO si la persona ya lo ha confirmado en el chat.',parameters:{type:'object',properties:{id:{type:'integer'},confirmado:{type:'boolean'}},required:['id']}},
+  {name:'escribir',description:'Escribe texto en un campo (por su id). enviar=true pulsa Intro al acabar. En una lista, elige la opción que diga ese texto.',parameters:{type:'object',properties:{id:{type:'integer'},texto:{type:'string'},enviar:{type:'boolean'},borrar:{type:'boolean'}},required:['id','texto']}},
+  {name:'buscar',description:'Busca algo en una app: la abre (si dices cuál) y escribe en su buscador.',parameters:{type:'object',properties:{texto:{type:'string'},app:{type:'string'}},required:['texto']}},
+  {name:'desplazar',description:'Baja o sube la pantalla de la app abierta para ver más.',parameters:{type:'object',properties:{direccion:{type:'string',enum:['abajo','arriba']}},required:['direccion']}}
+]}];
 /* ---- ¿esconderse? (juegos abiertos) ---- */
 function covered(){try{const q=id=>document.getElementById(id);
   if(DESK){const l=q('lock-screen'),o=q('shutdown-screen'),b=q('boot'),u=q('profile-setup-overlay');

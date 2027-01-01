@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-01 (6) · Cuenta de casa
+- **El personaje de GaBot Pro usa el sistema por ti** (Gemini con herramientas, en `gabot_pet.js`): `ver_pantalla` (lista de botones, campos y enlaces que se ven en la app abierta, también dentro de sus marcos de la misma web, cada uno con id), `abrir_app`, `cerrar_app`, `pulsar`, `escribir` (con Intro opcional; en listas elige la opción), `buscar` y `desplazar`. Se ve su cursor moviéndose y haciendo clic. Puede cambiar ajustes, buscar en apps, escribir notas, cerrar apps...
+  - Seguridad: `pulsar` no deja pagar, transferir, comprar, borrar, restablecer, cerrar sesión... (`RISKY`) si el modelo no pone `confirmado=true`, y el modelo tiene la orden de preguntar antes en el chat.
+  - Hasta 12 pasos por orden. Se pasan de vuelta las `thoughtSignature` de Gemini (se reenvía el `content` tal cual). Mientras trabaja, la ventanita se esconde y vuelve al acabar.
+  - OpenG: `ogPetApi.close(id)` para cerrar ventanas.
+  - Lo que está fuera de la web (apps de Android, webs de otros sitios dentro del Navegador) no lo puede tocar.
+- Subido.
+
 ## 2027-01-01 (5) · Cuenta de casa
 - GaBot: la ventana de Ajustes no cabía en el móvil y no se llegaba a Guardar. Ahora `.modal` tiene `max-height` y se puede bajar, y los botones Cancelar y Guardar se quedan siempre abajo (`position:sticky`). Texto "Eres Pro para siempre" (dueños).
 - Subido.
