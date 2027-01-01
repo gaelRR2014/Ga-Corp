@@ -11,6 +11,10 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 (4) · Cuenta de casa
+- GaBot y el personaje: si Google da 500/502/503/504 ("mucha demanda"), sale el aviso "Ahora mismo Google tiene muchísima gente usando Gemini. Prueba otra vez en un rato." (sin repetir solo: Gael no lo quiere).
+- Subido.
+
 ## 2027-01-02 (3) · Cuenta de casa
 - Personaje: se quedaba en "Mirando la pantalla..." porque la foto (html2canvas en la web) podía tardar muchísimo o no acabar nunca. Ahora la foto tiene un límite de 4 a 6 s: si tarda más, sigue sin foto y, en la web, ya no la intenta más en esa sesión (`h2cSlow`). Cada pregunta a Gemini tiene un límite de 45 s ("Google está tardando mucho").
 - Subido.
