@@ -190,6 +190,10 @@ html.light .crmenu{background:rgba(255,255,255,.98)}
 .crview iframe{flex:1;width:100%;border:0;background:#fff}
 .crntp{display:flex;flex-direction:column;align-items:center;padding:7vh 16px 24px;gap:18px;min-height:100%;box-sizing:border-box}
 .crntp>*{flex-shrink:0}
+/* el Navegador ocupa toda la ventana de la app (sin título ni márgenes) */
+:is(#app,#appll).crapp .ah{display:none!important}
+:is(#app,#appll).crapp .ab{padding:34px 0 18px!important;max-width:none!important;width:100%!important;margin:0!important;overflow:hidden!important;display:flex!important;flex-direction:column}
+.crapp .crw{flex:1;height:auto;min-height:0;border-radius:0;border:0}
 .crlogo{font:800 clamp(38px,9vw,58px)/1 system-ui,-apple-system,sans-serif;letter-spacing:-.02em;color:var(--c);text-shadow:0 6px 30px color-mix(in srgb,var(--c) 40%,transparent)}
 .crinc{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:var(--tx)}.crinc svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:1.6}.crinc p{opacity:.7;max-width:320px;margin:0}
 .crsearch{width:min(560px,100%);height:50px;display:flex;align-items:center;gap:10px;padding:0 18px;border-radius:25px;background:rgba(128,128,128,.2);color:var(--tx);box-shadow:0 2px 10px rgba(0,0,0,.12)}
@@ -2600,6 +2604,8 @@ const ENG={google:{n:'Google',c:'#4285F4',in:true,u:q=>'https://www.google.com/s
 B.browser=function(b){
   const E=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const NAT=!!(window.gaNB&&gaNB.mode());
+  /* la ventana de la app cambia su clase justo después de abrir: se pone después */
+  {const fix=()=>{const aw=b.closest('#app,#appll');if(aw&&b.isConnected&&!aw.classList.contains('crapp'))aw.classList.add('crapp')};fix();setTimeout(fix,0);setTimeout(fix,60);setTimeout(fix,300)}
   const IC={back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',fwd:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
     rel:'<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>',home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',
     more:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>',
