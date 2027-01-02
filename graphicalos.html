@@ -2127,7 +2127,7 @@ B.browser=function(b){
     t.v.querySelectorAll('.crr').forEach(x=>x.onclick=()=>go(t,x.dataset.u));paint()}
   function norm(raw){raw=(raw||'').trim();if(!raw)return null;if(/^https?:\/\//i.test(raw))return{u:raw};if(/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#].*)?$/.test(raw)&&!raw.includes(' '))return{u:'https://'+raw};const e=eng();return{u:e.u(raw),q:raw,inside:e.in||NAT}}
   function load(t,u){t.url=u;t.title=host(u);if(!t.incog)saveHist(u);
-    if(NAT){if(!t.nb||t.nb.dead){t.v.innerHTML='';t.v.style.position='relative';
+    if(NAT){if(!t.nb||t.nb.dead){t.v.innerHTML='';
         t.nb=gaNB.create(t.v,{incog:t.incog},{onUrl(x){t.url=x;t.title=host(x);if(!t.incog)saveHist(x);if(t===cur)paint()},onTitle(x){if(x)t.title=x;if(sw.classList.contains('on'))switcher()},onLoading(on){if(t===cur)loading(on)},onNav(){if(t===cur)paint()},onGone(){t.nb=null;t.v.innerHTML='<div class="crntp"><p class="empty">Esta página se ha cerrado. Pulsa Recargar.</p></div>'}})}
       t.nb.load(u)}
     else{t.v.innerHTML='<div class="brnote">Si sale «se rechazó la conexión», esa web no se puede abrir aquí. <button>Abrir fuera</button></div><iframe referrerpolicy="no-referrer"></iframe>';

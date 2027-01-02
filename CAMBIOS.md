@@ -11,6 +11,10 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 (7) · Cuenta de casa
+- Navegador (GOS/FP) en la APK: las webs salían en negro. Al abrir una web se ponía `position:relative` en la pestaña (`.crview`), que se quedaba con alto 0, y la WebView de Chromium no se enseñaba. Quitado.
+- Subido.
+
 ## 2027-01-02 (6) · Cuenta de casa
 - Navegador (GOS/FP): ocupa toda la ventana de la app, sin el título "Navegador" ni márgenes (clase `crapp` en `#app`, puesta después de abrir porque `openApp` cambia la clase de la ventana).
 - Subido.
