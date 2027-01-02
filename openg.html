@@ -3205,11 +3205,51 @@ const DECORATIVE_ICONS = [
 const DECORATIVE_ICONS_END = [
   {id:'bin', name:'Papelera', icon:ICONS.bin, app:null},
 ];
+/* Apps de Android (APK 2.06 o más nueva): iconos sueltos en el escritorio; se abren en una ventana flotante de Android */
+const OGD = { list: [], sig: '', icons: {} };
+const ogdEsc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const OGD_PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" rx="2.4" fill="#3a3f52"/></svg>');
+function ogDroidOn(){ try{ return !!(window.GaAndroid && GaAndroid.openAndroidAppWin && GaAndroid.androidApps); }catch(e){ return false; } }
+function ogDroidRead(){
+  if(!ogDroidOn()) return false;
+  let l = []; try{ l = JSON.parse(GaAndroid.androidApps() || '[]'); }catch(e){}
+  if(!Array.isArray(l)) l = [];
+  const sig = l.map(x => x.p + '/' + x.a).join('|'); if(sig === OGD.sig) return false;
+  OGD.sig = sig; OGD.list = l; return true;
+}
+async function ogDroidIcons(){
+  let C = null; try{ C = await caches.open('ga-droid-icons'); }catch(e){}
+  let k = 0;
+  for(const x of OGD.list){
+    const id = 'and:' + x.p + '/' + x.a; if(OGD.icons[id]) continue;
+    const key = '/ga-droid-icon/' + encodeURIComponent(id); let u = '';
+    try{ if(C){ const r = await C.match(key); if(r) u = URL.createObjectURL(await r.blob()); } }catch(e){}
+    if(!u){ try{ const d = GaAndroid.androidIcon(x.p, x.a) || ''; if(d){ u = d; if(C) C.put(key, await (await fetch(d)).blob()).catch(()=>{}); } }catch(e){} }
+    if(u){ OGD.icons[id] = u; iconsLayer.querySelectorAll('.d-icon').forEach(el => { if(el.dataset.id === id){ const im = el.querySelector('img'); if(im) im.src = u; } }); }
+    if(++k % 6 === 0) await new Promise(r => setTimeout(r, 0));
+  }
+}
+function ogDroidOpen(x){
+  const d = iconsLayer.getBoundingClientRect();
+  const w = Math.round(Math.min(1000, d.width * 0.82)), h = Math.round(Math.min(720, d.height * 0.86));
+  const left = Math.round(d.left + (d.width - w) / 2), top = Math.round(d.top + (d.height - h) / 2);
+  if(!state.droidFfAsked && GaAndroid.androidFreeform && !GaAndroid.androidFreeform()){
+    state.droidFfAsked = true; saveState();
+    try{ gaSwitchMsg('Ventanas flotantes', 'Para que las apps de Android salgan en una ventana dentro de OpenG, tu tablet tiene que tener las ventanas flotantes encendidas. En Opciones de desarrollador, enciende "Habilitar ventanas de formato libre" y "Forzar actividades redimensionables", y reinicia la tablet. Mientras tanto, se abren en pantalla completa.', [['Ahora no'], ['Abrir Opciones de desarrollador', () => { try{ GaAndroid.openDevSettings(); }catch(e){} }]]); }catch(e){}
+  }
+  let ok = false; try{ ok = GaAndroid.openAndroidAppWin(x.p, x.a, left, top, w, h); }catch(e){}
+  if(!ok){ OGD.sig = ''; if(ogDroidRead()) renderDesktopIcons(); }
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden && ogDroidRead()){ renderDesktopIcons(); ogDroidIcons(); } });
+window.ogDroidRestore = () => { state.droidHidden = []; saveState(); renderDesktopIcons(); ogDroidIcons(); };
 function getDesktopIconList(){
   const appIcons = state.desktopApps
     .filter(id=>APPS[id])
     .map(id=>({ id, name:APPS[id].name, icon:APPS[id].icon, app:id }));
-  return [...DECORATIVE_ICONS, ...appIcons, ...DECORATIVE_ICONS_END];
+  const hid = state.droidHidden || [];
+  const droid = OGD.list.map(x => ({ id: 'and:' + x.p + '/' + x.a, name: ogdEsc(x.n), icon: '<img alt="" src="' + (OGD.icons['and:' + x.p + '/' + x.a] || OGD_PH) + '">', app: null, droid: x }))
+    .filter(ic => !hid.includes(ic.id));
+  return [...DECORATIVE_ICONS, ...appIcons, ...droid, ...DECORATIVE_ICONS_END];
 }
 
 /* ============ DESKTOP ICONS ============ */
@@ -3387,9 +3427,10 @@ function renderDesktopIcons(){
   window.addEventListener('touchmove', (e)=>{ if(dragging){ const t=e.touches[0]; dragMove(t.clientX, t.clientY); } }, {passive:true});
   window.addEventListener('touchend', dragEnd);
 
-  el.addEventListener('dblclick', ()=>{ if(ic.app) openApp(ic.app); });
+  el.addEventListener('dblclick', ()=>{ if(ic.app) openApp(ic.app); else if(ic.droid) ogDroidOpen(ic.droid); });
   el.addEventListener('contextmenu', (e)=>{
     e.preventDefault(); e.stopPropagation();
+    if(ic.droid){ try{ gaSwitchMsg(ic.droid.n, 'App de Android.', [['Quitar del escritorio', () => { state.droidHidden = (state.droidHidden || []).concat(ic.id); saveState(); renderDesktopIcons(); }], ['Abrir', () => ogDroidOpen(ic.droid)]]); }catch(x){} return; }
     if(ic.app) openAppCtxMenu(e.clientX, e.clientY, ic.app);
     else openDesktopCtxMenu(e.clientX, e.clientY);
   });
@@ -3406,7 +3447,9 @@ function removeDesktopIconAnimated(appId){
     renderDesktopIcons();
   }
 }
+ogDroidRead();
 renderDesktopIcons();
+ogDroidIcons();
 /* si cambia el tamaño de la pantalla (girar la tablet, otra ventana...), los iconos se recolocan sin montarse */
 { let lastDims = JSON.stringify(gridDims()), rdT = 0;
   addEventListener('resize', ()=>{ clearTimeout(rdT); rdT = setTimeout(()=>{ const d = JSON.stringify(gridDims()); if(d !== lastDims && !document.querySelector('.d-icon.dragging')){ lastDims = d; renderDesktopIcons(); } }, 250); }); }
@@ -3424,6 +3467,13 @@ try{ applyTaskbarStyle(); }catch(e){ console.warn(e); }
 function openApp(appId){
   if(appId==='cambio'&&window.gaSwitchNow){gaSwitchNow();return;}
   if(window.gaNeedsNet&&gaNeedsNet(appId)){gaNoNet(APPS[appId]&&APPS[appId].name);return;}
+  /* webs de la Ga Store: se abren en el Navegador de OpenG, en una pestaña nueva */
+  const ogNoFr = u => { try{ return /(^|\.)(mail\.google\.com|youtube\.com|discord\.com|outlook\.live\.com|cloud\.microsoft|office\.com|live\.com|facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|whatsapp\.com|github\.com|chatgpt\.com|amazon\.[a-z.]+)$/i.test(new URL(u).hostname); }catch(e){ return true; } };
+  if(APPS[appId] && APPS[appId].url && APPS.browser && /^https?:\/\//i.test(APPS[appId].url) && ((window.gaNB && gaNB.mode()) || !ogNoFr(APPS[appId].url))){
+    const url = APPS[appId].url;
+    if(openWindows.browser && openWindows.browser.el && openWindows.browser.el._openUrl){ restoreWindow('browser'); try{ openWindows.browser.el._openUrl(url); }catch(e){} return; }
+    window.__ogBrowserPending = url; appId = 'browser';
+  }
   if(APPS[appId] && APPS[appId].url){ const w=APPS[appId];
     /* webs de la Ga Store en ventana. Las que no se dejan abrir dentro: en la app de Android, ventana del navegador; en la web, botón Abrir */
     let host='';try{host=new URL(w.url).hostname}catch(e){}
@@ -4938,7 +4988,9 @@ function apkSetHtml(){
   const row=(t,s,b)=>`<div style="display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.18)"><div><div style="font-weight:600">${t}</div><div style="font-size:12px;opacity:.65">${s}</div></div>${b}</div>`;
   return `<div class="set-block" id="apk-set"><div class="set-block-label">App de Android (APK ${V})</div>`+
     row('Úsanos como launcher predeterminado',L1?'OpenG es tu pantalla de inicio':'Que OpenG sea tu pantalla de inicio',bt(L1,'Poner','openLauncherSettings'))+
-    row('Permitir acceso a notificaciones',N1?'Las notificaciones de Android llegan aquí':'Si Android no te deja: Ajustes de Android > Aplicaciones > OpenG > ⋮ > Permitir ajustes restringidos',bt(N1,'Permitir','openNotifAccess'))+`</div>`;
+    row('Permitir acceso a notificaciones',N1?'Las notificaciones de Android llegan aquí':'Si Android no te deja: Ajustes de Android > Aplicaciones > OpenG > ⋮ > Permitir ajustes restringidos',bt(N1,'Permitir','openNotifAccess'))+
+    (GaAndroid.openAndroidAppWin?row('Apps de Android en ventana',(GaAndroid.androidFreeform&&GaAndroid.androidFreeform()?'Tu tablet tiene ventanas flotantes.':'Enciende "Habilitar ventanas de formato libre" en Opciones de desarrollador y reinicia.')+((state.droidHidden||[]).length?' Has quitado '+state.droidHidden.length+' del escritorio.':''),
+      ((state.droidHidden||[]).length?`<button onclick="try{ogDroidRestore()}catch(e){}this.remove()" style="padding:7px 14px;border-radius:10px;border:0;cursor:pointer;background:var(--accent,#7aa7ff);color:#fff">Volver a ponerlas</button>`:`<button onclick="try{GaAndroid.openDevSettings()}catch(e){}" style="padding:7px 14px;border-radius:10px;border:0;cursor:pointer;background:rgba(255,255,255,.12);color:inherit">Opciones</button>`)):'')+`</div>`;
 }
 addEventListener('ga-resume',()=>{const b=document.getElementById('apk-set');if(b)b.outerHTML=apkSetHtml()});
 function settingsSystemHtml(){
@@ -5335,8 +5387,12 @@ function initBrowser(win){
     else if(a === 'engine') openPicker(false); else openOut();
   }));
 
+  /* otras partes de OpenG (las webs de la Ga Store) abren páginas aquí, en una pestaña nueva */
+  win._openUrl = url => { const t = (cur && !cur.url && !cur.incog && cur.hist.length === 0) ? cur : makeTab(false); load(t, url, true); };
   makeTab(false);
-  if(!state.browserEngine) openPicker(true);
+  const pend = window.__ogBrowserPending; window.__ogBrowserPending = null;
+  if(pend) load(cur, pend, true);
+  else if(!state.browserEngine) openPicker(true);
 }
 
 /* ================= TERMINAL DE ADMIN ================= */

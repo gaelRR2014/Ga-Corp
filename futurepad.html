@@ -1089,6 +1089,8 @@ function openApp(id,el){
   if(isAnd(id)){droidOpen(id);return}
   if(id==='llamadas'||id==='gbank')setTimeout(()=>setBadge(id,0),0);
   if(window.gaNeedsNet&&gaNeedsNet(id)){const z=APPS.find(x=>x.id===id);gaNoNet(z&&z.n);return}
+  /* webs de la Ga Store: se abren en el Navegador del sistema */
+  {const z=APPS.find(x=>x.id===id);if(z&&z.url&&/^https?:\/\//i.test(z.url)&&APPS.some(x=>x.id==='browser')&&B.browser&&((window.gaNB&&gaNB.mode())||!gaNoFrame(z.url))){if(cur)return;window.__gosBrPending=z.url;id='browser'}}
   const wa=APPS.find(x=>x.id===id);if(wa&&wa.url&&gaNoFrame(wa.url)&&window.GaAndroid&&GaAndroid.openWeb&&GaAndroid.openWeb(wa.url))return;
   if(cur)return;const a=APPS.find(x=>x.id===id),w=id==='llamadas'?$('#appll'):$('#app'),r=el.getBoundingClientRect(),o=$('#os').getBoundingClientRect();
   w.style.transformOrigin=(r.left-o.left+r.width/2)+'px '+(r.top-o.top+r.height/2)+'px';
@@ -2684,6 +2686,8 @@ B.browser=function(b){
   inp.onfocus=()=>inp.select();inp.onkeydown=ev=>{if(ev.key==='Enter'){go(cur,inp.value);inp.blur()}};
   if(!cfg.eng){cfg.eng='google';save()}
   newTab(false);
+  /* una web de la Ga Store pide abrirse aquí */
+  {const pu=window.__gosBrPending;window.__gosBrPending=null;if(pu&&tabs[0])load(tabs[0],pu)}
 };
 
 /* Cuenta Ga y Acerca de ahora están dentro de Ajustes */
@@ -3659,7 +3663,15 @@ async function droidIcons(){
   }
   if(changed&&document.querySelector('.ic.fold')){try{render(true)}catch(e){}}
 }
-function droidOpen(id){const a=APPS.find(x=>x.id===id);if(!a)return;try{if(!GaAndroid.openAndroidApp(a.andP,a.andA)){droidSync(true);pages=loadPages();render()}}catch(e){}}
+/* se abre dentro del sistema: en una ventana flotante de Android que ocupa la pantalla del sistema (debajo de la barra de arriba) */
+function droidOpen(id){const a=APPS.find(x=>x.id===id);if(!a)return;
+  let ok=false;
+  try{if(GaAndroid.openAndroidAppWin&&cfg.droidWin!==false){const sb=document.getElementById('sb'),top=sb?Math.round(sb.getBoundingClientRect().bottom):24;
+      if(!cfg.droidFfAsked&&GaAndroid.androidFreeform&&!GaAndroid.androidFreeform()){cfg.droidFfAsked=1;save();
+        gaAsk('Ventanas flotantes','Para que las apps de Android se vean dentro del sistema, tu tablet tiene que tener las ventanas flotantes encendidas. En Opciones de desarrollador, enciende "Habilitar ventanas de formato libre" y "Forzar actividades redimensionables", y reinicia la tablet. Mientras tanto, se abren en pantalla completa.',['Abrir Opciones de desarrollador','Ahora no']).then(k=>{if(k===0)try{GaAndroid.openDevSettings()}catch(e){}})}
+      const o=(document.getElementById('os')||document.body).getBoundingClientRect();ok=GaAndroid.openAndroidAppWin(a.andP,a.andA,Math.round(o.left),top,Math.round(o.width),Math.max(200,Math.round(o.bottom)-top))}
+    else ok=GaAndroid.openAndroidApp(a.andP,a.andA)}catch(e){}
+  if(!ok){droidSync(true);pages=loadPages();render()}}
 /* al ponerlo como pantalla de inicio: preguntar dónde van las apps y si quiere las notificaciones de Android */
 function gaAsk(title,text,opts){return new Promise(done=>{const o=document.createElement('div');o.id='gr-dlg';
   o.innerHTML='<div class="c"><h3></h3><p></p><div class="r" style="flex-direction:column">'+opts.map((x,i)=>'<button data-k="'+i+'"'+(i===0?' style="background:#7aa7ff;color:#0b1020"':'')+'></button>').join('')+'</div></div>';
@@ -3684,7 +3696,7 @@ async function droidSetup(){
   droidAsking=false;
 }
 function gaDroidCheck(){try{gaDroidCheck2()}catch(e){console.warn('droid',e)}}
-function gaDroidCheck2(){let v=false;try{v=!!(window.GaAndroid&&GaAndroid.isLauncher&&GaAndroid.isLauncher())}catch(e){}
+function gaDroidCheck2(){let v=false;try{v=!!(window.GaAndroid&&((GaAndroid.openAndroidAppWin&&GaAndroid.androidApps)||(GaAndroid.isLauncher&&GaAndroid.isLauncher())))}catch(e){}
   const was=!!window.__gaDroid;window.__gaDroid=v;
   const ch=droidSync(v!==was);
   if(ch||v!==was){try{pages=loadPages();render()}catch(e){}}

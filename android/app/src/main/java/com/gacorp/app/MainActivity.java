@@ -451,6 +451,15 @@ public class MainActivity extends Activity {
         try { v.clearCache(true); v.loadUrl(BuildConfig.START_URL + "?ga-fresh=1"); } catch (Exception ignored) {}
     }
 
+    /* ventanas flotantes: la tablet lo dice, o están encendidas en Opciones de desarrollador, o es Xiaomi/Samsung (las tienen de serie) */
+    boolean freeformOk() {
+        try { if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT)) return true; } catch (Exception ignored) {}
+        try { if (android.provider.Settings.Global.getInt(getContentResolver(), "enable_freeform_support", 0) != 0) return true; } catch (Exception ignored) {}
+        try { if (android.provider.Settings.Global.getInt(getContentResolver(), "force_resizable_activities", 0) != 0) return true; } catch (Exception ignored) {}
+        String m = (Build.MANUFACTURER + "").toLowerCase(java.util.Locale.ROOT);
+        return m.contains("xiaomi") || m.contains("redmi") || m.contains("poco") || m.contains("samsung");
+    }
+
     boolean isDefaultHome() {
         try {
             Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
@@ -658,7 +667,6 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public String androidApps() {
-            if (!isDefaultHome()) return "[]";
             try {
                 PackageManager pm = getPackageManager();
                 Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
@@ -678,7 +686,6 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return "[]"; }
         }
         @JavascriptInterface public String androidIcon(String pkg, String act) {
-            if (!isDefaultHome()) return "";
             try {
                 Drawable d = getPackageManager().getActivityIcon(new ComponentName(pkg, act));
                 int s = 112;
@@ -690,8 +697,44 @@ public class MainActivity extends Activity {
                 return "data:image/png;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
             } catch (Exception e) { return ""; }
         }
+        /* ¿la tablet deja abrir apps en ventana flotante? */
+        @JavascriptInterface public boolean androidFreeform() { return freeformOk(); }
+        /* abre una app de Android en ventana flotante, en el hueco que dice la web (píxeles de la página); si no se puede, normal */
+        @JavascriptInterface public boolean openAndroidAppWin(final String pkg, final String act, final float x, final float y, final float w, final float h) {
+            final boolean[] ok = { false };
+            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                        .setComponent(new ComponentName(pkg, act))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                    android.os.Bundle opts = null;
+                    if (Build.VERSION.SDK_INT >= 24) {
+                        float d = getResources().getDisplayMetrics().density;
+                        int[] at = new int[2];
+                        try { web.getLocationOnScreen(at); } catch (Exception ignored) {}
+                        android.graphics.Rect r = new android.graphics.Rect(at[0] + Math.round(x * d), at[1] + Math.round(y * d),
+                            at[0] + Math.round((x + w) * d), at[1] + Math.round((y + h) * d));
+                        android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                        o.setLaunchBounds(r);
+                        try { android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class).invoke(o, 5); } catch (Throwable ignored) {}
+                        opts = o.toBundle();
+                    }
+                    startActivity(i, opts);
+                    ok[0] = true;
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(new ComponentName(pkg, act)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); ok[0] = true; } catch (Exception ignored) {}
+                }
+                done.countDown();
+            });
+            try { done.await(3, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+            return ok[0];
+        }
+        @JavascriptInterface public void openDevSettings() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} } });
+        }
         @JavascriptInterface public boolean openAndroidApp(String pkg, String act) {
-            if (!isDefaultHome()) return false;
             try {
                 Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                     .setComponent(new ComponentName(pkg, act))

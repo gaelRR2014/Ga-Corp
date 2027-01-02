@@ -1,1 +1,1 @@
-2.05 · Versión 2.05: GaBot Pro fuera del sistema (flota encima de tus apps y las usa)
+2.06 · Versión 2.06: apps de Android en ventana flotante dentro de los sistemas

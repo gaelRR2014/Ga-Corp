@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 (10) · Cuenta de casa
+- APK 2.06: las apps de Android salen aunque el sistema no sea la pantalla de inicio predeterminada (`androidApps`, `androidIcon` y `openAndroidApp` ya no miran `isDefaultHome`). Nuevo `openAndroidAppWin(p, a, x, y, w, h)`: abre la app en ventana flotante de Android en ese hueco (`ActivityOptions.setLaunchBounds` + modo freeform). `androidFreeform()` dice si la tablet tiene ventanas flotantes y `openDevSettings()` abre Opciones de desarrollador.
+- Android no deja meter apps de otros dentro de nuestra ventana: por eso se usa la ventana flotante (Gael lo ha elegido). Si la tablet no tiene ventanas flotantes, salen a pantalla completa y se avisa una vez.
+- Graphical OS y Futurepad: la ventana flotante ocupa la pantalla del sistema, debajo de la barra de arriba.
+- OpenG: apps de Android como iconos sueltos en el escritorio (doble toque = ventana flotante centrada). Clic derecho: Quitar del escritorio; en Ajustes > Sistema (APK) "Volver a ponerlas".
+- Webs de la Ga Store: ahora se abren en el Navegador de cada sistema (pestaña nueva). En la web, las que no se dejan meter dentro (YouTube, Gmail...) siguen como antes.
+- Subido.
+
 ## 2027-01-02 (9) · Cuenta de casa
 - GaBot (GOS, OpenG y Futurepad), plan Gratis: ya no se puede poner clave de Gemini ni elegir modelo (se esconden en Ajustes y no se guardan). Los textos ya no dicen "añade tu clave": dicen que cambies al plan Simple o Pro.
 - GaBot Pro fuera del sistema:
