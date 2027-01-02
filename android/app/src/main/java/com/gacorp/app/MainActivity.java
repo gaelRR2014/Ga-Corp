@@ -495,6 +495,25 @@ public class MainActivity extends Activity {
             return out[0];
         }
 
+        /* GaBot Pro fuera del sistema: guarda los ajustes del personaje y lo enciende o lo apaga */
+        @JavascriptInterface public String petOutside(String json) {
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(json == null ? "{}" : json);
+                android.content.SharedPreferences.Editor e = GaAccess.prefs(MainActivity.this).edit();
+                e.putBoolean("on", o.optBoolean("on", false));
+                for (String k : new String[]{"who", "key", "alt", "model", "persona"}) if (o.has(k)) e.putString(k, o.optString(k, ""));
+                e.apply();
+                GaAccess.refreshAll();
+            } catch (Exception ignored) {}
+            return petPerms();
+        }
+        @JavascriptInterface public String petPerms() {
+            return "{\"access\":" + GaAccess.enabled() + ",\"on\":" + GaAccess.prefs(MainActivity.this).getBoolean("on", false) + ",\"shot\":" + (android.os.Build.VERSION.SDK_INT >= 30) + "}";
+        }
+        @JavascriptInterface public void openAccessSettings() {
+            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {} });
+        }
+
         /* Navegador: pestañas con Chromium de verdad (la web dice dónde va cada una, en píxeles de la página) */
         @JavascriptInterface public boolean nbCreate(final int id, final boolean incog) { runOnUiThread(() -> nbMake(id, incog)); return true; }
         @JavascriptInterface public void nbLoad(final int id, final String url) {

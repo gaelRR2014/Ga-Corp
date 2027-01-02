@@ -31,6 +31,7 @@ android {
             dimension = "os"
             applicationId = "com.gacorp.graphicalos"
             resValue("string", "app_name", "Graphical OS")
+            resValue("string", "ga_access_label", "GaBot Pro (Graphical OS)")
             buildConfigField("String", "START_URL", "\"https://ga-corporation.vercel.app/gos\"")
             buildConfigField("String", "OS_KEY", "\"gos\"")
         }
@@ -38,6 +39,7 @@ android {
             dimension = "os"
             applicationId = "com.gacorp.openg"
             resValue("string", "app_name", "OpenG")
+            resValue("string", "ga_access_label", "GaBot Pro (OpenG)")
             buildConfigField("String", "START_URL", "\"https://ga-corporation.vercel.app/openg\"")
             buildConfigField("String", "OS_KEY", "\"openg\"")
         }
@@ -45,6 +47,7 @@ android {
             dimension = "os"
             applicationId = "com.gacorp.futurepad"
             resValue("string", "app_name", "Futurepad")
+            resValue("string", "ga_access_label", "GaBot Pro (Futurepad)")
             buildConfigField("String", "START_URL", "\"https://ga-corporation.vercel.app/futurepad\"")
             buildConfigField("String", "OS_KEY", "\"fp\"")
         }

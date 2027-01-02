@@ -11,6 +11,15 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 (8) · Cuenta de casa
+- GaBot Pro fuera del sistema. En GaBot > Ajustes > GaBot Pro hay una casilla nueva (solo sale dentro de la APK o del .exe).
+- Android (APK 2.05): servicio de accesibilidad `GaAccess.java` (+ `res/xml/ga_access.xml`). El personaje flota encima de cualquier app (ventana de accesibilidad, no hace falta otro permiso), se arrastra, se duerme y abre un chat. Con Gemini usa las apps: ver la pantalla (lista de elementos + foto con números en Android 11+), pulsar, escribir, bajar, abrir apps, atrás e inicio. Puente: `GaAndroid.petOutside(json)`, `petPerms()`, `openAccessSettings()`. Gael tiene que encender "GaBot Pro (…)" en Accesibilidad.
+- Windows (1.3.0): `windows/pet.js`, `gabot-pet.html`, `petpre.js`. Ventana transparente siempre encima, deja pasar los clics, sigue el cursor (siempre / cada 10 s / no), se queda aunque se cierre OpenG. Usa el ordenador: foto de pantalla con cuadrícula 0-1000, ratón, teclado, rueda y abrir programas (PowerShell). Puente: `GaWindows.petOutside(cfg)`.
+- `gabot_pet.js`: `syncOut()` manda personaje, clave, modelo y seguimiento a la app; el personaje de la web se esconde mientras está fuera.
+- Pagar, comprar, borrar, desinstalar, apagar o cerrar sesión: pide confirmación en el chat.
+- Probado con puentes falsos (no se puede probar Android ni Windows de verdad aquí).
+- Subido.
+
 ## 2027-01-02 (7) · Cuenta de casa
 - Navegador (GOS/FP) en la APK: las webs salían en negro. Al abrir una web se ponía `position:relative` en la pestaña (`.crview`), que se quedaba con alto 0, y la WebView de Chromium no se enseñaba. Quitado.
 - Subido.

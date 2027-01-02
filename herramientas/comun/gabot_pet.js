@@ -350,7 +350,17 @@ function tick(now){raf=requestAnimationFrame(tick);if(!el)return;
   else el.style.setProperty('--tilt','0deg');
   const A=ANIM[st.mode]||ANIM.idle;if(now-st.ft>A.ms){st.ft=now;st.frame=(st.frame+1)%A.f.length;setFrame(A.f[st.frame])}
   place();posChat()}
-function apply(){const o=opts(),on=!!o.on&&isPro()&&!!PETS[o.who];
+/* Fuera del sistema: el personaje vive en la app de Android (encima de todas las apps) o en la de Windows (encima de todas las ventanas) */
+function outMode(){try{if(window.GaAndroid&&window.GaAndroid.petOutside)return 'apk';if(window.GaWindows&&window.GaWindows.petOutside)return 'win'}catch(e){}return ''}
+let outSent='';
+async function syncOut(){const b=outMode();if(!b)return;const o=opts(),on=!!o.out&&!!o.on&&isPro()&&!!PETS[o.who];
+  let K={};if(on){try{K=await key()}catch(e){}}
+  const c={on,who:o.who||'gasu',key:on?(K.k||''):'',alt:on?(K.alt||''):'',model:String(K.m||''),persona:String(K.p||'').slice(0,300),follow:o.follow===false?'no':(o.follow||'always')};
+  const sig=JSON.stringify(c);if(sig===outSent)return;outSent=sig;
+  try{if(b==='apk')window.GaAndroid.petOutside(sig);else await window.GaWindows.petOutside(c)}catch(e){outSent=''}}
+function outInfo(){const m=outMode();let p={access:true,shot:true};if(m==='apk'){try{p=JSON.parse(window.GaAndroid.petPerms())}catch(e){}}return {mode:m,perms:p}}
+function openAccess(){try{window.GaAndroid.openAccessSettings()}catch(e){}}
+function apply(){syncOut();const o=opts(),on=!!o.on&&isPro()&&!!PETS[o.who]&&!(o.out&&outMode());
   if(!on){if(el){cancelAnimationFrame(raf);el.remove();chat.remove();el=null;chat=null;hist=[]}return}
   if(!el)build();
   if(who!==o.who){who=o.who;const base=(location.origin&&location.origin!=='null'?location.origin:'https://ga-corporation.vercel.app');sp.style.backgroundImage='url("'+base+'/gabot-pets/'+who+'.webp")';if(!chat.classList.contains('hide'))chat.querySelector('.hd span').textContent=PETS[who].n}
@@ -360,7 +370,7 @@ addEventListener('pointerdown',e=>{if(!DESK){poke();if(!el||!el.contains(e.targe
 addEventListener('resize',()=>{if(el){st.x=Math.min(st.x,innerWidth-S());st.y=Math.min(st.y,floorY());st.tx=st.x;st.ty=st.y;place()}});
 addEventListener('storage',e=>{if(e.key==='gabot_pet'||e.key==='gabot_pro_until'){proUntil=+ls('gabot_pro_until')||proUntil;apply()}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='gabot-pet'){proUntil=+ls('gabot_pro_until')||proUntil;apply()}});
-window.gaPet={apply,checkPro,pets:PETS};
+window.gaPet={apply,checkPro,pets:PETS,outInfo,openAccess};
 /* ===== "Elige tu plan" al abrir GaBot: Gratis, Simple (5,00 €) o Pro (9,99 €) =====
    gaGabotPlan(caja, idCuentaGa, abrir): comprueba el plan y, si no hay, enseña los tres.
    Deja localStorage.gabot_plan = 'free' | 'simple' | 'pro' para que GaBot sepa cómo contestar. */

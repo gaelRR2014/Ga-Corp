@@ -1,1 +1,1 @@
-2.04 · Versión 2.04: el personaje de GaBot Pro ve la pantalla
+2.05 · Versión 2.05: GaBot Pro fuera del sistema (flota encima de tus apps y las usa)

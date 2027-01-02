@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>GaBot Pro</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://ga-corporation.vercel.app data: blob:; connect-src https://generativelanguage.googleapis.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;user-select:none}
+#pet{position:absolute;right:12px;bottom:8px;width:96px;height:96px;cursor:grab;background-repeat:no-repeat;background-size:300% 400%;image-rendering:auto;transition:transform .25s;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+#pet.drag{cursor:grabbing}
+#bub{position:absolute;right:92px;bottom:96px;background:#fff;color:#223;border-radius:12px;padding:3px 9px;font-size:13px;display:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#chat{position:absolute;left:8px;right:8px;bottom:110px;height:340px;background:rgba(20,22,36,.94);border:1px solid rgba(255,255,255,.12);border-radius:20px;box-shadow:0 12px 36px rgba(0,0,0,.45);display:flex;flex-direction:column;color:#fff;backdrop-filter:blur(14px)}
+#chat.hide{display:none}
+.hd{display:flex;align-items:center;gap:6px;padding:10px 12px 6px;font-weight:600}
+.hd span{flex:1}
+.hd button{width:30px;height:30px;border:0;border-radius:9px;background:rgba(255,255,255,.1);color:#fff;font-size:16px;cursor:pointer}
+#msgs{flex:1;overflow:auto;padding:4px 12px;display:flex;flex-direction:column;gap:6px;user-select:text}
+.m{max-width:85%;padding:7px 10px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}
+.m.u{align-self:flex-end;background:#4f8bff}
+.m.b{align-self:flex-start;background:rgba(255,255,255,.12)}
+.m.w{align-self:flex-start;background:rgba(255,255,255,.06);opacity:.8;font-style:italic}
+.row{display:flex;gap:6px;padding:8px 10px 10px}
+#inp{flex:1;border:0;border-radius:12px;padding:9px 11px;background:rgba(255,255,255,.12);color:#fff;font-size:14px;outline:none}
+#go{border:0;border-radius:12px;background:#4f8bff;color:#fff;padding:0 14px;font-size:14px;cursor:pointer}
+#go:disabled{opacity:.5}
+</style></head><body>
+<div id="chat" class="hide"><div class="hd"><span id="nm">Gasu</span><button id="mn" title="Minimizar">–</button><button id="x" title="Cerrar chat">×</button><button id="off" title="Quitar el personaje">⏻</button></div>
+<div id="msgs"></div><div class="row"><input id="inp" placeholder="Escribe aquí..." autocomplete="off"><button id="go">Enviar</button></div></div>
+<div id="bub">...</div>
+<div id="pet"></div>
+<script>
+'use strict';
+const PETS={gasu:['Gasu','un chico gamer alegre, con cascos, que se emociona con los videojuegos'],mimi:['Mimi','una chica gamer dulce y cariñosa con orejas de gata, que a veces dice "miau"'],kiro:['Kiro','un chico tranquilo y muy listo, de pelo blanco, que explica las cosas con calma'],panda:['Panda','un chico con traje de panda, gracioso, un poco perezoso y que adora el bambú'],shado:['Shado','un guerrero de las sombras misterioso y serio, pero amable'],zyron:['Zyron','un robot futurista con cascos de luz, preciso y con humor tecnológico'],flare:['Flare','un chico de fuego lleno de energía, que todo lo dice con entusiasmo'],kage:['Kage','un ninja sigiloso que habla poco y va al grano'],dex:['Dex','un chico chulo y relajado con gafas de sol, muy seguro de sí mismo'],bubu:['Bubu','una bolita azul blandita y tierna que rebota de alegría']};
+const RISKY=/pagar|pago|transfer|enviar dinero|comprar|suscrib|borrar|eliminar|restablecer|formatear|cerrar sesi|desinstalar|apagar|pay|buy|delete|remove|uninstall|send money|log ?out|sign ?out|shut ?down/i;
+const $=id=>document.getElementById(id);
+const pet=$('pet'),chat=$('chat'),msgs=$('msgs'),inp=$('inp'),go=$('go'),bub=$('bub');
+let status='Pensando...',cfg={who:'gasu'},who='',busy=false,hist=[],mode='idle',frame=0,tickN=0,last=Date.now(),walkT=0,face=1;
+
+/* --- el dibujo --- */
+const SEQ={idle:[0,1,0,2],walk:[3,4,5,4],talk:[6,7,8,7],sit:[9,10],sleep:[11]};
+function draw(i){pet.style.backgroundPosition=(i%3)*50+'% '+Math.floor(i/3)*(100/3)+'%'}
+setInterval(()=>{tickN++;const idle=Date.now()-last;
+  const m=busy||!chat.classList.contains('hide')?'talk':Date.now()<walkT?'walk':idle>60000?'sleep':idle>25000?'sit':'idle';
+  if(m!==mode){mode=m;frame=0}
+  const every=m==='talk'||m==='walk'?1:m==='idle'?3:4;
+  if(tickN%every===0)frame=(frame+1)%SEQ[m].length;
+  draw(SEQ[m][frame%SEQ[m].length]);
+  if(busy&&chat.classList.contains('hide')){bub.style.display='block';bub.textContent=status}else{bub.style.display=m==='sleep'?'block':'none';bub.textContent='Zzz'}
+},200);
+function setWho(w){if(!PETS[w])w='gasu';if(w===who)return;who=w;pet.style.backgroundImage='url("https://ga-corporation.vercel.app/gabot-pets/'+w+'.webp")';$('nm').textContent=PETS[w][0];inp.placeholder='Escribe a '+PETS[w][0]+'...'}
+GaPet.on('pet:cfg',c=>{cfg=c||cfg;setWho(cfg.who)});
+GaPet.on('pet:walk',d=>{walkT=Date.now()+400;face=d;last=Date.now()});
+GaPet.on('pet:cursor',p=>{ /* mira hacia el ratón */
+  const f=p.dx<-20?-1:p.dx>20?1:face;face=f;const tilt=Math.max(-8,Math.min(8,p.dy/60));
+  pet.style.transform='scaleX('+(-f)+') rotate('+(f*tilt)+'deg)';
+  if(Math.hypot(p.dx,p.dy)<120)last=Date.now();
+});
+GaPet.get().then(c=>{if(c){cfg=c;setWho(c.who)}});
+
+/* --- solo el personaje y el chat reciben el ratón; lo demás deja pasar los clics --- */
+function hit(el){return el&&(el===pet||chat.contains(el)&&!chat.classList.contains('hide'))}
+let inside=false;
+document.addEventListener('mousemove',e=>{const h=hit(document.elementFromPoint(e.clientX,e.clientY));if(h!==inside){inside=h;GaPet.mouse(h)}});
+document.addEventListener('mouseleave',()=>{if(inside&&!dragging){inside=false;GaPet.mouse(false)}});
+let dragging=false,downAt=null;
+pet.addEventListener('mousedown',e=>{if(e.button)return;downAt=[e.screenX,e.screenY];last=Date.now()});
+window.addEventListener('mousemove',e=>{if(downAt&&!dragging&&Math.hypot(e.screenX-downAt[0],e.screenY-downAt[1])>6){dragging=true;pet.classList.add('drag');GaPet.drag(true)}});
+window.addEventListener('mouseup',()=>{if(!downAt)return;if(dragging){GaPet.drag(false);pet.classList.remove('drag')}else toggle();downAt=null;dragging=false});
+function toggle(open){open=open===undefined?chat.classList.contains('hide'):open;chat.classList.toggle('hide',!open);GaPet.chat(open);
+  if(open){if(!msgs.children.length)add('b','¡Hola! Soy '+PETS[who][0]+'. Puedo usar tu ordenador por ti: dime qué quieres que haga.');setTimeout(()=>inp.focus(),60)}}
+$('mn').onclick=()=>toggle(false);
+$('x').onclick=()=>{hist=[];msgs.innerHTML='';inp.value='';toggle(false)};
+$('off').onclick=()=>GaPet.off();
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')send();if(e.key==='Escape')toggle(false)});
+go.onclick=send;
+
+function add(k,t){const d=document.createElement('div');d.className='m '+k;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=1e9;
+  if(k==='u'||k==='b'){hist.push({role:k==='u'?'user':'model',text:t});if(hist.length>12)hist.shift()}return d}
+
+/* --- foto con cuadrícula 0-1000 para que sepa dónde pulsar --- */
+async function shot(){
+  const r=await GaPet.act({t:'shot'});if(!r||!r.img)return null;
+  const im=new Image();await new Promise(ok=>{im.onload=ok;im.onerror=ok;im.src=r.img});
+  if(!im.width)return null;
+  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+  x.strokeStyle='rgba(255,40,90,.35)';x.lineWidth=1;x.fillStyle='rgba(255,40,90,.9)';x.font='bold '+Math.max(11,Math.round(c.width/110))+'px Segoe UI';
+  for(let i=1;i<10;i++){const px=c.width*i/10,py=c.height*i/10;x.beginPath();x.moveTo(px,0);x.lineTo(px,c.height);x.moveTo(0,py);x.lineTo(c.width,py);x.stroke();x.fillText(String(i*100),px+2,12);x.fillText(String(i*100),2,py-2)}
+  return c.toDataURL('image/jpeg',.72).split(',')[1];
+}
+
+/* --- Gemini --- */
+const F=(name,description,props,req)=>{const o={name,description};if(props){o.parameters={type:'object',properties:props};if(req)o.parameters.required=req}return o};
+const TOOLS=[{functionDeclarations:[
+  F('ver_pantalla','Mira la pantalla del ordenador ahora mismo. Te llega una foto con una cuadrícula roja: x e y van de 0 (arriba a la izquierda) a 1000 (abajo a la derecha). Úsala antes de pulsar y otra vez después de cada cambio.'),
+  F('pulsar','Pulsa con el ratón en un punto de la pantalla (x e y de 0 a 1000, según la foto). que_es: qué vas a pulsar. Para pagar, comprar, borrar, desinstalar, apagar o cerrar sesión pon confirmado=true SOLO si la persona lo ha confirmado antes en el chat.',{x:{type:'number'},y:{type:'number'},que_es:{type:'string'},doble:{type:'boolean'},derecho:{type:'boolean'},confirmado:{type:'boolean'}},['x','y','que_es']),
+  F('escribir','Escribe texto donde está el cursor (primero pulsa en el campo). enviar=true pulsa Intro al acabar.',{texto:{type:'string'},enviar:{type:'boolean'}},['texto']),
+  F('teclas','Pulsa teclas o atajos: enter, esc, tab, borrar, arriba, abajo, ctrl+l, ctrl+t, alt+tab, alt+f4, win, win+d...',{teclas:{type:'string'}},['teclas']),
+  F('desplazar','Baja o sube con la rueda del ratón. direccion: abajo o arriba. x e y (0-1000) opcionales: dónde.',{direccion:{type:'string'},x:{type:'number'},y:{type:'number'}},['direccion']),
+  F('abrir_app','Abre un programa de Windows por su nombre con el menú Inicio (Chrome, Bloc de notas, Spotify, Configuración...).',{nombre:{type:'string'}},['nombre'])
+]}];
+function sys(){const p=PETS[who];return 'Eres '+p[0]+', el personaje asistente de GaBot que flota encima de Windows. Eres '+p[1]+'. '+(cfg.persona?'Estilo extra: '+cfg.persona+'. ':'')+
+ 'Puedes USAR EL ORDENADOR por la persona con tus herramientas: mirar la pantalla, pulsar con el ratón, escribir, pulsar teclas, bajar y abrir programas. '+
+ 'Si te piden hacer algo, hazlo tú paso a paso, mirando la pantalla después de cada cambio. Sé preciso con x e y usando la cuadrícula. Si algo no sale, prueba otra forma (por ejemplo, con el teclado). '+
+ 'Nunca pagues, compres, borres archivos, desinstales, apagues el ordenador, cierres sesión ni envíes mensajes a otras personas sin que la persona lo confirme antes en el chat: pregúntale primero. '+
+ 'Al acabar, di en 1 o 2 frases qué has hecho. Si solo es una pregunta, contesta corto. Responde en el idioma de la persona.'}
+const LABEL={pulsar:'Pulsando...',escribir:'Escribiendo...',teclas:'Pulsando teclas...',desplazar:'Bajando...',abrir_app:'Abriendo...',ver_pantalla:'Mirando la pantalla...'};
+async function tool(n,a){
+  switch(n){
+    case 'ver_pantalla':return {ok:true,nota:'Te mando la foto.'};
+    case 'pulsar':if(RISKY.test(a.que_es||'')&&!a.confirmado)return {error:'Esto ("'+a.que_es+'") necesita que la persona lo confirme antes en el chat. Pregúntale.'};return GaPet.act({t:'click',x:a.x,y:a.y,doble:!!a.doble,derecho:!!a.derecho});
+    case 'escribir':return GaPet.act({t:'type',texto:String(a.texto||''),enviar:!!a.enviar});
+    case 'teclas':return GaPet.act({t:'keys',teclas:String(a.teclas||'')});
+    case 'desplazar':return GaPet.act({t:'scroll',direccion:a.direccion,x:a.x,y:a.y});
+    case 'abrir_app':return GaPet.act({t:'open',nombre:String(a.nombre||'')});
+  }
+  return {error:'Herramienta desconocida'};
+}
+async function call(model,key,body){
+  const ac=new AbortController();const to=setTimeout(()=>ac.abort(),45000);
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body),signal:ac.signal});
+    let j={};try{j=await r.json()}catch(e){}return {code:r.status,j}}
+  finally{clearTimeout(to)}
+}
+async function agent(w){
+  const c=await GaPet.get()||{};let key=c.key||c.alt,alt=c.key?c.alt:'';
+  if(!key)throw new Error('NOKEY');
+  let i=0;while(i<hist.length&&hist[i].role!=='user')i++;
+  const contents=hist.slice(i).map(h=>({role:h.role,parts:[{text:h.text}]}));
+  w.textContent=status='Mirando la pantalla...';
+  const img=await shot();if(img)contents[contents.length-1].parts.push({inlineData:{mimeType:'image/jpeg',data:img}});
+  const models=[];const add2=m=>{if(m&&!models.includes(m))models.push(m)};
+  add2(c.modelOk);if(c.model&&!/lite|^gemini-2/.test(c.model))add2(c.model);['gemini-3.6-flash','gemini-3.5-flash','gemini-3.5-flash-lite'].forEach(add2);
+  let model=models.shift(),steps=0;
+  for(;;){
+    let seen=false;for(let k=contents.length-1;k>=0;k--){const ps=contents[k].parts||[];for(let j=ps.length-1;j>=0;j--)if(ps[j].inlineData){if(seen)ps.splice(j,1);else seen=true}}
+    const {code,j}=await call(model,key,{system_instruction:{parts:[{text:sys()}]},contents,tools:TOOLS});
+    if(code!==200){const det=(j&&j.error&&j.error.message)||'';const dl=det.toLowerCase();
+      if([400,401,403].includes(code)&&/key|credential|token/.test(dl)&&alt){key=alt;alt='';continue}
+      if([400,403,404,429].includes(code)&&/model|no longer available|not found|not supported|quota/.test(dl)&&models.length){const m=det.match(/use models\/([\w.-]+)/);if(m&&m[1]!==model&&!models.includes(m[1]))models.unshift(m[1]);model=models.shift();continue}
+      throw new Error('HTTP'+code+' '+det)}
+    GaPet.model(model);
+    const content=(j.candidates&&j.candidates[0]&&j.candidates[0].content)||{parts:[]};const parts=content.parts||[];
+    const calls=parts.filter(p=>p.functionCall).map(p=>p.functionCall);const text=parts.map(p=>p.text||'').join('').trim();
+    if(!calls.length||steps>=16)return text||(steps?'¡Hecho!':'No sé qué decir a eso.');
+    contents.push(content);const resp=[];let wantShot=false;
+    /* mientras usa el ordenador, el chat se esconde para no tapar nada */
+    if(calls.some(fc=>fc.name!=='ver_pantalla')&&!chat.classList.contains('hide')){chat.classList.add('hide');GaPet.chat(false);inside=false;GaPet.mouse(false)}
+    for(const fc of calls){steps++;w.textContent=status=LABEL[fc.name]||'Pensando...';
+      let out;try{out=await tool(fc.name,fc.args||{})}catch(e){out={error:String(e.message||e)}}
+      if(fc.name==='ver_pantalla')wantShot=true;
+      resp.push({functionResponse:{name:fc.name,response:{result:out||{ok:true}}}})}
+    if(wantShot){const im=await shot();if(im)resp.push({inlineData:{mimeType:'image/jpeg',data:im}})}
+    contents.push({role:'user',parts:resp});
+  }
+}
+function errText(m){m=String(m||'');
+  if(m==='NOKEY')return 'Necesito tu clave de Gemini: ponla en GaBot > Ajustes y vuelve a encenderme.';
+  if(/HTTP429/.test(m))return 'Se ha acabado el límite de Gemini por ahora. Prueba más tarde.';
+  if(/HTTP50\d/.test(m))return 'Ahora mismo Google tiene muchísima gente usando Gemini. Prueba otra vez en un rato.';
+  if(/HTTP40[013]/.test(m)&&/key|credential|token/i.test(m))return 'Google no acepta tu clave de Gemini. Pulsa "Probar clave" en GaBot > Ajustes.';
+  if(/abort/i.test(m))return 'Gemini ha tardado demasiado. Prueba otra vez.';
+  return 'No he podido hacerlo ('+m.slice(0,140)+'). Prueba otra vez.'}
+async function send(){
+  const t=inp.value.trim();if(!t||busy)return;inp.value='';last=Date.now();add('u',t);
+  const w=add('w','Pensando...');busy=true;go.disabled=true;
+  let out;try{out=await agent(w)}catch(e){out=errText(e.message)}
+  w.remove();add('b',out);busy=false;go.disabled=false;toggle(true);
+}
+</script></body></html>

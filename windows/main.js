@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, shell, session, Menu } = require('electron'
 const path = require('path');
 const fs = require('fs');
 const { exec } = require('child_process');
+const pet = require('./pet');
 
 const HOST = 'ga-corporation.vercel.app';
 const START = 'https://' + HOST + '/openg';
@@ -52,7 +53,7 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } else createWindow(); });
 app.on('window-all-closed', () => app.quit());
 /* las webs del Navegador: ventanas nuevas se abren en la misma pestaña; enlaces raros, en Windows */
 app.on('web-contents-created', (e, wc) => {
@@ -96,4 +97,6 @@ app.whenReady().then(() => {
 
   try { app.setLoginItemSettings({ openAtLogin: !!cfg.autostart }); } catch (x) {}
   createWindow();
+  /* GaBot Pro fuera del sistema */
+  pet.setup();
 });

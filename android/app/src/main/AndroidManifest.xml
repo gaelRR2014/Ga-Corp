@@ -80,6 +80,20 @@
             </intent-filter>
         </service>
 
+        <!-- GaBot Pro fuera del sistema: el personaje flota encima de las apps y las usa (el usuario lo enciende en Accesibilidad) -->
+        <service
+            android:name=".GaAccess"
+            android:exported="true"
+            android:label="@string/ga_access_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/ga_access" />
+        </service>
+
         <receiver
             android:name=".CallActionReceiver"
             android:exported="false" />

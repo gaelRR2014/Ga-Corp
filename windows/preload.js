@@ -7,6 +7,7 @@ if (location.host === 'ga-corporation.vercel.app') {
     set: o => ipcRenderer.invoke('gw:set', o),
     capture: () => ipcRenderer.invoke('gw:capture'),
     quit: () => ipcRenderer.invoke('gw:quit'),
-    shutdown: () => ipcRenderer.invoke('gw:shutdown')
+    shutdown: () => ipcRenderer.invoke('gw:shutdown'),
+    petOutside: o => ipcRenderer.invoke('gw:pet', o || null)
   });
 }
