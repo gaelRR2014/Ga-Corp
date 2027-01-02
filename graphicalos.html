@@ -816,7 +816,7 @@ const APPS=[
  {id:'zonacero',n:'Zona Cero',w:1,dl:1,img:IMG.zc},
  {id:'gaelix',n:'Gaelix',w:1,dl:1,img:'gaelix-logo.png'},
  {id:'noticias',n:'Noticias',w:1,dl:1,img:'noticias-logo.png'},
- {id:'sekhmet',n:'Tumba de Sekhmet',w:1,dl:1,img:'sekhmet-logo.png'},  {id:'deadzone',n:'Dead Zone',w:1,dl:1,img:'deadzone-logo.png'},  {id:'gastudio',n:'Ga Studio',w:1,dl:1,img:'gastudio-logo.png'},{id:'cambio',n:'Cambio entre sistemas',w:1,dl:1,img:'cambio-logo.png'},
+ {id:'sekhmet',n:'Tumba de Sekhmet',w:1,dl:1,img:'sekhmet-logo.png'},  {id:'deadzone',n:'Dead Zone',w:1,dl:1,img:'deadzone-logo.png'},  {id:'furia27',n:'Furia 27',w:1,dl:1,img:'furia27-logo.png'},  {id:'gastudio',n:'Ga Studio',w:1,dl:1,img:'gastudio-logo.png'},{id:'cambio',n:'Cambio entre sistemas',w:1,dl:1,img:'cambio-logo.png'},
  {id:'camara',n:'Cámara de seguridad',w:1,dl:1,img:'camara-logo.png'},{id:'monitor',n:'Monitor',w:1,dl:1,img:'monitor-icon-192.png'},
  {id:'aimusic',n:'AI Music',w:1,dl:1,img:IMG.am},
  {id:'administrar',n:'Administrar',w:1,adm:1,img:'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%235b6f95%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2346628f%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233d5a73%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpath%20d%3D%22M50%2018l27%2010v19c0%2017-11%2029-27%2035-16-6-27-18-27-35V28z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M38%2049l9%209%2016-18%22%20fill%3D%22none%22%20stroke%3D%22%2346628f%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E'},
@@ -846,7 +846,7 @@ function openApp(id,el){
   a.url?urlApp(a,w):a.w?webApp(id,w.querySelector('.ab')):B[id](w.querySelector('.ab'));w.className=a.w||a.url?'show web':'show';cur=id;landFor(id);
 }
 /* juegos que se juegan en horizontal: en la app de Android gira la pantalla; en la web lo intenta y si no, pide girar */
-const LANDG=['deadzone','zonacero','paleocraft','futurerush','sekhmet'];let landOn=false;
+const LANDG=['furia27','deadzone','zonacero','paleocraft','futurerush','sekhmet'];let landOn=false;
 const isPort=()=>matchMedia('(orientation:portrait)').matches;
 function rotQ(){const q=document.getElementById('rotq');if(q)q.classList.toggle('on',landOn&&isPort())}
 function landFor(id){const on=!!id&&LANDG.includes(id);$('#os').classList.toggle('landg',on);
@@ -1000,7 +1000,7 @@ const STORE=[
  {id:'camara',t:'app',g:'Hogar',d:'Convierte un móvil o tablet en cámara de seguridad y mírala en directo desde otro dispositivo: casas, sonido, hablar, fotos y vídeos.'},
  {id:'gaelix',t:'app',g:'Social',d:'La red social de Ga Corporation: fotos, vídeos, amigos, mensajes y directos. 15,00 € de G Bank, un solo pago.'},
  {id:'noticias',t:'app',g:'Noticias',d:'Las novedades de OpenG, Graphical OS y Futurepad, escritas por Ga Corporation. Te avisa cuando hay una nueva.'},
- {id:'deadzone',t:'game',g:'Supervivencia',dev:'IGames',d:'Supervivencia zombi en 3D en una ciudad en ruinas. Juega online gratis con tus amigos usando códigos de mundo.'},
+ {id:'furia27',t:'game',g:'Fútbol',dev:'IGames',d:'Fútbol 3D once contra once con cámara de televisión: partido rápido, Modo Carrera, Ultimate Team y editor de clubes. Equipos y jugadores inventados.'},  {id:'deadzone',t:'game',g:'Supervivencia',dev:'IGames',d:'Supervivencia zombi en 3D en una ciudad en ruinas. Juega online gratis con tus amigos usando códigos de mundo.'},
  {id:'cambio',t:'app',g:'Utilidades',d:'Toca el icono y pasa de OpenG a Futurepad (y al revés) con tu misma cuenta Ga.'},{id:'gastudio',t:'app',g:'Creatividad',d:'Editor de vídeo e imagen: recorta, ajusta, filtros, texto, dibujo, clips, velocidad y música. Tus proyectos se guardan en tu cuenta Ga.'},
  {id:'sekhmet',t:'game',g:'Plataformas',d:'Plataformas y acertijos en una pirámide egipcia: rescata a Maribel, vence al faraón y crea tus propios mundos.'},
  {id:'zonacero',t:'game',g:'Shooter',d:'Shooter táctico en 3D: 10 biomas, 1000 misiones, 100 armas y 150 bases.'},
@@ -1067,15 +1067,15 @@ function webApp(id,b){
   if(id==='monitor')return monitorGate(b);
   b.innerHTML='<iframe sandbox="allow-scripts allow-forms allow-modals allow-same-origin allow-pointer-lock allow-downloads allow-popups allow-popups-to-escape-sandbox" allow="autoplay; microphone; camera; fullscreen; gamepad; clipboard-write; screen-wake-lock" allowfullscreen></iframe>';
   const fr=b.firstChild;
-  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'||id==='noticias'||id==='sekhmet'||id==='deadzone'||id==='gastudio'||id==='camarafoto'||id==='androidapps'||id==='cambio'){
-    const names=id==='cambio'?['cambio.html']:id==='androidapps'?['androidapps.html']:id==='camarafoto'?['camarafoto.html']:id==='gastudio'?['gastudio.html']:id==='deadzone'?['deadzone.html']:id==='sekhmet'?['sekhmet.html']:id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='noticias'?['noticias.html']:id==='camara'?['camara.html']:['gamail.html'];
+  if(id==='zonacero'||id==='gamail'||id==='gaelix'||id==='camara'||id==='noticias'||id==='sekhmet'||id==='deadzone'||id==='furia27'||id==='gastudio'||id==='camarafoto'||id==='androidapps'||id==='cambio'){
+    const names=id==='cambio'?['cambio.html']:id==='androidapps'?['androidapps.html']:id==='camarafoto'?['camarafoto.html']:id==='gastudio'?['gastudio.html']:id==='deadzone'?['deadzone.html']:id==='furia27'?['furia27.html']:id==='sekhmet'?['sekhmet.html']:id==='zonacero'?['Zona_Cero.html','zonacero.html']:id==='gaelix'?['gaelix.html']:id==='noticias'?['noticias.html']:id==='camara'?['camara.html']:['gamail.html'];
     const msg=t=>{fr.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#0b0e14;color:#e8edf5;font:15px system-ui">'+t+'</body>'};
-    msg(id==='camarafoto'?'Abriendo la cámara…':id==='gastudio'?'Cargando Ga Studio…':id==='deadzone'?'Cargando Dead Zone…':id==='sekhmet'?'Cargando Tumba de Sekhmet…':id==='zonacero'?'Cargando Zona Cero…':id==='gaelix'?'Cargando Gaelix…':id==='noticias'?'Cargando Noticias…':id==='camara'?'Cargando Cámara…':'Cargando GaMail…');
+    msg(id==='camarafoto'?'Abriendo la cámara…':id==='gastudio'?'Cargando Ga Studio…':id==='deadzone'?'Cargando Dead Zone…':id==='furia27'?'Cargando Furia 27…':id==='sekhmet'?'Cargando Tumba de Sekhmet…':id==='zonacero'?'Cargando Zona Cero…':id==='gaelix'?'Cargando Gaelix…':id==='noticias'?'Cargando Noticias…':id==='camara'?'Cargando Cámara…':'Cargando GaMail…');
     (async()=>{/* solo dice 'no se encuentra' si la web responde que no existe; si falla la conexión un momento, lo abre igual */let found=null,miss=0;for(const n of names){let st=0;for(let k=0;k<2&&!st;k++){try{st=(await fetch(n,{method:'HEAD',cache:'no-store'})).status}catch(e){await new Promise(r=>setTimeout(r,600))}}if(st>=200&&st<400){found=n;break}if(st===404)miss++}if(!found&&miss<names.length&&id!=='gamail')found=names[0];
       if(!document.body.contains(fr))return;
       if(found){fr.removeAttribute('srcdoc');fr.src=found;return}
       if(id==='gamail'&&SRC.gamail){fr.srcdoc=b64(SRC.gamail);return}
-      msg('No se encuentra '+(id==='camarafoto'?'camarafoto.html':id==='gastudio'?'gastudio.html':id==='deadzone'?'deadzone.html':id==='sekhmet'?'sekhmet.html':id==='noticias'?'noticias.html':id==='gaelix'?'gaelix.html':id==='camara'?'camara.html':'Zona_Cero.html')+'. Súbelo a la misma carpeta donde está Graphical OS.')})();
+      msg('No se encuentra '+(id==='camarafoto'?'camarafoto.html':id==='gastudio'?'gastudio.html':id==='deadzone'?'deadzone.html':id==='furia27'?'furia27.html':id==='sekhmet'?'sekhmet.html':id==='noticias'?'noticias.html':id==='gaelix'?'gaelix.html':id==='camara'?'camara.html':'Zona_Cero.html')+'. Súbelo a la misma carpeta donde está Graphical OS.')})();
     return;
   }
   if(id==='paleocraft'&&cfg.uid){
@@ -1274,7 +1274,7 @@ const isF=id=>typeof id==='string'&&id.indexOf('f_')===0;
 const keepAnd=i=>typeof i==='string'&&i.indexOf('and:')===0&&!window.__gaDroid;
 function folderApps(id){const f=FOLD()[id];return f&&Array.isArray(f.apps)?f.apps.filter(a=>vis().includes(a)):[]}
 function inFolders(){const s=new Set();Object.keys(FOLD()).forEach(k=>(FOLD()[k].apps||[]).forEach(a=>s.add(a)));return s}
-const IGAMES=['georush','paleocraft','zonacero','futurerush','deadzone','sekhmet','camara'];
+const IGAMES=['georush','paleocraft','zonacero','futurerush','deadzone','furia27','sekhmet','camara'];
 function folderName(a,b){const an=x=>String(x).indexOf('and:')===0,ig=x=>IGAMES.includes(x);
   if(an(a)&&an(b))return 'Android';if(ig(a)&&ig(b))return 'IGames';if(!an(a)&&!an(b))return 'Ga Corporation';return 'Carpeta'}
 /* carpetas con 1 app se deshacen; vacías desaparecen */
@@ -2438,7 +2438,7 @@ const SB='https://aaclovaunhpikwfnvcvv.supabase.co',KEY='sb_publishable_g4sz6-h1
 const rpc=(fn,p)=>fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(p)}).then(r=>r.ok?r.json().catch(()=>null):null).catch(()=>null);
 const T=document.title||'';const SYS=/futurepad/i.test(T)?'Futurepad':/graphical/i.test(T)?'Graphical OS':'OpenG';
 const DESK=SYS==='OpenG';
-const GAMES=['futurerush','deadzone','sekhmet','zonacero','paleocraft','georush','marea','dinorun','flappy'];
+const GAMES=['futurerush','deadzone','furia27','sekhmet','zonacero','paleocraft','georush','marea','dinorun','flappy'];
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const opts=()=>{try{return JSON.parse(ls('gabot_pet')||'{}')||{}}catch(e){return{}}};
 function uid(){try{if(typeof cfg!=='undefined'&&cfg&&cfg.uid)return String(cfg.uid)}catch(e){}

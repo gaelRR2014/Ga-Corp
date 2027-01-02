@@ -11,6 +11,11 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 (11) · Cuenta de casa
+- Nuevo juego en la Ga Store: **Furia 27** (fútbol 3D, de IGames). Archivo `furia27.html` (el que mandó Gael, sin cambios) y logo `furia27-logo.png`.
+- Graphical OS, Futurepad y OpenG: entrada en la tienda (Juegos · Fútbol · IGames), se abre en su ventana, carpeta IGames, en horizontal en GOS/FP, y el personaje de GaBot Pro se esconde mientras se juega.
+- Subido.
+
 ## 2027-01-02 (10) · Cuenta de casa
 - APK 2.06: las apps de Android salen aunque el sistema no sea la pantalla de inicio predeterminada (`androidApps`, `androidIcon` y `openAndroidApp` ya no miran `isDefaultHome`). Nuevo `openAndroidAppWin(p, a, x, y, w, h)`: abre la app en ventana flotante de Android en ese hueco (`ActivityOptions.setLaunchBounds` + modo freeform). `androidFreeform()` dice si la tablet tiene ventanas flotantes y `openDevSettings()` abre Opciones de desarrollador.
 - Android no deja meter apps de otros dentro de nuestra ventana: por eso se usa la ventana flotante (Gael lo ha elegido). Si la tablet no tiene ventanas flotantes, salen a pantalla completa y se avisa una vez.

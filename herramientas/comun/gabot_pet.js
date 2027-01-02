@@ -23,7 +23,7 @@ const SB='https://aaclovaunhpikwfnvcvv.supabase.co',KEY='sb_publishable_g4sz6-h1
 const rpc=(fn,p)=>fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(p)}).then(r=>r.ok?r.json().catch(()=>null):null).catch(()=>null);
 const T=document.title||'';const SYS=/futurepad/i.test(T)?'Futurepad':/graphical/i.test(T)?'Graphical OS':'OpenG';
 const DESK=SYS==='OpenG';
-const GAMES=['futurerush','deadzone','sekhmet','zonacero','paleocraft','georush','marea','dinorun','flappy'];
+const GAMES=['futurerush','deadzone','furia27','sekhmet','zonacero','paleocraft','georush','marea','dinorun','flappy'];
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const opts=()=>{try{return JSON.parse(ls('gabot_pet')||'{}')||{}}catch(e){return{}}};
 function uid(){try{if(typeof cfg!=='undefined'&&cfg&&cfg.uid)return String(cfg.uid)}catch(e){}

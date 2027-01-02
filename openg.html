@@ -1818,7 +1818,7 @@ const SB='https://aaclovaunhpikwfnvcvv.supabase.co',KEY='sb_publishable_g4sz6-h1
 const rpc=(fn,p)=>fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(p)}).then(r=>r.ok?r.json().catch(()=>null):null).catch(()=>null);
 const T=document.title||'';const SYS=/futurepad/i.test(T)?'Futurepad':/graphical/i.test(T)?'Graphical OS':'OpenG';
 const DESK=SYS==='OpenG';
-const GAMES=['futurerush','deadzone','sekhmet','zonacero','paleocraft','georush','marea','dinorun','flappy'];
+const GAMES=['futurerush','deadzone','furia27','sekhmet','zonacero','paleocraft','georush','marea','dinorun','flappy'];
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const opts=()=>{try{return JSON.parse(ls('gabot_pet')||'{}')||{}}catch(e){return{}}};
 function uid(){try{if(typeof cfg!=='undefined'&&cfg&&cfg.uid)return String(cfg.uid)}catch(e){}
@@ -2928,6 +2928,7 @@ georush: `<img src="data:image/webp;base64,UklGRqwyAABXRUJQVlA4WAoAAAAQAAAAvwAAv
   noticias: `<img src="noticias-logo.png" alt="Noticias" style="border-radius:22%">`,
   sekhmet: `<img src="sekhmet-logo.png" alt="Tumba de Sekhmet" style="border-radius:22%">`,
   deadzone: `<img src="deadzone-logo.png" alt="Dead Zone" style="border-radius:22%">`,
+  furia27: `<img src="furia27-logo.png" alt="Furia 27" style="border-radius:22%">`,
   cambio: `<img src="cambio-logo.png" alt="Cambio entre sistemas" style="border-radius:22%">`,
   gastudio: `<img src="gastudio-logo.png" alt="Ga Studio" style="border-radius:22%">`,
   camara: `<img src="camara-logo.png" alt="Cámara de seguridad" style="border-radius:22%">`,
@@ -3193,6 +3194,7 @@ const APPS = {
   noticias:{name:'Noticias', icon:ICONS.noticias, width:560, height:720, render:renderNoticiasOG, init:initNoticiasOG},
   sekhmet:{name:'Tumba de Sekhmet', icon:ICONS.sekhmet, width:1040, height:760, render:renderSekhmetOG, init:initSekhmetOG},
   deadzone:{name:'Dead Zone', icon:ICONS.deadzone, width:1100, height:720, render:renderDeadZoneOG, init:initDeadZoneOG},
+  furia27:{name:'Furia 27', icon:ICONS.furia27, width:1180, height:720, render:renderFuria27OG, init:initFuria27OG},
   gastudio:{name:'Ga Studio', icon:ICONS.gastudio, width:1180, height:760, render:renderGaStudioOG, init:initGaStudioOG},
   cambio:{name:'Cambio entre sistemas', icon:ICONS.cambio, width:560, height:600, render:renderCambioOG, init:initCambioOG},
   camara:{name:'Cámara de seguridad', icon:ICONS.camara, width:440, height:780, render:renderCamaraOG, init:initCamaraOG},
@@ -3832,7 +3834,7 @@ const smGrid = document.getElementById('sm-grid');
 const REMOTE_PRICE = 2;
 function loadRemoteAccountId(){ try{ return localStorage.getItem('gbank_remote_account_id'); }catch(e){ return null; } }
 function saveRemoteAccountId(id){ try{ localStorage.setItem('gbank_remote_account_id', id); }catch(e){} }
-const DOWNLOADABLE_APPS = ['gbank','chat','gabot','zaplink','georush','paleocraft','zonacero','qrgen','gtransfer','llamadas','gamail','codeup','futurerush','aimusic','worktm','writeg','pdfvisual','remotedesktop','gaelix','camara','noticias','sekhmet','deadzone','gastudio','cambio'];
+const DOWNLOADABLE_APPS = ['gbank','chat','gabot','zaplink','georush','paleocraft','zonacero','qrgen','gtransfer','llamadas','gamail','codeup','futurerush','aimusic','worktm','writeg','pdfvisual','remotedesktop','gaelix','camara','noticias','sekhmet','deadzone','furia27','gastudio','cambio'];
 /* accesos directos a webs: se abren en una pestaña nueva (esas webs no dejan abrirse dentro de otra página) */
 const WEB_PRESETS = [{id:'web_outlook',name:'Outlook',url:'https://outlook.live.com/mail/',dom:'outlook.live.com',desc:'Correo de Microsoft.'},{id:'web_word',name:'Word',url:'https://word.cloud.microsoft/',dom:'word.cloud.microsoft',desc:'Documentos de Microsoft Word en la web.'},{id:'web_excel',name:'Excel',url:'https://excel.cloud.microsoft/',dom:'excel.cloud.microsoft',desc:'Hojas de cálculo de Microsoft Excel en la web.'},{id:'web_youtube',name:'YouTube',url:'https://www.youtube.com/',dom:'youtube.com',desc:'Vídeos.'},{id:'web_ytmusic',name:'YouTube Music',url:'https://music.youtube.com/',dom:'music.youtube.com',desc:'Música.'},{id:'web_discord',name:'Discord',url:'https://discord.com/app',dom:'discord.com',desc:'Chats y servidores de Discord.'},{id:'web_gmail',name:'Gmail',url:'https://mail.google.com/',dom:'mail.google.com',desc:'Correo de Google.'},{id:'web_google',name:'Google',url:'https://www.google.com/',dom:'google.com',desc:'El buscador de Google.'}];
 function webIcon(u, name){
@@ -6354,6 +6356,7 @@ const GASTORE_CATALOG = [
   { id:'sekhmet', type:'game', name:'Tumba de Sekhmet', tag:'Plataformas', desc:'Plataformas y acertijos en una pirámide egipcia: rescata a Maribel, vence al faraón y crea tus propios mundos.' },
   { id:'cambio', type:'app', name:'Cambio entre sistemas', tag:'Utilidades', desc:'Toca el icono y pasa de OpenG a Futurepad (y al revés) con tu misma cuenta Ga.' },
   { id:'gastudio', type:'app', name:'Ga Studio', tag:'Creatividad', desc:'Editor de vídeo e imagen: recorta, ajusta, filtros, texto, dibujo, clips, velocidad y música. Tus proyectos se guardan en tu cuenta Ga.' },
+  { id:'furia27', type:'game', name:'Furia 27', tag:'Fútbol', dev:'IGames', desc:'Fútbol 3D once contra once con cámara de televisión: partido rápido, Modo Carrera, Ultimate Team y editor de clubes. Equipos y jugadores inventados.' },
   { id:'deadzone', type:'game', name:'Dead Zone', tag:'Supervivencia', dev:'IGames', desc:'Supervivencia zombi en 3D en una ciudad abierta en ruinas. Busca comida, agua y armas, y guarda tus mundos y partidas.' },
   { id:'zonacero', type:'game', name:'Zona Cero', tag:'Shooter', desc:'Shooter táctico en 3D: 10 biomas, 1000 misiones, 100 armas y 150 bases. Compra dinero del juego con G Bank.' },
   { id:'georush', type:'game', name:'Geo Rush', tag:'Arcade', desc:'Runner con 9 niveles: salta, agáchate, usa el doble salto, los anillos y los portales de gravedad.' },
@@ -6652,6 +6655,14 @@ function renderDeadZoneOG(){
 function initDeadZoneOG(win){
   const f = win.querySelector('#deadzone-og-frame');
   if(f){ f.src = 'deadzone.html'; f.addEventListener('load', () => { try{ f.focus(); }catch(e){} }); }
+}
+/* Furia 27: juego de fútbol de IGames (archivo furia27.html en la misma carpeta) */
+function renderFuria27OG(){
+  return `<iframe id="furia27-og-frame" style="width:100%;height:100%;border:0;background:#07080a;" sandbox="allow-scripts allow-same-origin allow-modals allow-pointer-lock allow-forms" allow="autoplay; fullscreen; gamepad"></iframe>`;
+}
+function initFuria27OG(win){
+  const f = win.querySelector('#furia27-og-frame');
+  if(f){ f.src = 'furia27.html'; f.addEventListener('load', () => { try{ f.focus(); }catch(e){} }); }
 }
 /* Cámara de seguridad (archivo camara.html en la misma carpeta) */
 function renderCamaraOG(){
