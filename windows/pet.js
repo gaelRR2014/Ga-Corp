@@ -148,7 +148,9 @@ function openPet() {
 }
 function closePet() { clearInterval(follow); if (pw) { pw.destroy(); pw = null; } }
 
-function setup() {
+let onChange = () => {};
+function setup(cb) {
+  if (cb) onChange = cb;
   load();
   /* desde OpenG */
   ipcMain.handle('gw:pet', (e, o) => {
@@ -157,6 +159,7 @@ function setup() {
       if ('on' in o) pc.on = !!o.on;
       save();
       if (pc.on) openPet(); else closePet();
+      onChange();
     }
     return pub();
   });
@@ -169,8 +172,10 @@ function setup() {
     if (on) { const c = screen.getCursorScreenPoint(), b = pw.getBounds(); drag = { ox: c.x - b.x, oy: c.y - b.y }; } else { drag = null; lastMove = Date.now(); } });
   ipcMain.on('pet:model', (e, m) => { if (mine(e) && typeof m === 'string') { pc.modelOk = m; save(); } });
   ipcMain.handle('pet:act', (e, a) => mine(e) ? act(a) : null);
-  ipcMain.on('pet:off', e => { if (mine(e)) { pc.on = false; save(); closePet(); } });
+  ipcMain.on('pet:off', e => { if (mine(e)) off(); });
   if (pc.on) openPet();
 }
 
-module.exports = { setup, closePet, cfg: () => pc };
+function off() { pc.on = false; save(); closePet(); onChange(); }
+
+module.exports = { setup, closePet, off, isOn: () => !!pc.on, cfg: () => pc };

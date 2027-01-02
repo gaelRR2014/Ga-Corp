@@ -358,7 +358,8 @@ async function syncOut(){const b=outMode();if(!b)return;const o=opts(),on=!!o.ou
   const c={on,who:o.who||'gasu',key:on?(K.k||''):'',alt:on?(K.alt||''):'',model:String(K.m||''),persona:String(K.p||'').slice(0,300),follow:o.follow===false?'no':(o.follow||'always')};
   const sig=JSON.stringify(c);if(sig===outSent)return;outSent=sig;
   try{if(b==='apk')window.GaAndroid.petOutside(sig);else await window.GaWindows.petOutside(c)}catch(e){outSent=''}}
-function outInfo(){const m=outMode();let p={access:true,shot:true};if(m==='apk'){try{p=JSON.parse(window.GaAndroid.petPerms())}catch(e){}}return {mode:m,perms:p}}
+function outInfo(){const m=outMode();let p={access:true,shot:true};if(m==='apk'){try{p=JSON.parse(window.GaAndroid.petPerms())}catch(e){}}
+  const old=!m&&(window.GaAndroid?'apk':window.GaWindows?'win':'');return {mode:m,perms:p,old}}
 function openAccess(){try{window.GaAndroid.openAccessSettings()}catch(e){}}
 function apply(){syncOut();const o=opts(),on=!!o.on&&isPro()&&!!PETS[o.who]&&!(o.out&&outMode());
   if(!on){if(el){cancelAnimationFrame(raf);el.remove();chat.remove();el=null;chat=null;hist=[]}return}

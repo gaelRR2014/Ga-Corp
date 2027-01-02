@@ -1,6 +1,6 @@
 /* OpenG para Windows (Ga Corporation): abre OpenG de la web en su propia app.
    Lo de dentro se actualiza solo desde la web. Ajustes propios de Windows en ajustes.json. */
-const { app, BrowserWindow, ipcMain, shell, session, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, session, Menu, Tray, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { exec } = require('child_process');
@@ -54,7 +54,32 @@ function createWindow() {
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } else createWindow(); });
-app.on('window-all-closed', () => app.quit());
+/* si el personaje está activado, la app sigue abierta aunque se cierre OpenG */
+app.on('window-all-closed', () => { if (!pet.isOn()) app.quit(); });
+const SOLO = process.argv.includes('--solo-personaje');
+let tray = null;
+function petChanged() {
+  /* al encender el ordenador: OpenG si lo has elegido; si no, solo el personaje (si está activado) */
+  try {
+    if (cfg.autostart) app.setLoginItemSettings({ openAtLogin: true, args: [] });
+    else if (pet.isOn()) app.setLoginItemSettings({ openAtLogin: true, args: ['--solo-personaje'] });
+    else app.setLoginItemSettings({ openAtLogin: false, args: [] });
+  } catch (x) {}
+  /* icono junto al reloj para abrir OpenG, quitar el personaje o salir */
+  if (pet.isOn() && !tray) {
+    try {
+      tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
+      tray.setToolTip('GaBot Pro');
+      tray.setContextMenu(Menu.buildFromTemplate([
+        { label: 'Abrir OpenG', click: () => { if (win) { win.show(); win.focus(); } else createWindow(); } },
+        { label: 'Quitar el personaje', click: () => pet.off() },
+        { type: 'separator' },
+        { label: 'Salir', click: () => app.quit() }
+      ]));
+      tray.on('click', () => { if (win) { win.show(); win.focus(); } else createWindow(); });
+    } catch (x) { tray = null; }
+  } else if (!pet.isOn() && tray) { tray.destroy(); tray = null; if (!win) app.quit(); }
+}
 /* las webs del Navegador: ventanas nuevas se abren en la misma pestaña; enlaces raros, en Windows */
 app.on('web-contents-created', (e, wc) => {
   if (wc.getType() !== 'webview') return;
@@ -81,9 +106,10 @@ app.whenReady().then(() => {
   ipcMain.handle('gw:set', (e, o) => {
     if (!o || typeof o !== 'object') return cfg;
     if ('fullscreen' in o) { cfg.fullscreen = !!o.fullscreen; if (win) win.setFullScreen(cfg.fullscreen); }
-    if ('autostart' in o) { cfg.autostart = !!o.autostart; try { app.setLoginItemSettings({ openAtLogin: cfg.autostart }); } catch (x) {} }
+    if ('autostart' in o) { cfg.autostart = !!o.autostart; }
     if ('power' in o && ['close', 'shutdown', 'ask'].includes(o.power)) cfg.power = o.power;
     saveCfg();
+    petChanged();
     return cfg;
   });
   /* foto de la ventana (para que el personaje de GaBot Pro vea la pantalla) */
@@ -92,11 +118,13 @@ app.whenReady().then(() => {
     try { const img = await win.webContents.capturePage(); const sz = img.getSize(); const r = sz.width > 1024 ? img.resize({ width: 1024 }) : img;
       return 'data:image/jpeg;base64,' + r.toJPEG(72).toString('base64'); } catch (e) { return null; }
   });
-  ipcMain.handle('gw:quit', () => { setTimeout(() => app.quit(), 100); return true; });
+  /* apagar OpenG: si el personaje está activado, solo se cierra OpenG y el personaje se queda */
+  ipcMain.handle('gw:quit', () => { setTimeout(() => { if (pet.isOn() && win) win.close(); else app.quit(); }, 100); return true; });
   ipcMain.handle('gw:shutdown', () => { exec('shutdown /s /t 0'); setTimeout(() => app.quit(), 300); return true; });
 
-  try { app.setLoginItemSettings({ openAtLogin: !!cfg.autostart }); } catch (x) {}
-  createWindow();
   /* GaBot Pro fuera del sistema */
-  pet.setup();
+  pet.setup(petChanged);
+  if (SOLO && !pet.isOn()) { app.quit(); return; }
+  if (!SOLO) createWindow(); /* al encender el ordenador con --solo-personaje: solo el personaje */
+  petChanged();
 });

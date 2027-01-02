@@ -11,6 +11,14 @@ Formato:
 - Qué queda pendiente
 ```
 
+## 2027-01-02 (9) · Cuenta de casa
+- GaBot (GOS, OpenG y Futurepad), plan Gratis: ya no se puede poner clave de Gemini ni elegir modelo (se esconden en Ajustes y no se guardan). Los textos ya no dicen "añade tu clave": dicen que cambies al plan Simple o Pro.
+- GaBot Pro fuera del sistema:
+  - Windows 1.3.1: si el personaje está activado, al apagar OpenG solo se cierra OpenG y el personaje se queda. Hay un icono junto al reloj (Abrir OpenG, Quitar el personaje, Salir). Al encender el ordenador sale solo el personaje (`--solo-personaje`), o OpenG si está elegido "abrir al encender".
+  - Ajustes de GaBot Pro: avisos más claros (hay que marcar "Fuera del sistema"; con una APK antigua pide la 2.05; si el permiso de Accesibilidad sale en gris, cómo permitir ajustes restringidos).
+- Discord: el canal viejo #clave-aip-gabot se deja como está (lo ha dicho Gael).
+- Subido.
+
 ## 2027-01-02 (8) · Cuenta de casa
 - GaBot Pro fuera del sistema. En GaBot > Ajustes > GaBot Pro hay una casilla nueva (solo sale dentro de la APK o del .exe).
 - Android (APK 2.05): servicio de accesibilidad `GaAccess.java` (+ `res/xml/ga_access.xml`). El personaje flota encima de cualquier app (ventana de accesibilidad, no hace falta otro permiso), se arrastra, se duerme y abre un chat. Con Gemini usa las apps: ver la pantalla (lista de elementos + foto con números en Android 11+), pulsar, escribir, bajar, abrir apps, atrás e inicio. Puente: `GaAndroid.petOutside(json)`, `petPerms()`, `openAccessSettings()`. Gael tiene que encender "GaBot Pro (…)" en Accesibilidad.
